@@ -5,7 +5,7 @@ const AUTH_CONFIG = {
   apiUrl: (typeof ATMO !== 'undefined' && ATMO.base) 
     ? ATMO.base.replace(/\/v1\/?$/, '/api/auth') 
     : 'https://aged-mountain-a883.lourencoalvesfonseca2011.workers.dev/api/auth',
-  googleClientId: '175966063647-g97am2pbroisp0oiuqp8p5ek052ins8p.apps.googleusercontent.com',
+  googleClientId: '791313025201-djupdhl9kdi3a24u14rut6gjpqc4sa2r.apps.googleusercontent.com',
   turnstileSiteKey: '0x4AAAAAAFXe8LEPrrxgCRnj'   // Site Key do Turnstile (pública). Enquanto não a colares, o Turnstile fica desligado.
 };
 
