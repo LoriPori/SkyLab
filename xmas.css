@@ -1,75 +1,97 @@
-/* Skylab · xmas.css — carregado só entre 1 de dezembro e 1 de janeiro (ver early.js). Tudo sob html.xmas. */
+/* Skylab · xmas.css — carregado só entre 1 de dezembro e 1 de janeiro (ver early.js). Tudo sob html.xmas.
+   v2 "Serão de inverno": céu ao entardecer, cartões de lã com ponto atrás, título em feltro, fio de luzes com a curva certa.
+   Todas as classes/IDs usados por xmas.js e early.js foram mantidos. */
 @font-face{font-family:"Mountains of Christmas";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/mountains-of-christmas-700.woff2) format("woff2")}
-html.xmas{--xm-red:#b3202a;--xm-green:#1f7a4d;--xm-gold:#ffd86b;--xm-fest:"Mountains of Christmas","Instrument Serif",Georgia,serif;
-  --a:#1d5584!important;--b:#2f8a76!important;--acc:#b3202a!important}
-html.xmas body{background:linear-gradient(175deg,#1d5584 0%,#2a7a82 48%,#5fb59d 100%) fixed!important}
-html.xmas.is-mobile body::before{background:linear-gradient(180deg,#1d5584 0%,#2a7a82 50%,#5fb59d 100%)!important}
-html.xmas .aurora{opacity:.5;filter:hue-rotate(60deg)}
 
-/* ---- tipo de letra festivo: título, cabeçalhos ---- */
-html.xmas .logo{font-family:var(--xm-fest);font-weight:700;font-size:34px;letter-spacing:.01em;color:#fff4c2;text-shadow:0 2px 0 var(--xm-red),0 0 20px rgba(255,216,107,.65)}
-html.xmas .logo::after{content:"";display:inline-block;width:.75em;height:.85em;margin-left:7px;vertical-align:-.08em;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 28'%3E%3Cpath d='M12 2l2 4.2 4.6.6-3.4 3.2.9 4.6L12 12.2 7.9 14.6l.9-4.6L5.400 6.800 10 6.200z' fill='%23ffd86b'/%3E%3Cpath d='M12 8l6 7h-3.500l5 6H4.500l5-6H6z' fill='%231f7a4d'/%3E%3Crect x='10.500' y='21' width='3' height='5' rx='1' fill='%236b4a2b'/%3E%3C/svg%3E") center/contain no-repeat}
+html.xmas{
+  --xm-red:#b3202a;--xm-green:#1f7a4d;--xm-gold:#ffd86b;
+  --xm-cream:#fff8e8;--xm-ink:#14314f;--xm-night:#0f1f45;
+  --xm-fest:"Mountains of Christmas","Instrument Serif",Georgia,serif;
+  --a:#25427c!important;--b:#2f7f86!important;--acc:#b3202a!important}
+
+/* ---- céu: meia-noite azul em cima, brasa rosada no horizonte ---- */
+html.xmas body{background:linear-gradient(178deg,#0f1f45 0%,#25427c 46%,#5f5a9a 80%,#b97a8e 100%) fixed!important}
+html.xmas.is-mobile body::before{background:linear-gradient(180deg,#0f1f45 0%,#25427c 48%,#5f5a9a 82%,#b97a8e 100%)!important}
+html.xmas .aurora{opacity:.42;filter:hue-rotate(40deg) saturate(.9)}
+html.xmas ::selection{background:var(--xm-gold);color:var(--xm-ink)}
+
+/* ---- tipo de letra festivo ---- */
+html.xmas .logo{font-family:var(--xm-fest);font-weight:700;font-size:34px;letter-spacing:.01em;color:var(--xm-cream);text-shadow:0 2px 0 var(--xm-red),0 0 20px rgba(255,216,107,.6)}
+html.xmas .logo::after{content:"";display:inline-block;width:.75em;height:.85em;margin-left:7px;vertical-align:-.08em;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 28'%3E%3Cpath d='M12 2l2 4.2 4.6.6-3.4 3.2.9 4.6L12 12.2 7.9 14.6l.9-4.6L5.4 6.8 10 6.2z' fill='%23ffd86b'/%3E%3Cpath d='M12 8l6 7h-3.5l5 6H4.5l5-6H6z' fill='%231f7a4d'/%3E%3Crect x='10.5' y='21' width='3' height='5' rx='1' fill='%236b4a2b'/%3E%3C/svg%3E") center/contain no-repeat}
 html.xmas.is-mobile .logo{font-size:29px}
-html.xmas .land h1,html.xmas .hero h1{font-family:var(--xm-fest);font-weight:700;font-size:clamp(44px,7.2vw,84px);line-height:1.02;color:#fff;text-shadow:0 3px 0 var(--xm-red),0 0 28px rgba(255,216,107,.5)}
+
+/* título grande: letras de feltro (creme com contorno de baga). Sem suporte → sombra dura vermelha, como antes */
+html.xmas .land h1,html.xmas .hero h1{font-family:var(--xm-fest);font-weight:700;font-size:clamp(44px,7.2vw,84px);line-height:1.04;letter-spacing:.012em;color:var(--xm-cream);text-shadow:0 3px 0 var(--xm-red),0 0 28px rgba(255,216,107,.45)}
+@supports (paint-order:stroke fill){
+  html.xmas .land h1,html.xmas .hero h1{-webkit-text-stroke:.1em var(--xm-red);paint-order:stroke fill;text-shadow:0 .07em 0 rgba(90,8,22,.45),0 0 .4em rgba(255,216,107,.4)}
+}
 html.xmas.is-mobile .land h1{font-size:clamp(40px,12vw,56px)}
-html.xmas .m-h2,html.xmas .card h3{font-family:var(--xm-fest);font-weight:700;font-size:1.35em;color:var(--xm-red);letter-spacing:.01em}
-html.xmas .m-h2{color:#fff;text-shadow:0 2px 0 var(--xm-red)}
+html.xmas .m-h2,html.xmas .card h3{font-family:var(--xm-fest);font-weight:700;font-size:1.35em;letter-spacing:.01em}
+html.xmas .card h3{color:var(--xm-red)}
+html.xmas .card:nth-child(even) h3{color:var(--xm-green)}
+html.xmas .m-h2{color:var(--xm-cream);text-shadow:0 2px 0 var(--xm-red),0 0 14px rgba(15,31,69,.5)}
 
-/* ---- cartões: fita vermelha no topo ---- */
-html.xmas .card{box-shadow:inset 0 4px 0 var(--xm-red),0 22px 50px -28px rgba(5,25,45,.55)}
-html.xmas.is-mobile .card{box-shadow:inset 0 4px 0 var(--xm-red),0 10px 30px -14px rgba(5,25,45,.5)}
-html.xmas .card:nth-child(even){box-shadow:inset 0 4px 0 var(--xm-green),0 22px 50px -28px rgba(5,25,45,.55)}
-html.xmas.is-mobile .card:nth-child(even){box-shadow:inset 0 4px 0 var(--xm-green),0 10px 30px -14px rgba(5,25,45,.5)}
+/* ---- cartões: lã com ponto atrás (vermelho / verde alternados) ---- */
+html.xmas .card{--xm-st:rgba(179,32,42,.42);outline:1.5px dashed var(--xm-st);outline-offset:-7px;box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 22px 46px -28px rgba(6,16,44,.62)}
+html.xmas .card:nth-child(even){--xm-st:rgba(31,122,77,.46)}
+html.xmas.is-mobile .card{outline-offset:-5px;box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 10px 28px -14px rgba(6,16,44,.55)}
 
-/* ---- luzes no topo ---- */
-.xm-lights{position:fixed;left:0;right:0;top:0;height:16px;z-index:70;pointer-events:none;
-  background:radial-gradient(circle at 10px 6px,#ff4d4d 0 4px,transparent 5px) 0 0/44px 16px repeat-x,
-  radial-gradient(circle at 32px 6px,#ffd86b 0 4px,transparent 5px) 0 0/44px 16px repeat-x,
-  radial-gradient(circle at 21px 8px,#5be37d 0 4px,transparent 5px) 0 0/44px 16px repeat-x;
-  filter:drop-shadow(0 0 5px rgba(255,230,150,.8));animation:xmTw 2.4s ease-in-out infinite alternate;
-  -webkit-mask:linear-gradient(#000 60%,transparent);mask:linear-gradient(#000 60%,transparent)}
-@keyframes xmTw{0%{opacity:.55}100%{opacity:1}}
+/* ---- fio de luzes: o arame cai em curva e cada lâmpada pende do ponto mais baixo ---- */
+.xm-lights{position:fixed;left:0;right:0;top:0;height:20px;z-index:70;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='176' height='20' viewBox='0 0 176 20'%3E%3Cpath d='M0 1Q22 11 44 1Q66 11 88 1Q110 11 132 1Q154 11 176 1' fill='none' stroke='%230a1830' stroke-opacity='.6' stroke-width='1.3'/%3E%3Cg fill='%230a1830' fill-opacity='.8'%3E%3Crect x='20.8' y='5.2' width='2.4' height='2.6' rx='.6'/%3E%3Crect x='64.8' y='5.2' width='2.4' height='2.6' rx='.6'/%3E%3Crect x='108.8' y='5.2' width='2.4' height='2.6' rx='.6'/%3E%3Crect x='152.8' y='5.2' width='2.4' height='2.6' rx='.6'/%3E%3C/g%3E%3C/svg%3E") 0 0/176px 20px repeat-x}
+.xm-lights::before,.xm-lights::after{content:"";position:absolute;inset:0;background-size:176px 20px;background-repeat:repeat-x}
+.xm-lights::before{background-image:
+  radial-gradient(circle at 22px 10.5px,#ff5a52 0 3.3px,rgba(255,90,82,.38) 4px,transparent 8px),
+  radial-gradient(circle at 110px 10.5px,#5be37d 0 3.3px,rgba(91,227,125,.35) 4px,transparent 8px);
+  animation:xmOn .9s ease-out both,xmTw 3.2s ease-in-out .9s infinite alternate}
+.xm-lights::after{background-image:
+  radial-gradient(circle at 66px 10.5px,#ffd86b 0 3.3px,rgba(255,216,107,.42) 4px,transparent 8px),
+  radial-gradient(circle at 154px 10.5px,#9fdcff 0 3.3px,rgba(159,220,255,.38) 4px,transparent 8px);
+  animation:xmOn .9s ease-out .25s both,xmTw 3.2s ease-in-out 1.15s infinite alternate-reverse}
+@keyframes xmOn{from{opacity:0}to{opacity:1}}   /* as luzes acendem uma vez, ao abrir a página */
+@keyframes xmTw{0%{opacity:.45}100%{opacity:1}}
 
 /* ---- neve a cair ---- */
 #xm-snow{position:fixed;inset:0;width:100%;height:100%;z-index:60;pointer-events:none}
 
-/* ---- cartão de Natal (25 de dezembro): flutuante, discreto, não ocupa espaço no layout ---- */
-.xm-greet{position:fixed;z-index:85;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);width:min(400px,calc(100vw - 28px));padding:12px 38px 12px 16px;border-radius:18px;color:#14314f;
-  background:rgba(255,255,255,.96);box-shadow:inset 0 3px 0 var(--xm-red),0 14px 34px -14px rgba(5,25,55,.6);opacity:0;transform:translate(-50%,-10px);transition:opacity .45s,transform .45s}
+/* ---- cartão de Natal (25 de dezembro): bilhete de papel, flutuante, não ocupa espaço no layout ---- */
+.xm-greet{position:fixed;z-index:85;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);width:min(400px,calc(100vw - 28px));padding:13px 40px 13px 18px;border-radius:18px;color:var(--xm-ink);
+  background:var(--xm-cream);outline:1.5px dashed rgba(179,32,42,.38);outline-offset:-5px;box-shadow:0 16px 36px -14px rgba(5,25,55,.65);opacity:0;transform:translate(-50%,-10px);transition:opacity .45s,transform .45s}
 .xm-greet.in{opacity:1;transform:translate(-50%,0)}
 .xm-greet.out{opacity:0;transform:translate(-50%,-10px)}
-.xm-gt{font-size:13.5px;line-height:1.4}
+.xm-gt{font-size:13.5px;line-height:1.45}
 .xm-gt.en{margin-top:8px;padding-top:8px;border-top:1px dashed rgba(20,49,79,.2)}
 .xm-gt b{display:block;font-family:var(--xm-fest);font-size:22px;line-height:1.1;color:var(--xm-red)}
 .xm-gt.en b{color:var(--xm-green)}
 .xm-gt span{display:block;margin-top:2px}
-.xm-gx{position:absolute;right:8px;top:8px;width:28px;height:28px;border:0;border-radius:50%;background:rgba(20,49,79,.08);color:#14314f;font-size:18px;line-height:1;cursor:pointer}
+.xm-gx{position:absolute;right:9px;top:9px;width:28px;height:28px;border:0;border-radius:50%;background:rgba(20,49,79,.08);color:var(--xm-ink);font-size:18px;line-height:1;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.xm-greet{transition:none}}
 
 /* ---- botão do Pai Natal ---- */
 .xm-santa{display:inline-flex;align-items:center;gap:6px;font-weight:700}
 .xm-santa .xm-e{font-size:18px}
+html.xmas .pill.xm-santa{background:linear-gradient(160deg,#d6303a,#a01d28);color:#fff;border-color:rgba(255,248,232,.45)}
 html.is-mobile .xm-santa{display:none}
 .xm-fab{display:none}
-html.is-mobile .xm-fab{display:flex;align-items:center;gap:6px;position:fixed;right:14px;bottom:calc(var(--m-bar,86px) + 10px);z-index:80;padding:11px 16px;border:0;border-radius:999px;
+html.is-mobile .xm-fab{display:flex;align-items:center;gap:6px;position:fixed;right:14px;bottom:calc(var(--m-bar,86px) + 10px);z-index:80;padding:11px 16px;border:2px solid rgba(255,248,232,.85);border-radius:999px;
   background:linear-gradient(160deg,#d6303a,#9e1b25);color:#fff;font:700 14px var(--sans);box-shadow:0 10px 24px -8px rgba(120,10,20,.8);-webkit-tap-highlight-color:transparent}
 html.is-mobile .xm-fab .xm-e{font-size:20px}
 
 /* ---- modal ---- */
-.xm-modal{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(6,20,36,.72);animation:xmFade .25s both}
+.xm-modal{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,16,40,.76);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);animation:xmFade .25s both}
 .xm-modal[hidden]{display:none}
 @keyframes xmFade{from{opacity:0}}
-.xm-box{position:relative;width:min(420px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:20px 18px 18px;border-radius:26px;color:#14314f;text-align:center;
-  background:linear-gradient(180deg,#fff,#eaf5fb);box-shadow:inset 0 5px 0 var(--xm-red),0 30px 70px -20px rgba(0,0,0,.7)}
+.xm-box{position:relative;width:min(420px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:22px 20px 20px;border-radius:26px;color:var(--xm-ink);text-align:center;
+  background:linear-gradient(180deg,#fffaf0,#e8eefa);outline:1.5px dashed rgba(179,32,42,.34);outline-offset:-9px;box-shadow:0 30px 70px -20px rgba(0,0,0,.7)}
 .xm-box h2{font-family:var(--xm-fest);font-size:34px;color:var(--xm-red);margin:4px 0 8px}
-.xm-x{position:absolute;right:12px;top:12px;width:36px;height:36px;border:0;border-radius:50%;background:rgba(20,49,79,.08);color:#14314f;font-size:20px;line-height:1;cursor:pointer}
-#xm-g{display:block;margin:0 auto;width:min(300px,76vw);height:min(300px,76vw);border-radius:50%;box-shadow:0 0 0 4px rgba(255,255,255,.9),0 0 40px rgba(60,140,220,.5)}
-.xm-st{margin:12px 0 4px;font-size:15px;line-height:1.5}
+.xm-x{position:absolute;right:12px;top:12px;width:36px;height:36px;border:0;border-radius:50%;background:rgba(20,49,79,.08);color:var(--xm-ink);font-size:20px;line-height:1;cursor:pointer}
+#xm-g{display:block;margin:0 auto;width:min(300px,76vw);height:min(300px,76vw);border-radius:50%;box-shadow:0 0 0 4px var(--xm-cream),0 0 0 7px var(--xm-gold),0 0 44px rgba(255,216,107,.5)}
+.xm-st{margin:14px 0 4px;font-size:15px;line-height:1.5}
 .xm-st b{color:var(--xm-red)}
 .xm-n{font-family:var(--xm-fest);font-size:28px;color:var(--xm-green);line-height:1.1}
-.xm-note{font-size:12px;opacity:.7;margin-top:8px}
-.xm-btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
-.xm-btns a,.xm-btns button{padding:9px 14px;border-radius:999px;border:0;font:600 13.5px var(--sans);cursor:pointer;text-decoration:none;background:rgba(20,49,79,.1);color:#14314f}
+.xm-note{font-size:12px;opacity:.72;margin-top:8px}
+.xm-btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+.xm-btns a,.xm-btns button{padding:9px 14px;border-radius:999px;border:0;font:600 13.5px var(--sans);cursor:pointer;text-decoration:none;background:rgba(20,49,79,.1);color:var(--xm-ink)}
 .xm-btns .pri{background:var(--xm-red);color:#fff}
 
 /* ---- neve no globo da página inicial ---- */
@@ -79,8 +101,8 @@ html.is-mobile .xm-fab .xm-e{font-size:20px}
 /* ---- chão de neve + rodapé "enterrado" ---- */
 html.xmas .wrap{padding-bottom:0!important}
 .xm-field{position:relative;margin-top:84px;padding-bottom:calc(26px + var(--m-bar,0px) + env(safe-area-inset-bottom,0px));isolation:isolate;overflow-y:clip}
-.xm-bg{position:absolute;left:-50vw;right:-50vw;top:62px;bottom:0;z-index:0;background:linear-gradient(#e4f1fa,#fff 70%)}
-.xm-bg::before{content:"";position:absolute;left:0;right:0;top:-26px;height:27px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 520 27' preserveAspectRatio='none'%3E%3Cpath d='M0 27V14C40 2 80 2 130 12s90 12 140 2 90-12 130-2 80 8 120 0v15z' fill='%23e4f1fa'/%3E%3C/svg%3E") repeat-x bottom/520px 27px}
+.xm-bg{position:absolute;left:-50vw;right:-50vw;top:62px;bottom:0;z-index:0;background:linear-gradient(#e1ecf8,#fff 70%)}
+.xm-bg::before{content:"";position:absolute;left:0;right:0;top:-26px;height:27px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 520 27' preserveAspectRatio='none'%3E%3Cpath d='M0 27V14C40 2 80 2 130 12s90 12 140 2 90-12 130-2 80 8 120 0v15z' fill='%23e1ecf8'/%3E%3C/svg%3E") repeat-x bottom/520px 27px}
 .xm-chars{position:relative;z-index:1;display:flex;align-items:flex-end;justify-content:space-around;height:96px;margin:0 2% -22px;pointer-events:none}
 .xm-chars svg{height:88px;width:auto;overflow:visible;filter:drop-shadow(0 4px 3px rgba(10,40,70,.25))}
 .xm-chars .s2{height:68px}.xm-chars .r2{transform:scaleX(-1)}
@@ -88,7 +110,7 @@ html.xmas .wrap{padding-bottom:0!important}
 @keyframes xmBob{50%{transform:translateY(-2px) rotate(1deg)}}
 .xm-chars .r2{animation:none!important}
 @media (max-width:480px){.xm-chars svg:nth-child(n+5){display:none}}
-html.xmas footer{position:relative;z-index:2;margin:0!important;padding:16px 18px 66px!important;border-radius:20px!important;background:rgba(255,255,255,.96)!important;color:#35506f!important;text-shadow:none!important;transform:rotate(-1deg) translateY(12px);box-shadow:0 14px 26px -14px rgba(10,40,70,.55);line-height:1.7}
+html.xmas footer{position:relative;z-index:2;margin:0!important;padding:16px 18px 66px!important;border-radius:20px!important;background:rgba(255,250,240,.97)!important;color:#35506f!important;text-shadow:none!important;transform:rotate(-1deg) translateY(12px);box-shadow:0 14px 26px -14px rgba(10,40,70,.55);outline:1.5px dashed rgba(179,32,42,.3);outline-offset:-6px;line-height:1.7}
 html.xmas footer a,html.xmas footer .priv-link,html.xmas.is-mobile body footer .priv-link,html.xmas.is-mobile body:has(main.lnd) footer a,html.xmas.is-mobile body:has(main.lnd) footer .priv-link,html.xmas.is-mobile body:has(main.lnd) footer .priv-link:visited{color:var(--xm-red)!important;font-weight:700}
 html.xmas footer::before{content:"";position:absolute;left:8px;right:8px;top:-9px;height:14px;border-radius:14px 14px 4px 4px;pointer-events:none;
   background:radial-gradient(circle at 12px 12px,#fff 0 9px,transparent 10px) 0 0/30px 14px repeat-x,#fff;box-shadow:0 -2px 0 #fff;-webkit-mask:linear-gradient(#000 60%,transparent);mask:linear-gradient(#000 60%,transparent)}
@@ -96,18 +118,21 @@ html.xmas footer::after{content:"";position:absolute;left:-60vw;right:-60vw;bott
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 440 25' preserveAspectRatio='none'%3E%3Cpath d='M0 25V12C50 0 100 0 150 10s90 10 140 0 90-10 150 4v11z' fill='%23fff'/%3E%3C/svg%3E") repeat-x top/440px 25px,linear-gradient(#fff,#fff) 0 24px/100% 100% no-repeat}
 html.xmas .db-badge{color:#35506f}
 
-@media (prefers-reduced-motion:reduce){.xm-lights,.xm-chars svg{animation:none}}
+@media (prefers-reduced-motion:reduce){.xm-lights::before,.xm-lights::after,.xm-chars svg{animation:none}}
 
-.xm-no{display:block;margin:10px 0 0;padding:12px 14px;border-radius:16px;background:linear-gradient(160deg,#d6303a,#9e1b25);color:#fff;text-decoration:none;box-shadow:0 8px 18px -10px rgba(120,10,20,.8)}
-.xm-no b{display:block;font-size:15px}.xm-no small{display:block;margin-top:2px;font-size:12px;opacity:.9}
+.xm-no{display:block;margin:10px 0 0;padding:12px 14px;border-radius:16px;background:linear-gradient(160deg,#d6303a,#9e1b25);color:#fff;text-decoration:none;outline:1.5px dashed rgba(255,248,232,.5);outline-offset:-5px;box-shadow:0 8px 18px -10px rgba(120,10,20,.8)}
+.xm-no b{display:block;font-size:15px}.xm-no small{display:block;margin-top:2px;font-size:12px;opacity:.92}
 .xm-dbg{position:fixed;left:8px;bottom:8px;z-index:3000;margin:0;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.82);color:#9dffb0;font:11px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;max-width:min(94vw,520px);pointer-events:none}
+
+/* foco visível por teclado, na cor do tema */
+html.xmas a:focus-visible,html.xmas button:focus-visible,html.xmas input:focus-visible,html.xmas [role="button"]:focus-visible{outline:3px solid var(--xm-gold);outline-offset:2px}
 
 /* ícones SVG próprios (chapéu de Pai Natal, prenda) */
 .xm-ic{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.25em;flex:none}
 .xm-santa .xm-ic{width:22px;height:22px}
 html.is-mobile .xm-fab .xm-ic{width:24px;height:24px}
 .xm-box h2 .xm-ic{width:.9em;height:.9em;margin-left:6px;vertical-align:-.08em}
-.xm-gift{flex:none;display:inline-block;width:1.3em;height:1.3em;margin-right:6px;vertical-align:-.25em;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='9' width='18' height='12' rx='1.500' fill='%23d6303a'/%3E%3Crect x='2' y='6.500' width='20' height='4.500' rx='1.500' fill='%23ef4b55'/%3E%3Crect x='10.500' y='6.500' width='3' height='14.500' fill='%23ffd86b'/%3E%3Cpath d='M12 6.500C10 2 5.500 3 7 5.500c.8 1.300 3 1 5 1zM12 6.500c2-4.500 6.500-3.500 5 -1-.8 1.300-3 1-5 1z' fill='none' stroke='%23ffd86b' stroke-width='1.800' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+.xm-gift{flex:none;display:inline-block;width:1.3em;height:1.3em;margin-right:6px;vertical-align:-.25em;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='9' width='18' height='12' rx='1.5' fill='%23d6303a'/%3E%3Crect x='2' y='6.5' width='20' height='4.5' rx='1.5' fill='%23ef4b55'/%3E%3Crect x='10.5' y='6.5' width='3' height='14.5' fill='%23ffd86b'/%3E%3Cpath d='M12 6.5C10 2 5.5 3 7 5.5c.8 1.3 3 1 5 1zM12 6.5c2-4.5 6.5-3.5 5-1-.8 1.3-3 1-5 1z' fill='none' stroke='%23ffd86b' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
 
 /* ---- cabeçalho no telemóvel / janelas estreitas ---- */
 /* telemóvel (html.is-mobile): o logótipo é um círculo de 44 px só com o ícone (font-size:0). O tema não pode mexer no tamanho da letra; o gorro vai em cima do orbe (.lg), ver xmas.js */
