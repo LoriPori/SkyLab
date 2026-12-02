@@ -920,7 +920,7 @@ async function pollenAtmospore(){
    const top=list[0],ov=RISK[String(d.overall_risk||'low').toLowerCase()]??0;
    const lvl=Math.max(ov,top?top.b.lvl:0),none=!top||top.b.v===0;
    return{
-    day:i?new Date(d.date+'T12:00').toLocaleDateString('en',{weekday:'short'}):'Today',
+    day:i?new Date(d.date+'T12:00').toLocaleDateString(LOC(),{weekday:'short'}):'Today',
     lvl,pct:none?8:Math.max(top.b.pct,BAR_BASE[lvl]),
     label:none?'None':['Low','Moderate','High','Very high'][lvl]
    };
