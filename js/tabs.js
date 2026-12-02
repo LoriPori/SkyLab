@@ -809,14 +809,15 @@ async function loadAir(){
   const j=await r.json(),c=j.current;if(!c||c.european_aqi==null)throw 0;
   const a=Math.round(c.european_aqi),pct=Math.max(3,Math.min(100,a)),rot=-90+Math.min(100,a)*1.8;
   const lv=a<=20?['Good','Air is clean. Enjoy the outdoors.']:a<=40?['Fair','Fine for most people.']:a<=60?['Moderate','Sensitive people may notice effects.']:a<=80?['Poor','Consider shorter time outside.']:a<=100?['Very poor','Limit strenuous outdoor activity.']:['Extremely poor','Stay indoors if you can.'];
-  const rows=AQ_POLL.map(([k,n,g])=>{const v=c[k];if(v==null)return null;const ratio=v/g;return{n,v,g,ratio,lvl:ratio<=1?0:ratio<=2?1:ratio<=4?2:3,w:Math.max(6,Math.min(100,ratio/4*100))}}).filter(Boolean).sort((x,y)=>y.ratio-x.ratio);
-  const pol=rows.map((r,i)=>`<div class="aqp-r"><span class="aqp-n">${tr(r.n)}</span><div class="aqp-b" title="${tr('WHO limit')} ${dcm(r.g,0)} µg/m³"><i class="lv${r.lvl}" style="--w:${r.w}%;--n:${i}"></i></div><span class="aqp-v">${dcm(r.v,1)}<small>µg/m³</small></span></div>`).join('');
-  const dom=rows[0],domTxt=dom?`<div class="aqd">${ic('fog')}<span>${dom.ratio<=1?`<b>${tr(dom.n)}</b> ${tr('is the main pollutant')} — ${dcm(dom.v,1)} µg/m³, ${tr('within')} ${tr('the WHO limit')}.`:`<b>${tr(dom.n)}</b> ${tr('is the main pollutant')} — ${dcm(dom.v,1)} µg/m³, ${dcm(dom.ratio,1)}× ${tr('the WHO limit')}.`}</span></div>`:'';
+  const vals=AQ_POLL.map(([k,n,g])=>{const v=c[k];if(v==null)return null;const ratio=v/g;return{n,v,g,ratio,lvl:ratio<=1?0:ratio<=2?1:ratio<=4?2:3}}).filter(Boolean);
+  const maxV=Math.max(1,...vals.map(r=>r.v)),rows=vals.slice().sort((x,y)=>y.v-x.v);
+  const pol=rows.map((r,i)=>`<div class="aqp-r"><span class="aqp-n">${tr(r.n)}</span><div class="aqp-b" title="${tr('WHO limit')} ${dcm(r.g,0)} µg/m³"><i class="lv${r.lvl}" style="--w:${Math.max(6,Math.min(100,r.v/maxV*100))}%;--n:${i}"></i></div><span class="aqp-v">${dcm(r.v,1)}<small>µg/m³</small></span></div>`).join('');
+  const dom=rows[0],domTxt=dom?`<div class="aqd">${ic('fog')}<span><b>${tr(dom.n)}</b> ${tr('is the main pollutant')} — ${dcm(dom.v,1)} µg/m³${dom.ratio>1?`, ${dcm(dom.ratio,1)}× ${tr('the WHO limit')}`:`, ${tr('within')} ${tr('the WHO limit')}`}.</span></div>`:'';
   const us=c.us_aqi!=null?`<p class="note" style="text-align:center;font-size:12px;margin-top:2px">${tr('US AQI')} ${Math.round(c.us_aqi)}</p>`:'';
   return`<h3>Air quality</h3><div class="gauge"><svg viewBox="0 0 200 112" role="img" aria-label="Air quality index ${a}"><defs><linearGradient id="gg" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="180" y2="0"><stop offset="0" stop-color="#4fd18b"/><stop offset=".4" stop-color="#f3d34a"/><stop offset=".7" stop-color="#f59a3a"/><stop offset="1" stop-color="#e5652e"/></linearGradient></defs><path d="M20,100 A80,80 0 0 1 180,100" fill="none" stroke="rgba(20,49,79,.1)" stroke-width="14" stroke-linecap="round"/><path class="gfill" d="M20,100 A80,80 0 0 1 180,100" pathLength="100" fill="none" stroke="url(#gg)" stroke-width="14" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="${100-pct}"/><g class="needle" style="--r:${rot}deg"><line x1="100" y1="100" x2="100" y2="34" stroke="#14314f" stroke-width="3" stroke-linecap="round"/><circle cx="100" cy="100" r="7" fill="#14314f"/></g></svg></div>
    <div class="aq"><span data-cu="${a}">0</span><small>${lv[0]}</small></div><p class="note" style="text-align:center">${lv[1]}</p>${us}
    ${aqTrend(j.hourly)}
-   <div class="aqp"><div class="aqp-h"><span>${tr('Pollutants')}</span><span>µg/m³ · ${tr('WHO limit')}</span></div><div class="aqp-g">${pol}</div></div>
+   <div class="aqp"><div class="aqp-h"><span>${tr('Pollutants')}</span><span>µg/m³</span></div><div class="aqp-g">${pol}</div></div>
    ${domTxt}
    <span class="src" style="align-self:flex-start;margin-top:14px">Open-Meteo · ${tr('European AQI')}</span>`;
  }catch(e){return`<h3>Air quality</h3><p class="note">Not available for this place right now.</p>`}
