@@ -60,7 +60,7 @@ const PT={
  'Consider shorter time outside.':'Pondera passar menos tempo lá fora.','Limit strenuous outdoor activity.':'Limita a atividade física intensa ao ar livre.',
   'Stay indoors if you can.':'Fica em casa, se puderes.','Not available for this place right now.':'Indisponível para este local neste momento.',
   '24h trend':'Tendência a 24 h','Pollutants':'Poluentes','WHO limit':'Limite OMS','European AQI':'Qualidade do ar europeia',
-  'is the main pollutant':'é o poluente principal','the WHO limit':'o limite da OMS',
+  'is the main pollutant':'é o poluente principal','the WHO limit':'o limite da OMS','within':'dentro de',
  'None':'Nenhum','Low':'Baixo','High':'Alto','Very high':'Muito alto','Extreme':'Extremo',
  'Alder':'Amieiro','Birch':'Bétula','Grass':'Gramíneas','Mugwort':'Artemísia','Olive':'Oliveira','Ragweed':'Ambrósia',
  'Pollen is low across the board. A good day for allergy sufferers to be outside.':'O pólen está baixo em geral. Bom dia para alérgicos estarem ao ar livre.',
