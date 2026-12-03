@@ -98,14 +98,13 @@ function authSessionDead(){
   try{ localStorage.removeItem('skylab_auth_user'); localStorage.removeItem('skylab_auth_token'); }catch(e){}
   try{ updateAuthUI(); }catch(e){}
 }
-/* ==== sync de preferências (v2: um documento, "a escrita mais recente ganha") ==== */
+/* ==== sync de preferências (v3: CRDT — registos por campo + OR-set de favoritos, HLC) ==== */
 let syncT = null;
 async function prefsPush(){
   if(!currentToken) return;
-  const payload = {};
-  for(const k of SYNC_KEYS){ const v = lsGet(k); if(v!=null) payload[k]=v; }
-  if(!Object.keys(payload).length) return;
-  payload._ts = +localStorage.getItem('prefsTs') || Date.now();     // carimbo da última alteração local
+  if(typeof CRDT!=='undefined') CRDT.capture();                 // capta edições locais para o CRDT
+  const payload = (typeof CRDT!=='undefined') ? { _crdt: CRDT.doc() } : {};
+  if(typeof CRDT==='undefined'){ for(const k of SYNC_KEYS){ const v=lsGet(k); if(v!=null) payload[k]=v; } payload._ts=+localStorage.getItem('prefsTs')||Date.now(); }
   try{
     const pr = await fetch(`${AUTH_CONFIG.apiUrl.replace('/auth','')}/prefs`,{
       method:'PUT',
@@ -117,6 +116,7 @@ async function prefsPush(){
   if(typeof pushSyncLoc==='function')pushSyncLoc();
 }
 function prefsSchedulePush(){
+  if(window.__crdtApplying||window.__prefsApplying) return;     // não reagir a projeções/aplicações do próprio CRDT
   clearTimeout(syncT);
   syncT = setTimeout(prefsPush, 800);
 }
@@ -132,33 +132,18 @@ async function prefsPull(){
     return j.prefs || null;
   }catch(e){ return null; }
 }
-/* first=true → acabou de iniciar sessão neste dispositivo: junta listas locais + nuvem.
-   first=false → arranque normal: o documento mais recente (local ou nuvem) ganha, por isso apagar um favorito num dispositivo também o apaga nos outros. */
+/* first=true → acabou de iniciar sessão neste dispositivo: o CRDT faz a união (registos por campo + OR-set).
+   first=false → arranque normal: mesmo CRDT, merge comutativo; apagar num dispositivo propaga-se sem apagar o resto. */
 function prefsMerge(server, first){
-  if(!server) return false;
-  const sTs = +server._ts || 0, lTs = +localStorage.getItem('prefsTs') || 0, LIM = {favs:20, recent:5, termHist:200};
-  let changed = false, push = false;
-  const put = (k,v) => { if(JSON.stringify(lsGet(k)) !== JSON.stringify(v)){ lsSet(k,v); changed = true; } };
-  window.__prefsApplying = true;
-  try{
-    if(first){
-      for(const k of SYNC_KEYS){
-        if(k in LIM){
-          const seen = new Set(), out = [];
-          for(const f of [...(Array.isArray(server[k])?server[k]:[]), ...(lsGet(k)||[])]){
-            const id = typeof f==='string' ? f : f.name+'|'+(f.sub||'');
-            if(!seen.has(id)){ seen.add(id); out.push(f); }
-          }
-          put(k, out.slice(0, LIM[k]));
-        }else if(k in server) put(k, server[k]);
-      }
-      localStorage.setItem('prefsTs', String(Date.now())); push = true;
-    }else if(sTs > lTs || !lTs){
-      for(const k of SYNC_KEYS) if(k in server) put(k, server[k]);
-      localStorage.setItem('prefsTs', String(sTs || Date.now()));
-    }else if(lTs > sTs) push = true;
-  }finally{ window.__prefsApplying = false; }
-  if(push) prefsSchedulePush();
+  if(!server || typeof CRDT==='undefined') return false;
+  let changed;
+  if(server._crdt){
+    changed = CRDT.merge(server._crdt);                          // CRDT remoto (v3)
+  }else{
+    const legacy = {}; for(const k of SYNC_KEYS) if(k in server && k!=='_ts') legacy[k]=server[k];
+    changed = CRDT.mergeLegacy(legacy);                          // migra doc antigo (per-key + _ts)
+  }
+  if(changed) prefsSchedulePush();                               // propaga o merge para os outros dispositivos
   return changed;
 }
 /* aplica ao ecrã o que veio da nuvem (o antigo só gravava no localStorage: LANG e unit só mudavam no reload seguinte) */

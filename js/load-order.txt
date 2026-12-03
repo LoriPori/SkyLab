@@ -1,5 +1,6 @@
 boot.js
 core.js
+crdt.js
 theme.js
 facts.js
 i18n.js
