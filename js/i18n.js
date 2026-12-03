@@ -297,7 +297,7 @@ new MutationObserver(ms=>{
   else if(m.type=='attributes')trAttr(m.target,m.attributeName);
   else m.addedNodes.forEach(trTree);
  }
- if(!indRaf)indRaf=requestAnimationFrame(()=>{indRaf=0;moveInd()});          // as abas mudam de largura
+  if(!indRaf)indRaf=requestAnimationFrame(()=>{indRaf=0;if(typeof moveInd==='function')moveInd()});          // as abas mudam de largura
 }).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:TR_ATTRS});
 
 function paintLang(swap){
