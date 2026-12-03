@@ -1,125 +1,178 @@
 /* Skylab · xmas.css — carregado só entre 1 de dezembro e 1 de janeiro (ver early.js). Tudo sob html.xmas.
-   v3 "Azulejo": uma parede de azulejos à noite. Cobalto, branco de azulejo e um fio de ouro; frisos em cima e em baixo; letra de impressão antiga.
-   Sem bolas, sem cartões de lã, sem bonecos, sem brilhos: a neve é feita de losangos pequenos, como o desenho dos azulejos.
-   Todas as classes/IDs usados por xmas.js e early.js foram mantidos (os que deixaram de ser usados, como .xm-chars, foram retirados com o JS). */
-@font-face{font-family:"IM Fell Double Pica";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/im-fell-double-pica-400.woff2) format("woff2")}
-@font-face{font-family:"IM Fell Double Pica";font-style:italic;font-weight:400;font-display:swap;src:url(fonts/im-fell-double-pica-400-italic.woff2) format("woff2")}
+   v2 "Serão de inverno": céu ao entardecer, cartões de lã com ponto atrás, título em feltro, fio de luzes com a curva certa.
+   Todas as classes/IDs usados por xmas.js e early.js foram mantidos. */
+@font-face{font-family:"Mountains of Christmas";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/mountains-of-christmas-700.woff2) format("woff2")}
 
 html.xmas{
-  --xm-wall:#1a2d7c;--xm-night:#0f1c57;--xm-cream:#f5f3ee;--xm-ink:#14246b;--xm-gold:#e0a93b;--xm-red:#c42a2f;
-  --xm-fest:"IM Fell Double Pica","Instrument Serif",Georgia,serif;
-  /* parede: estrela de oito pontas (dois quadrados) com losangos nos cantos, em traço muito leve */
-  --xm-pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23c9d6ff' stroke-opacity='.095'%3E%3Crect x='24' y='24' width='24' height='24'/%3E%3Crect x='24' y='24' width='24' height='24' transform='rotate(45 36 36)'/%3E%3Cpath d='M0 -8L8 0L0 8L-8 0ZM72 -8L80 0L72 8L64 0ZM0 64L8 72L0 80L-8 72ZM72 64L80 72L72 80L64 72Z'/%3E%3Cpath d='M36 0V7M36 65V72M0 36H7M65 36H72'/%3E%3C/g%3E%3C/svg%3E");
-  /* friso: faixa de azulejo branco com losangos cobalto e fio de ouro por baixo */
-  --xm-frieze:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12' viewBox='0 0 24 12'%3E%3Crect width='24' height='9' fill='%23f5f3ee'/%3E%3Crect y='9' width='24' height='3' fill='%23e0a93b'/%3E%3Cpath d='M12 1.4L18 4.5L12 7.6L6 4.5Z' fill='%2314246b'/%3E%3Cpath d='M0 4.5h3M21 4.5h3' stroke='%2314246b' stroke-width='1'/%3E%3C/svg%3E");
-  --a:#1a2d7c!important;--b:#2a44a0!important;--acc:#c42a2f!important}
+  --xm-red:#b3202a;--xm-green:#1f7a4d;--xm-gold:#ffd86b;
+  --xm-cream:#fff8e8;--xm-ink:#14314f;--xm-night:#0f1f45;
+  --xm-fest:"Mountains of Christmas","Instrument Serif",Georgia,serif;
+  --a:#25427c!important;--b:#2f7f86!important;--acc:#b3202a!important}
 
-/* ---- parede ---- */
-html.xmas body{background:var(--xm-pat) 0 0/72px 72px,var(--xm-wall)!important}
-html.xmas.is-mobile body::before{background:var(--xm-pat) 0 0/72px 72px,var(--xm-wall)!important}
-html.xmas .aurora{display:none!important}
-html.xmas,html.xmas body{overflow-x:clip}   /* a faixa do rodapé sangra para fora da coluna (-50vw): isto impede o deslize para os lados */
+/* ---- céu: meia-noite azul em cima, brasa rosada no horizonte ---- */
+html.xmas body{background:linear-gradient(178deg,#0f1f45 0%,#25427c 46%,#5f5a9a 80%,#b97a8e 100%) fixed!important}
+html.xmas.is-mobile body::before{background:linear-gradient(180deg,#0f1f45 0%,#25427c 48%,#5f5a9a 82%,#b97a8e 100%)!important}
+html.xmas .aurora{opacity:.42;filter:hue-rotate(40deg) saturate(.9)}
 html.xmas ::selection{background:var(--xm-gold);color:var(--xm-ink)}
 
-/* ---- tipo de letra: uma só família de impressão antiga para tudo o que é título ---- */
-html.xmas .logo{font-family:var(--xm-fest);font-weight:400;font-size:34px;letter-spacing:.005em;color:var(--xm-cream);text-shadow:none}
-html.xmas .logo::after{content:"";display:inline-block;width:.46em;height:.46em;margin-left:8px;vertical-align:.2em;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%23e0a93b'%3E%3Crect x='4' y='4' width='16' height='16'/%3E%3Crect x='4' y='4' width='16' height='16' transform='rotate(45 12 12)'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}
+/* ---- tipo de letra festivo ---- */
+html.xmas .logo{font-family:var(--xm-fest);font-weight:700;font-size:34px;letter-spacing:.01em;color:var(--xm-cream);text-shadow:0 2px 0 var(--xm-red),0 0 20px rgba(255,216,107,.6)}
+html.xmas .logo::after{content:"";display:inline-block;width:.75em;height:.85em;margin-left:7px;vertical-align:-.08em;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 28'%3E%3Cpath d='M12 2l2 4.2 4.6.6-3.4 3.2.9 4.6L12 12.2 7.9 14.6l.9-4.6L5.4 6.8 10 6.2z' fill='%23ffd86b'/%3E%3Cpath d='M12 8l6 7h-3.5l5 6H4.5l5-6H6z' fill='%231f7a4d'/%3E%3Crect x='10.5' y='21' width='3' height='5' rx='1' fill='%236b4a2b'/%3E%3C/svg%3E") center/contain no-repeat}
 html.xmas.is-mobile .logo{font-size:29px}
 
-html.xmas .land h1,html.xmas .hero h1{font-family:var(--xm-fest);font-weight:400;font-size:clamp(46px,7.4vw,88px);line-height:1.02;letter-spacing:-.005em;color:var(--xm-cream);text-shadow:none;-webkit-text-stroke:0}
-html.xmas.is-mobile .land h1{font-size:clamp(42px,12.5vw,58px)}
-html.xmas .m-h2,html.xmas .card h3{font-family:var(--xm-fest);font-weight:400;font-size:1.32em;letter-spacing:0;text-transform:none}
-html.xmas .card h3{color:var(--xm-ink)}
-html.xmas .m-h2{color:var(--xm-cream);text-shadow:none}
+/* título grande: letras de feltro (creme com contorno de baga). Sem suporte → sombra dura vermelha, como antes */
+html.xmas .land h1,html.xmas .hero h1{font-family:var(--xm-fest);font-weight:700;font-size:clamp(44px,7.2vw,84px);line-height:1.04;letter-spacing:.012em;color:var(--xm-cream);text-shadow:0 3px 0 var(--xm-red),0 0 28px rgba(255,216,107,.45)}
+@supports (paint-order:stroke fill){
+  html.xmas .land h1,html.xmas .hero h1{-webkit-text-stroke:.1em var(--xm-red);paint-order:stroke fill;text-shadow:0 .07em 0 rgba(90,8,22,.45),0 0 .4em rgba(255,216,107,.4)}
+}
+html.xmas.is-mobile .land h1{font-size:clamp(40px,12vw,56px)}
+html.xmas .m-h2,html.xmas .card h3{font-family:var(--xm-fest);font-weight:700;font-size:1.35em;letter-spacing:.01em}
+html.xmas .card h3{color:var(--xm-red)}
+html.xmas .card:nth-child(even) h3{color:var(--xm-green)}
+html.xmas .m-h2{color:var(--xm-cream);text-shadow:0 2px 0 var(--xm-red),0 0 14px rgba(15,31,69,.5)}
 
-/* ---- cartões: azulejos lisos. Sem sombra, canto quase recto e uma só moldura fina por dentro ---- */
-html.xmas .card{border-radius:4px!important;box-shadow:none!important;outline:1px solid rgba(20,36,107,.3);outline-offset:-6px}
-html.xmas.is-mobile .card{outline-offset:-5px}
+/* ---- cartões: lã com ponto atrás (vermelho / verde alternados) ---- */
+html.xmas .card{--xm-st:rgba(179,32,42,.42);outline:1.5px dashed var(--xm-st);outline-offset:-7px;box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 22px 46px -28px rgba(6,16,44,.62)}
+html.xmas .card:nth-child(even){--xm-st:rgba(31,122,77,.46)}
+html.xmas.is-mobile .card{outline-offset:-5px;box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 10px 28px -14px rgba(6,16,44,.55)}
 
-/* ---- botões (pills): rectângulos de azulejo, não cápsulas ---- */
-html.xmas .pill{border-radius:4px!important;box-shadow:none!important}
+/* ---- fio de luzes: o arame cai em curva e cada lâmpada pende do ponto mais baixo ---- */
+.xm-lights{position:fixed;left:0;right:0;top:0;height:20px;z-index:70;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='176' height='20' viewBox='0 0 176 20'%3E%3Cpath d='M0 1Q22 11 44 1Q66 11 88 1Q110 11 132 1Q154 11 176 1' fill='none' stroke='%230a1830' stroke-opacity='.6' stroke-width='1.3'/%3E%3Cg fill='%230a1830' fill-opacity='.8'%3E%3Crect x='20.8' y='5.2' width='2.4' height='2.6' rx='.6'/%3E%3Crect x='64.8' y='5.2' width='2.4' height='2.6' rx='.6'/%3E%3Crect x='108.8' y='5.2' width='2.4' height='2.6' rx='.6'/%3E%3Crect x='152.8' y='5.2' width='2.4' height='2.6' rx='.6'/%3E%3C/g%3E%3C/svg%3E") 0 0/176px 20px repeat-x}
+.xm-lights::before,.xm-lights::after{content:"";position:absolute;inset:0;background-size:176px 20px;background-repeat:repeat-x}
+.xm-lights::before{background-image:
+  radial-gradient(circle at 22px 10.5px,#ff5a52 0 3.3px,rgba(255,90,82,.38) 4px,transparent 8px),
+  radial-gradient(circle at 110px 10.5px,#5be37d 0 3.3px,rgba(91,227,125,.35) 4px,transparent 8px);
+  animation:xmOn .9s ease-out both,xmTw 3.2s ease-in-out .9s infinite alternate}
+.xm-lights::after{background-image:
+  radial-gradient(circle at 66px 10.5px,#ffd86b 0 3.3px,rgba(255,216,107,.42) 4px,transparent 8px),
+  radial-gradient(circle at 154px 10.5px,#9fdcff 0 3.3px,rgba(159,220,255,.38) 4px,transparent 8px);
+  animation:xmOn .9s ease-out .25s both,xmTw 3.2s ease-in-out 1.15s infinite alternate-reverse}
+@keyframes xmOn{from{opacity:0}to{opacity:1}}   /* as luzes acendem uma vez, ao abrir a página */
+@keyframes xmTw{0%{opacity:.45}100%{opacity:1}}
 
-/* ---- friso no topo: acompanha a página (não fica fixo por cima do cabeçalho) ---- */
-.xm-lights{position:absolute;left:0;right:0;top:0;height:12px;z-index:70;pointer-events:none;background:var(--xm-frieze) 0 0/24px 12px repeat-x;animation:xmOn .8s ease-out both}
-@keyframes xmOn{from{opacity:0}to{opacity:1}}   /* o friso aparece uma vez, ao abrir a página */
-
-/* ---- neve (losangos pequenos, desenhados no canvas) ---- */
+/* ---- neve a cair ---- */
 #xm-snow{position:fixed;inset:0;width:100%;height:100%;z-index:60;pointer-events:none}
 
-/* ---- cartão de Natal (25 de dezembro): bilhete de azulejo, flutuante, não ocupa espaço no layout ---- */
-.xm-greet{position:fixed;z-index:85;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);width:min(400px,calc(100vw - 28px));padding:15px 44px 15px 20px;border-radius:4px;color:var(--xm-ink);
-  background:var(--xm-cream);outline:1px solid rgba(20,36,107,.35);outline-offset:-6px;box-shadow:0 14px 30px -14px rgba(5,10,50,.7);opacity:0;transform:translate(-50%,-10px);transition:opacity .45s,transform .45s}
+/* ---- cartão de Natal (25 de dezembro): bilhete de papel, flutuante, não ocupa espaço no layout ---- */
+.xm-greet{position:fixed;z-index:85;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);width:min(400px,calc(100vw - 28px));padding:13px 40px 13px 18px;border-radius:18px;color:var(--xm-ink);
+  background:var(--xm-cream);outline:1.5px dashed rgba(179,32,42,.38);outline-offset:-5px;box-shadow:0 16px 36px -14px rgba(5,25,55,.65);opacity:0;transform:translate(-50%,-10px);transition:opacity .45s,transform .45s}
 .xm-greet.in{opacity:1;transform:translate(-50%,0)}
 .xm-greet.out{opacity:0;transform:translate(-50%,-10px)}
-.xm-gt{font-size:13.5px;line-height:1.5}
-.xm-gt.en{margin-top:9px;padding-top:9px;border-top:1px solid rgba(20,36,107,.2)}
-.xm-gt b{display:block;font-family:var(--xm-fest);font-weight:400;font-size:24px;line-height:1.1;color:var(--xm-ink)}
-.xm-gt.en b{font-style:italic}
-.xm-gt span{display:block;margin-top:3px}
-.xm-gx{position:absolute;right:9px;top:9px;width:28px;height:28px;border:0;border-radius:4px;background:rgba(20,36,107,.08);color:var(--xm-ink);font-size:18px;line-height:1;cursor:pointer}
+.xm-gt{font-size:13.5px;line-height:1.45}
+.xm-gt.en{margin-top:8px;padding-top:8px;border-top:1px dashed rgba(20,49,79,.2)}
+.xm-gt b{display:block;font-family:var(--xm-fest);font-size:22px;line-height:1.1;color:var(--xm-red)}
+.xm-gt.en b{color:var(--xm-green)}
+.xm-gt span{display:block;margin-top:2px}
+.xm-gx{position:absolute;right:9px;top:9px;width:28px;height:28px;border:0;border-radius:50%;background:rgba(20,49,79,.08);color:var(--xm-ink);font-size:18px;line-height:1;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.xm-greet{transition:none}}
 
-/* ---- botão do Pai Natal: o único sítio com vermelho (lacre) ---- */
-.xm-santa{display:inline-flex;align-items:center;gap:7px;font-weight:600}
+/* ---- botão do Pai Natal ---- */
+.xm-santa{display:inline-flex;align-items:center;gap:6px;font-weight:700}
 .xm-santa .xm-e{font-size:18px}
-html.xmas .pill.xm-santa{background:var(--xm-red);color:var(--xm-cream);border:1px solid rgba(245,243,238,.55)}
+html.xmas .pill.xm-santa{background:linear-gradient(160deg,#d6303a,#a01d28);color:#fff;border-color:rgba(255,248,232,.45)}
 html.is-mobile .xm-santa{display:none}
 .xm-fab{display:none}
-html.is-mobile .xm-fab{display:flex;align-items:center;gap:8px;position:fixed;right:14px;bottom:calc(var(--m-bar,86px) + 10px);z-index:80;padding:11px 16px;border:1px solid rgba(245,243,238,.7);border-radius:4px;
-  background:var(--xm-red);color:var(--xm-cream);font:600 14px var(--sans);box-shadow:0 8px 18px -10px rgba(5,10,50,.8);-webkit-tap-highlight-color:transparent}
+html.is-mobile .xm-fab{display:flex;align-items:center;gap:6px;position:fixed;right:14px;bottom:calc(var(--m-bar,86px) + 10px);z-index:80;padding:11px 16px;border:2px solid rgba(255,248,232,.85);border-radius:999px;
+  background:linear-gradient(160deg,#d6303a,#9e1b25);color:#fff;font:700 14px var(--sans);box-shadow:0 10px 24px -8px rgba(120,10,20,.8);-webkit-tap-highlight-color:transparent}
+html.is-mobile .xm-fab .xm-e{font-size:20px}
 
 /* ---- modal ---- */
-.xm-modal{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,18,60,.82);animation:xmFade .25s both}
+.xm-modal{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,16,40,.76);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);animation:xmFade .25s both}
 .xm-modal[hidden]{display:none}
 @keyframes xmFade{from{opacity:0}}
-.xm-box{position:relative;width:min(420px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:26px 22px 22px;border-radius:4px;color:var(--xm-ink);text-align:center;
-  background:var(--xm-cream);outline:1px solid rgba(20,36,107,.4);outline-offset:-8px;box-shadow:0 26px 60px -24px rgba(0,0,0,.75)}
-.xm-box h2{font-family:var(--xm-fest);font-weight:400;font-size:36px;line-height:1.1;color:var(--xm-ink);margin:2px 0 14px}
-.xm-x{position:absolute;right:12px;top:12px;width:36px;height:36px;border:0;border-radius:4px;background:rgba(20,36,107,.08);color:var(--xm-ink);font-size:20px;line-height:1;cursor:pointer}
-#xm-g{display:block;margin:0 auto;width:min(300px,76vw);height:min(300px,76vw);border-radius:50%;box-shadow:0 0 0 1px var(--xm-ink),0 0 0 6px var(--xm-cream),0 0 0 7px var(--xm-ink)}
-.xm-st{margin:18px 0 4px;font-size:15px;line-height:1.5}
-.xm-st b{color:var(--xm-ink)}
-.xm-n{font-family:var(--xm-fest);font-size:26px;color:var(--xm-ink);line-height:1.15;margin-bottom:2px}
-.xm-note{font-size:12px;opacity:.72;margin-top:10px}
+.xm-box{position:relative;width:min(420px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:22px 20px 20px;border-radius:26px;color:var(--xm-ink);text-align:center;
+  background:linear-gradient(180deg,#fffaf0,#e8eefa);outline:1.5px dashed rgba(179,32,42,.34);outline-offset:-9px;box-shadow:0 30px 70px -20px rgba(0,0,0,.7)}
+.xm-box h2{font-family:var(--xm-fest);font-size:34px;color:var(--xm-red);margin:4px 0 8px}
+.xm-x{position:absolute;right:12px;top:12px;width:36px;height:36px;border:0;border-radius:50%;background:rgba(20,49,79,.08);color:var(--xm-ink);font-size:20px;line-height:1;cursor:pointer}
+#xm-g{display:block;margin:0 auto;width:min(300px,76vw);height:min(300px,76vw);border-radius:50%;box-shadow:0 0 0 4px var(--xm-cream),0 0 0 7px var(--xm-gold),0 0 44px rgba(255,216,107,.5)}
+.xm-st{margin:14px 0 4px;font-size:15px;line-height:1.5}
+.xm-st b{color:var(--xm-red)}
+.xm-n{font-family:var(--xm-fest);font-size:28px;color:var(--xm-green);line-height:1.1}
+.xm-note{font-size:12px;opacity:.72;margin-top:8px}
 .xm-btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
-.xm-btns a,.xm-btns button{padding:9px 14px;border-radius:4px;border:1px solid var(--xm-ink);font:600 13.5px var(--sans);cursor:pointer;text-decoration:none;background:transparent;color:var(--xm-ink)}
-.xm-btns .pri{background:var(--xm-red);border-color:var(--xm-red);color:var(--xm-cream)}
+.xm-btns a,.xm-btns button{padding:9px 14px;border-radius:999px;border:0;font:600 13.5px var(--sans);cursor:pointer;text-decoration:none;background:rgba(20,49,79,.1);color:var(--xm-ink)}
+.xm-btns .pri{background:var(--xm-red);color:#fff}
 
 /* ---- neve no globo da página inicial ---- */
 #gwrap{position:relative}
 .xm-gs{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;pointer-events:none;z-index:2}
 
-/* ---- rodapé: a parede acaba numa faixa de azulejo branco, com o mesmo friso de pernas para o ar ---- */
+/* ---- chão de neve + rodapé "enterrado" ---- */
 html.xmas .wrap{padding-bottom:0!important}
-.xm-field{position:relative;margin-top:72px;padding-top:34px;padding-bottom:calc(30px + var(--m-bar,0px) + env(safe-area-inset-bottom,0px));isolation:isolate;overflow-y:clip}
-.xm-bg{position:absolute;left:-50vw;right:-50vw;top:0;bottom:0;z-index:0;background:var(--xm-cream)}
-.xm-bg::before{content:"";position:absolute;left:0;right:0;top:0;height:12px;background:var(--xm-frieze) 0 0/24px 12px repeat-x;transform:scaleY(-1)}
-html.xmas footer{position:relative;z-index:2;margin:0!important;padding:8px 4px 0!important;border-radius:0!important;background:none!important;color:var(--xm-ink)!important;text-shadow:none!important;box-shadow:none!important;transform:none!important;line-height:1.7}
-html.xmas footer a,html.xmas footer .priv-link,html.xmas.is-mobile body footer .priv-link,html.xmas.is-mobile body:has(main.lnd) footer a,html.xmas.is-mobile body:has(main.lnd) footer .priv-link,html.xmas.is-mobile body:has(main.lnd) footer .priv-link:visited{color:var(--xm-ink)!important;font-weight:600;text-decoration:underline;text-underline-offset:3px}
-html.xmas .db-badge{color:#3a4784}
+.xm-field{position:relative;margin-top:84px;padding-bottom:calc(26px + var(--m-bar,0px) + env(safe-area-inset-bottom,0px));isolation:isolate;overflow-y:clip}
+.xm-bg{position:absolute;left:-50vw;right:-50vw;top:62px;bottom:0;z-index:0;background:linear-gradient(#e1ecf8,#fff 70%)}
+.xm-bg::before{content:"";position:absolute;left:0;right:0;top:-26px;height:27px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 520 27' preserveAspectRatio='none'%3E%3Cpath d='M0 27V14C40 2 80 2 130 12s90 12 140 2 90-12 130-2 80 8 120 0v15z' fill='%23e1ecf8'/%3E%3C/svg%3E") repeat-x bottom/520px 27px}
+.xm-chars{position:relative;z-index:1;display:flex;align-items:flex-end;justify-content:space-around;height:96px;margin:0 2% -22px;pointer-events:none}
+.xm-chars svg{height:88px;width:auto;overflow:visible;filter:drop-shadow(0 4px 3px rgba(10,40,70,.25))}
+.xm-chars .s2{height:68px}.xm-chars .r2{transform:scaleX(-1)}
+.xm-chars svg:nth-child(odd){animation:xmBob 4.6s ease-in-out infinite}.xm-chars svg:nth-child(even){animation:xmBob 5.4s ease-in-out -2s infinite}
+@keyframes xmBob{50%{transform:translateY(-2px) rotate(1deg)}}
+.xm-chars .r2{animation:none!important}
+@media (max-width:480px){.xm-chars svg:nth-child(n+5){display:none}}
+html.xmas footer{position:relative;z-index:2;margin:0!important;padding:16px 18px 66px!important;border-radius:20px!important;background:rgba(255,250,240,.97)!important;color:#35506f!important;text-shadow:none!important;transform:rotate(-1deg) translateY(12px);box-shadow:0 14px 26px -14px rgba(10,40,70,.55);outline:1.5px dashed rgba(179,32,42,.3);outline-offset:-6px;line-height:1.7}
+html.xmas footer a,html.xmas footer .priv-link,html.xmas.is-mobile body footer .priv-link,html.xmas.is-mobile body:has(main.lnd) footer a,html.xmas.is-mobile body:has(main.lnd) footer .priv-link,html.xmas.is-mobile body:has(main.lnd) footer .priv-link:visited{color:var(--xm-red)!important;font-weight:700}
+html.xmas footer::before{content:"";position:absolute;left:8px;right:8px;top:-9px;height:14px;border-radius:14px 14px 4px 4px;pointer-events:none;
+  background:radial-gradient(circle at 12px 12px,#fff 0 9px,transparent 10px) 0 0/30px 14px repeat-x,#fff;box-shadow:0 -2px 0 #fff;-webkit-mask:linear-gradient(#000 60%,transparent);mask:linear-gradient(#000 60%,transparent)}
+html.xmas footer::after{content:"";position:absolute;left:-60vw;right:-60vw;bottom:-90px;height:134px;z-index:5;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 440 25' preserveAspectRatio='none'%3E%3Cpath d='M0 25V12C50 0 100 0 150 10s90 10 140 0 90-10 150 4v11z' fill='%23fff'/%3E%3C/svg%3E") repeat-x top/440px 25px,linear-gradient(#fff,#fff) 0 24px/100% 100% no-repeat}
+html.xmas .db-badge{color:#35506f}
 
-.xm-no{display:block;margin:12px 0 0;padding:12px 14px;border-radius:4px;border:1px solid var(--xm-ink);background:transparent;color:var(--xm-ink);text-decoration:none;text-align:left}
-.xm-no b{display:block;font-size:15px}.xm-no small{display:block;margin-top:2px;font-size:12px;opacity:.85}
-.xm-dbg{position:fixed;left:8px;bottom:8px;z-index:3000;margin:0;padding:8px 10px;border-radius:4px;background:rgba(0,0,0,.82);color:#9dffb0;font:11px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;max-width:min(94vw,520px);pointer-events:none}
+@media (prefers-reduced-motion:reduce){.xm-lights::before,.xm-lights::after,.xm-chars svg{animation:none}}
 
-/* foco visível por teclado: anel de ouro com contorno cobalto, para se ver tanto na parede como nos azulejos */
-html.xmas a:focus-visible,html.xmas button:focus-visible,html.xmas input:focus-visible,html.xmas [role="button"]:focus-visible{outline:2px solid var(--xm-gold);outline-offset:2px;box-shadow:0 0 0 4px var(--xm-ink)}
+.xm-no{display:block;margin:10px 0 0;padding:12px 14px;border-radius:16px;background:linear-gradient(160deg,#d6303a,#9e1b25);color:#fff;text-decoration:none;outline:1.5px dashed rgba(255,248,232,.5);outline-offset:-5px;box-shadow:0 8px 18px -10px rgba(120,10,20,.8)}
+.xm-no b{display:block;font-size:15px}.xm-no small{display:block;margin-top:2px;font-size:12px;opacity:.92}
+.xm-dbg{position:fixed;left:8px;bottom:8px;z-index:3000;margin:0;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.82);color:#9dffb0;font:11px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;max-width:min(94vw,520px);pointer-events:none}
 
-/* ícone próprio: estrela de oito pontas (a mesma do desenho da parede) */
-.xm-ic{display:inline-block;width:15px;height:15px;vertical-align:-.1em;flex:none;color:var(--xm-gold)}
-html.is-mobile .xm-fab .xm-ic{width:17px;height:17px}
+/* foco visível por teclado, na cor do tema */
+html.xmas a:focus-visible,html.xmas button:focus-visible,html.xmas input:focus-visible,html.xmas [role="button"]:focus-visible{outline:3px solid var(--xm-gold);outline-offset:2px}
+
+/* ícones SVG próprios (chapéu de Pai Natal, prenda) */
+.xm-ic{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.25em;flex:none}
+.xm-santa .xm-ic{width:22px;height:22px}
+html.is-mobile .xm-fab .xm-ic{width:24px;height:24px}
+.xm-box h2 .xm-ic{width:.9em;height:.9em;margin-left:6px;vertical-align:-.08em}
+.xm-gift{flex:none;display:inline-block;width:1.3em;height:1.3em;margin-right:6px;vertical-align:-.25em;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='9' width='18' height='12' rx='1.5' fill='%23d6303a'/%3E%3Crect x='2' y='6.5' width='20' height='4.5' rx='1.5' fill='%23ef4b55'/%3E%3Crect x='10.5' y='6.5' width='3' height='14.5' fill='%23ffd86b'/%3E%3Cpath d='M12 6.5C10 2 5.5 3 7 5.5c.8 1.3 3 1 5 1zM12 6.5c2-4.5 6.5-3.5 5-1-.8 1.3-3 1-5 1z' fill='none' stroke='%23ffd86b' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
 
 /* ---- cabeçalho no telemóvel / janelas estreitas ---- */
-/* telemóvel (html.is-mobile): o logótipo é um círculo de 44 px só com o ícone (font-size:0). O tema não pode mexer no tamanho da letra */
+/* telemóvel (html.is-mobile): o logótipo é um círculo de 44 px só com o ícone (font-size:0). O tema não pode mexer no tamanho da letra; o gorro vai em cima do orbe (.lg), ver xmas.js */
 html.xmas.is-mobile .logo{font-size:0!important;text-shadow:none;position:relative}
-html.xmas.is-mobile .logo::after{display:none}
+html.xmas.is-mobile .logo::after{display:none}   /* a árvore é só do computador; no telemóvel o enfeite é o gorro no orbe */
 /* janelas estreitas com o layout de computador (≤720 px): logótipo mais pequeno, sem cortar, e o botão do Pai Natal só com o ícone, como os outros */
 @media (max-width:720px){
  html.xmas:not(.is-mobile) .logo{font-size:25px;white-space:nowrap;flex:1 1 auto;min-width:max-content}
- html.xmas:not(.is-mobile) .logo::after{margin-left:5px}
+ html.xmas:not(.is-mobile) .logo::after{margin-left:4px}
  html.xmas:not(.is-mobile) .header-actions{flex-wrap:nowrap}
  html.xmas .pill.xm-santa{width:36px;height:36px;padding:0;justify-content:center;flex:none}
  html.xmas .pill.xm-santa .xm-l{display:none}
 }
 
-@media (prefers-reduced-motion:reduce){.xm-lights{animation:none}}
+/* ---- gorro de Pai Natal animado nos orbes (injetado por xmas.js: .xm-lh no orbe do logótipo, .xm-oh no orbe 3D do conselheiro) ---- */
+.xm-oh,.xm-lh{position:absolute;inset:0;z-index:2;pointer-events:none;display:block}
+.xm-oh svg,.xm-lh svg{display:block;width:100%;height:100%;overflow:visible}
+.xm-oh svg{filter:drop-shadow(0 4px 3px rgba(5,25,55,.32))}
+.xm-lh svg{filter:drop-shadow(0 1px 1px rgba(5,25,55,.35))}
+.xm-hh{transform-origin:56px 30px;animation:xmRock 5.2s ease-in-out -.9s infinite}                 /* mesma duração do balanço do orbe (orbBob), com atraso: o gorro "arrasta" */
+.xm-pp{transform-origin:108px -4px;animation:xmPp 2.6s ease-in-out infinite alternate}             /* borla a balançar */
+@keyframes xmRock{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2.6deg)}}
+@keyframes xmPp{from{transform:rotate(-18deg)}to{transform:rotate(14deg)}}
+/* orbe do logótipo: respira e leva o gorro consigo */
+html.xmas .lg{position:relative;background:radial-gradient(circle at 36% 30%,#fffef2,#fff3b0 46%,#f1c65a);animation:ping2 2.6s infinite,xmBeat 2.6s ease-in-out infinite}
+html.xmas:not(.is-mobile) .lg{width:16px;height:16px}
+html.xmas.is-mobile .lg{width:20px;height:20px}
+@keyframes xmBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
+/* orbe 3D: o gorro reage a tudo o que o orbe faz */
+.orb.squish .xm-oh{animation:xmHop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes xmHop{0%{transform:none}25%{transform:translateY(-11px) scale(.97,1.05)}55%{transform:translateY(1px) scale(1.05,.95)}100%{transform:none}}
+.orb.angry .xm-oh{animation:orbShake .38s linear infinite}
+.orb.angry .xm-pp{animation-duration:.22s}
+.orb.swell .xm-oh{animation:orbSwell .9s cubic-bezier(.5,0,.8,.4) forwards}
+.orb.swell .xm-pp{animation-duration:.2s}
+.orb.boom .xm-oh{animation:xmHatFly 1.15s cubic-bezier(.15,.7,.3,1) forwards}                       /* rebenta: o gorro voa */
+@keyframes xmHatFly{0%{transform:scale(1.32);opacity:1}100%{transform:translate(70px,-170px) rotate(540deg) scale(1.05);opacity:0}}
+.orb.respawn .xm-oh{animation:xmHatDrop .62s cubic-bezier(.3,1.2,.5,1) .36s both}                     /* renasce: o gorro cai em cima */
+@keyframes xmHatDrop{0%{transform:translateY(-130px) rotate(-50deg);opacity:0}12%{opacity:1}70%{transform:translateY(3px) rotate(4deg)}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){
+ .xm-hh,.xm-pp,.xm-oh,.xm-lh,html.xmas .lg{animation:none!important}
+ .orb.boom .xm-oh{opacity:0}
+}
