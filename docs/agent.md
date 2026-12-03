@@ -1,0 +1,72 @@
+# AGENT — Working in this repository
+
+Guidance for an AI/engineer agent modifying Skylab. Read this before editing.
+
+## What this is
+Vanilla-JS weather web app (no framework, **no build step**). Classic `<script>` files share one
+global scope; load order is defined in `js/load-order.txt` and mirrored in `index.html`.
+Deployed to GitHub Pages from the **flat** repo `LoriPori/SkyLab` (root `index.html`, `styles.css`,
+`fonts/`, `js/`, `sw.js`, `manifest.webmanifest`, `early.js`, icons).
+
+## Structure: local mirror vs deployed (IMPORTANT)
+The local working folder is **nested** (`HTML/`, `CSS/`, `WEB/`, `MD/`, `js/`), but the remote is
+**flat**. Do not assume local paths equal deployed paths.
+- Local `HTML/index.html` → remote `index.html`
+- Local `CSS/styles.css`   → remote `styles.css`
+- Local `CSS/xmas.css`     → remote `xmas.css`
+- Local `WEB/manifest.webmanifest` → remote `manifest.webmanifest`
+- Local `js/*`             → remote `js/*`
+
+Because of this, "missing asset" reports (fonts, icons, `early.js`, `sw.js`) are usually **mirror
+artifacts, not deployed bugs**. Verify against the flat remote before "fixing" a path.
+
+## How to change code safely
+1. Read the target file and its neighbours; match existing style (dense, terse, `const`/arrow fns,
+   no semicolons-optional — follow the file).
+2. Keep classic-script globals intact; don't introduce modules/imports.
+3. After editing, run `node --check js/<file>` (and `node --check js/i18n.js` for dict edits).
+4. Commit only the files you changed.
+
+## i18n system (critical)
+- Source strings are **English**; `js/i18n.js` holds the `PT` dict + `PT_RX` regex table.
+- A `MutationObserver` auto-translates text nodes/attributes **only for strings present in `PT`**.
+  So a new user-facing English string will stay English in PT until you add it to `PT`.
+- Use `tr('...')` for JS-set strings, or add the key to `PT`. `T2(en,pt)` for inline both-language.
+- `LOC()` returns the locale (`pt-PT`/`en`); `LANG` is `'pt'`/`'en'`.
+
+## Deploy / push workflow (flat remote, nested local)
+Do **not** `git init` in the nested folder and push the whole tree (it would restructure the site).
+Instead, build the commit from a temp clone of the remote and copy only changed files to their
+flat paths:
+```
+$tmp = "$env:TEMP\kilo\skylab_push"
+git clone --depth 1 https://github.com/LoriPori/SkyLab.git $tmp
+Copy-Item -LiteralPath "js\tabs.js" -Destination "$tmp\js\tabs.js" -Force   # repeat per file
+git -C $tmp add js/tabs.js
+git -C $tmp commit -m "..."
+git -C $tmp push origin main
+Remove-Item -Recurse -Force $tmp
+```
+The remote baseline already matches the local files (apart from your edits), so the pushed diff is
+exactly your change.
+
+## Conventions & gotchas
+- Service worker (`js/sw.js`) is **network-first**; bump the cache `C` version when shell files change.
+- `data` is a **global** (current weather). Never shadow it with `const data` inside a function that
+  also assigns the global (see H2).
+- Pollutant/AQI values are **µg/m³ for every species**; compare to WHO limits via ratio
+  (length, colour and "main pollutant" all use the same ratio scale).
+- Timestamps: `idx0()` aligns hourly arrays to `data.current.time`; the air-quality API has its own
+  `current.time` — align to that for AQI series.
+- i18n date/time: use `LOC()`, not hardcoded `'en'`.
+
+## Known landmines (see fixme.md for full list)
+- `SKY_WHY` must contain every key added to a score's `why` (e.g. `moon`) — H1.
+- Don't cache DOM lookups at module load for nodes created later (e.g. `#orb`) — M4.
+- `extras` is reassigned in `loadExtras`; mutate fields to preserve `station` — M3.
+- Avatar URLs go into CSS `url()` — escape or use `img.src` — L18.
+
+## Definition of done
+- `node --check` passes for every touched JS file.
+- No new i18n string without a `PT` entry.
+- `docs/fixme.md` / `docs/todo.md` updated if you fix or find something.
