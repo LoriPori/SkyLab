@@ -9,7 +9,7 @@ function render(){
      radarScope = wantScope;
      lsSet('radarScope', radarScope);
      $$('#rscope button').forEach(x=>x.setAttribute('aria-pressed', x.dataset.rs===radarScope));
-     if(tab==='radar'){ radarStop(); radarInit(); }
+      if(tab==='radar'){ radarStop(); radarInit().catch(()=>{}); }
    }
  }
  lastKey=key;

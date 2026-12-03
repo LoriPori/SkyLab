@@ -4,17 +4,17 @@ Derived from `fixme.md`. Work top-down; tick items as they land. Keep each fix m
 verify with `node --check js/<file>` before committing.
 
 ## P0 — crashes / broken features
-- [ ] **H1** skyscore.js — add `moon`/`daylight` to `SKY_WHY` (or guard `SKY_WHY[k]||[k,k]`).
-- [ ] **H2** account.js:715/728 — rename local `data`→`resData`; set global `data=null`.
+- [x] **H1** skyscore.js — add `moon`/`daylight` to `SKY_WHY` (or guard `SKY_WHY[k]||[k,k]`).
+- [x] **H2** account.js:715/728 — rename local `data`→`resData`; set global `data=null`.
 
 ## P1 — visible wrong behaviour
-- [ ] **M1** tabs.js:802 — pass scalar to `AQ_LV` in `aqTrend` (sparkline colour).
-- [ ] **M2** tabs.js — call `loadStation()` so `#station` populates.
-- [ ] **M3** tabs.js:774/781 — mutate `extras` instead of reassigning.
-- [ ] **M4** sky-fx.js:58 — lazy `$('#orb')` inside `setOrb`.
+- [x] **M1** tabs.js:802 — pass scalar to `AQ_LV` in `aqTrend` (sparkline colour).
+- [x] **M2** tabs.js — call `loadStation()` so `#station` populates.
+- [x] **M3** tabs.js:774/781 — mutate `extras` instead of reassigning.
+- [x] **M4** sky-fx.js:58 — lazy `$('#orb')` inside `setOrb`.
 - [ ] **M6** radar.js:693 — wire `loadRainPT` for `radarScope==='pt'` (or delete dead path).
-- [ ] **M8** misc.js:57 — guard `dy` in `favCard`.
-- [ ] **M9** sw.js:18 — return `Response.error()` on cache miss.
+- [x] **M8** misc.js:57 — guard `dy` in `favCard`.
+- [x] **M9** sw.js:18 — return `Response.error()` on cache miss.
 
 ## P1 — i18n gaps (add keys to `PT` in js/i18n.js)
 - [ ] **M5** radar.js live strings (RainViewer/layer/clouds).
@@ -34,7 +34,7 @@ verify with `node --check js/<file>` before committing.
 
 ## P3 — robustness / unhandled rejections
 - [ ] **L4** data.js — AbortController timeout on fetches.
-- [ ] **L5** render.js:12 — `.catch` on `radarInit()`.
+- [x] **L5** render.js:12 — `.catch` on `radarInit()`.
 - [ ] **L6** hero.js:24 — try/catch around `ncEngineLoad`.
 - [ ] **L20** account.js:952 — try/catch `requestAccessToken`.
 - [ ] **L22** misc.js `pushToggle` — try/catch.

@@ -54,7 +54,7 @@ function favCard(p,i){
   const rain=dy&&dy.precipitation_probability_max?dy.precipitation_probability_max[0]:null;
   const body=c?`<div class="fav-mid"><span class="fav-ic">${emoji(c.weather_code,c.is_day)}</span><span class="fav-t">${T(c.temperature_2m)}°</span></div>
  <div class="fav-cond">${tr(LABEL[c.weather_code]||'')} · ${T2('Feels','Sensação')} ${T(c.apparent_temperature)}°</div>
- <div class="fav-row"><span>${T2('H','Máx')} ${T(dy.temperature_2m_max[0])}° / ${T2('L','Mín')} ${T(dy.temperature_2m_min[0])}°</span><span>${W(c.wind_speed_10m)}</span></div>
+  <div class="fav-row"><span>${T2('H','Máx')} ${T(dy&&dy.temperature_2m_max?dy.temperature_2m_max[0]:null)}° / ${T2('L','Mín')} ${T(dy&&dy.temperature_2m_min?dy.temperature_2m_min[0]:null)}°</span><span>${W(c.wind_speed_10m)}</span></div>
  ${rain!=null?`<div class="fav-row"><span>${T2('Rain','Chuva')} ${rain}%</span></div><div class="fav-rain"><i style="--w:${rain}%"></i></div>`:''}`
    :`<div class="fav-cond">${T2('Loading…','A carregar…')}</div>`;
   return`<div class="fav-c${home?' home':''}" role="link" tabindex="0" data-i="${i}" style="--n:${i};--fc:${c?tempColor(c.temperature_2m):'#33b0ea'}">

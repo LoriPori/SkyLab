@@ -55,8 +55,8 @@ function fxLoop(t){
 fxSize();if(!still)requestAnimationFrame(fxLoop);
 
 /* ============ sun / moon orb follows the time ============ */
-const orb=$('#orb');
-function setOrb(cls,l,t,o){if(!orb)return;orb.className=cls;orb.style.left=l+'vw';orb.style.top=t+'vh';orb.style.opacity=o}
+const orb=()=>$('#orb');
+function setOrb(cls,l,t,o){const el=orb();if(!el)return;el.className=cls;el.style.left=l+'vw';el.style.top=t+'vh';el.style.opacity=o}
 function orbAt(ts,k){
  const d=data.daily,t=new Date(ts),i=Math.max(0,d.time.indexOf(ts.slice(0,10)));
  const sr=new Date(d.sunrise[i]),ss=new Date(d.sunset[i]),sun=t>=sr&&t<=ss;let f;

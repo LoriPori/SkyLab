@@ -9,7 +9,7 @@ function moveInd(){
  i.style.left=b.offsetLeft+'px';i.style.width=b.offsetWidth+'px';
 }
 const PANES={today:()=>todayPane(),week:()=>weekPane(),radar:()=>radarPane(),uv:()=>uvPane(),air:()=>airPane(),sky:()=>skyPane(),sci:()=>sciPane()};
-const INIT={today:()=>scrub(),radar:()=>radarInit()};
+const INIT={today:()=>{scrub();loadStation()},radar:()=>radarInit()};
 function setTab(k){
  radarStop();
  tab=k;$$('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==k));moveInd();
@@ -778,7 +778,7 @@ function putExtra(id,html){const el=$('#'+id);if(el){el.innerHTML=html;runCounte
 function loadExtras(){
  const key=place.lat+','+place.lon;
  if(extras.key===key&&extras.air&&extras.pol)return;
- extras={key,air:'',pol:''};sig.aqi=null;sig.pollen=null;
+  extras.key=key;extras.air='';extras.pol='';sig.aqi=null;sig.pollen=null;
  loadAir().then(h=>{if(extras.key!==key)return;extras.air=h;putExtra('aq',h);
   const m=h.match(/data-cu="(\d+)"/);sig.aqi=m?+m[1]:null;checkAlerts()});
  loadPollen().then(h=>{if(extras.key!==key)return;extras.pol=h;putExtra('pol',h);checkAlerts()});
@@ -799,7 +799,7 @@ function aqTrend(hourly,nowIso){
  let d=`M${X(0)},${Y(v[0])}`;
  for(let k=1;k<=n;k++){const m=(X(k-1)+X(k))/2;d+=` C${m},${Y(v[k-1])} ${m},${Y(v[k])} ${X(k)},${Y(v[k])}`}
  const area=`${d} L${X(n)},64 L${X(0)},64Z`,last=v[n];
- const col=aqColor(AQ_LV(a));
+  const col=aqColor(AQ_LV(Number(data.current.european_aqi)||0));
  const lbl=v.map((x,k)=>(k%6==0||k==n)?`<text x="${X(k)}" y="${Y(x)-9}" text-anchor="middle">${Math.round(x)}</text>`:'').join('');
  return`<div class="aqt"><div class="aqt-h"><span>${tr('24h trend')}</span><span>${tr('European AQI')}</span></div><svg viewBox="0 0 600 72" role="img" aria-label="Air quality index over the next 24 hours" style="width:100%;height:auto;display:block;overflow:visible"><path d="${area}" fill="${col}" opacity=".12"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>${lbl}<circle class="now" cx="${X(n)}" cy="${Y(last)}" r="3.6" stroke="${col}"/></svg></div>`;
 }

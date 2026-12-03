@@ -712,9 +712,9 @@ function initAuthInputs(){
               'Authorization': `Bearer ${tok}` 
             }
           });
-          const data = await res.json().catch(()=>({}));
-          if(!res.ok || data.error) {
-            throw new Error(data.error || (LANG==='pt'?'Erro ao apagar a conta.':'Failed to delete account.'));
+          const resData = await res.json().catch(()=>({}));
+          if(!res.ok || resData.error) {
+            throw new Error(resData.error || (LANG==='pt'?'Erro ao apagar a conta.':'Failed to delete account.'));
           }
         }
 
@@ -725,7 +725,7 @@ function initAuthInputs(){
           localStorage.removeItem('skylab_auth_token');
           for(const k of SYNC_KEYS) localStorage.removeItem(k);
         } catch(e) {}
-        if(data){ place=null; data=null; landing(); }
+        place=null; data=null; landing();
 
         updateAuthUI();
         startUserWeatherLoop();
