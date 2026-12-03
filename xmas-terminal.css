@@ -1,0 +1,42 @@
+/* Skylab · xmas-terminal.css — seasonal terminal themes.
+   Loaded always, but only takes effect when #termDrawer carries .xmas-bright / .xmas-dark /
+   .xmas-amber (added by js/xmas-terminal.js during the Christmas season). Mirrors the .retro/.amber
+   variable contract (--t-bg/panel/ink/mut/line/acc/ok/err/warn) so every terminal child rule applies. */
+
+/* ---- shared CRT treatment for all three seasonal schemes ---- */
+.term-drawer:is(.xmas-bright,.xmas-dark,.xmas-amber)::before{background-image:radial-gradient(color-mix(in srgb,var(--t-ink) 10%,transparent) 1px,transparent 1px)}
+.term-drawer:is(.xmas-bright,.xmas-dark,.xmas-amber)::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:6;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.26) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 58%,rgba(0,0,0,.5));animation:crtFlick 5s infinite}
+.term-drawer:is(.xmas-bright,.xmas-dark,.xmas-amber) :is(.term-header,.term-nav-bar,.term-meta-strip){background:var(--t-panel);border-color:var(--t-line);color:var(--t-mut)}
+.term-drawer:is(.xmas-bright,.xmas-dark,.xmas-amber) .term-titles h2{color:var(--t-ink);text-shadow:0 0 8px color-mix(in srgb,var(--t-ink) 60%,transparent)}
+.term-drawer:is(.xmas-bright,.xmas-dark,.xmas-amber) .term-titles p{color:var(--t-mut)}
+.term-drawer:is(.xmas-bright,.xmas-dark,.xmas-amber) .term-cursor{color:var(--t-ink)}
+.term-drawer:is(.xmas-bright,.xmas-dark,.xmas-amber) .term-brand-icon{background:var(--t-ink);color:var(--t-bg);border-radius:4px}
+.term-drawer:is(.xmas-bright,.xmas-dark,.xmas-amber) :is(.term-btn-icon,.term-act-btn,.term-chip){background:transparent;color:var(--t-ink);border-color:var(--t-line);border-radius:3px}
+.term-drawer:is(.xmas-bright,.xmas-dark,.xmas-amber) :is(.term-btn-icon,.term-act-btn,.term-chip):hover{background:var(--t-ink);color:var(--t-bg)}
+.term-drawer:is(.xmas-bright,.xmas-dark,.xmas-amber) .cli{text-shadow:0 0 5px color-mix(in srgb,var(--t-ink) 45%,transparent)}
+.term-drawer:is(.xmas-bright,.xmas-dark,.xmas-amber) .cli-res{background:transparent;border:0;border-left:2px solid var(--t-line);border-radius:0;padding:2px 0 2px 12px}
+.term-drawer:is(.xmas-bright,.xmas-dark,.xmas-amber) #cliIn{caret-shape:block}
+.term-drawer:is(.xmas-bright,.xmas-dark,.xmas-amber) :is(.tk-str,.tk-num,.tk-bool,.tk-null){color:var(--t-ink)}
+.term-drawer:is(.xmas-bright,.xmas-dark,.xmas-amber) .tk-key{color:var(--t-acc)}
+
+/* ---- AMBER (retains the current amber CRT look) ---- */
+.term-drawer.xmas-amber{--t-bg:#0b0600;--t-panel:#130c00;--t-ink:#ffb000;--t-mut:#b37a00;--t-line:rgba(255,176,0,.25);--t-acc:#ffd36b;--t-ok:#ffb000;--t-err:#ff5f56;--t-warn:#ffd24d;
+  background:var(--t-bg);color:var(--t-ink);border-left-color:var(--t-line)}
+
+/* ---- DARK (winter-night blue with gold ink) ---- */
+.term-drawer.xmas-dark{--t-bg:#0f1f45;--t-panel:#13294f;--t-ink:#ffd86b;--t-mut:#9fb4e6;--t-line:rgba(255,216,107,.28);--t-acc:#fff8e8;--t-ok:#5be37d;--t-err:#ff5a52;--t-warn:#ffd86b;
+  background:var(--t-bg);color:var(--t-ink);border-left-color:var(--t-line)}
+.term-drawer.xmas-dark .term-titles h2{text-shadow:0 0 10px rgba(255,216,107,.55)}
+
+/* ---- BRIGHT (festive cream / felt, red+green ink) ---- */
+.term-drawer.xmas-bright{--t-bg:#fff8e8;--t-panel:#fffdf6;--t-ink:#b3202a;--t-mut:#1f7a4d;--t-line:rgba(179,32,42,.28);--t-acc:#1f7a4d;--t-ok:#1f7a4d;--t-err:#b3202a;--t-warn:#c98a00;
+  background:var(--t-bg);color:var(--t-ink);border-left-color:var(--t-line)}
+.term-drawer.xmas-bright::after{background:repeating-linear-gradient(0deg,rgba(179,32,42,.05) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 62%,rgba(179,32,42,.08))}
+.term-drawer.xmas-bright .term-titles h2{text-shadow:0 2px 0 rgba(31,122,77,.18)}
+.term-drawer.xmas-bright .term-brand-icon{border-radius:4px}
+
+/* festive garland accent on the header of every seasonal scheme */
+.term-drawer:is(.xmas-bright,.xmas-dark,.xmas-amber) .term-header{border-top:3px dotted var(--t-acc)}
+
+@media (prefers-reduced-motion:reduce){.term-drawer:is(.xmas-bright,.xmas-dark,.xmas-amber)::after{animation:none}}
