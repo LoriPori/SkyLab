@@ -821,7 +821,7 @@ async function ncToggle(){
    if(btn){btn.setAttribute('aria-pressed','false');btn.disabled=false}}
   ncBusy=false;return;
  }
-  const cc=radarMap.getCenter(), c={lat:isFinite(cc.lat)?cc.lat:place.lat,lng:isFinite(cc.lng)?cc.lng:place.lon}, geom=ncFit();
+  const cc=radarMap.getCenter(), badC=!cc||!isFinite(cc.lat)||!isFinite(cc.lng)||(cc.lat===0&&cc.lng===0), c=badC?{lat:place.lat,lng:place.lon}:{lat:cc.lat,lng:cc.lng}, geom=ncFit();
  const stage=(s,a,b)=>{
   if(tok!==ncTok||!note)return;
   note.textContent=s==='tiles'?T2('Loading radar frames','A carregar imagens de radar')+' '+a+'/'+b+'…'
