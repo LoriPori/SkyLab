@@ -633,8 +633,8 @@ class Terminal{
   let line = String(raw||'').trim();
   const bang = /^!(!|\d+)$/.exec(line);
   if(bang){ const i = bang[1] === '!' ? this.history.length : +bang[1]; line = this.history[i-1] || ''; if(!line){ this.block(raw).err('history: event not found'); return; } }
-  const out = this.block(line);
   if(!line) return;
+  const out = this.block(line);
 if(this.history[this.history.length-1] !== line){ this.history.push(line); if(this.history.length > CFG.histMax) this.history.shift(); lsSet('termHist', this.history); }
   this.hIdx = this.history.length; this.draft = '';
   let tokens;

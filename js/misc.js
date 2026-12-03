@@ -296,9 +296,9 @@ $('#inst').onclick=async()=>{
  installEv.prompt();
  const r=await installEv.userChoice;
  installEv=null;$('#inst').hidden=true;
- toast(r.outcome=='accepted'?'Installing Skylab…':'No problem, maybe later');
+  toast(r.outcome=='accepted'?tr('Installing Skylab…'):tr('No problem, maybe later'));
 };
-addEventListener('appinstalled',()=>{installEv=null;$('#inst').hidden=true;toast('Skylab installed')});
+addEventListener('appinstalled',()=>{installEv=null;$('#inst').hidden=true;toast(tr('Skylab installed'))});
 if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost' || location.hostname==='127.0.0.1')) {
   navigator.serviceWorker.register('sw.js').catch(e => console.warn('[SW Registration Error]', e));
 }

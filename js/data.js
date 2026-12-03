@@ -59,7 +59,7 @@ async function show(lat,lon,name,sub){
   if(o){
    try{data=o.data;place={lat,lon,name:name||o.place.name,sub:sub||o.place.sub};lsSet('place',place);render();ipmaUpdate(place);offlineBar(true,o.t)}
    catch(e2){error(T2('Could not load the forecast','Não foi possível carregar a previsão'),T2('You appear to be offline. Check your connection and try again.','Parece que estás sem ligação. Verifica a ligação e tenta outra vez.'),true)}
-  }else error(navigator.onLine?'Could not load the forecast':'You’re offline',(navigator.onLine?e.message:'This forecast hasn’t been saved on this device yet.')+' Check your connection and try again.',true)
+  }else error(navigator.onLine?tr('Could not load the forecast'):tr('You’re offline'),(navigator.onLine?e.message:tr('This forecast hasn’t been saved on this device yet.'))+' '+tr('Check your connection and try again.'),true)
  }
  document.body.classList.remove('busy');
 }

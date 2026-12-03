@@ -71,7 +71,16 @@ const PT={
  'Open-Meteo fallback · Europe only':'Alternativa Open-Meteo · só Europa',
  'Atmospore didn’t return usable data for this request. Check the browser console for details.':'A Atmospore não devolveu dados utilizáveis para este pedido. Vê a consola do navegador para mais detalhes.',
  'No pollen data is available for this location.':'Não há dados de pólen para este local.','Pollen data couldn’t be loaded right now.':'Não foi possível carregar os dados de pólen agora.',
- /* ciência */
+  /* misc/radar/search/offline */
+  'Back':'Voltar','No exact match for':'Nenhum resultado exato para','Here are the closest cities we could find.':'Aqui estão as cidades mais próximas que encontrámos.',
+  'Could not load the forecast':'Não foi possível carregar a previsão','You’re offline':'Estás offline','This forecast hasn’t been saved on this device yet.':'Esta previsão ainda não foi guardada neste dispositivo.','Check your connection and try again.':'Verifica a ligação e tenta outra vez.',
+  'World conditions are unavailable right now. Search for a city above.':'As condições mundiais estão indisponíveis neste momento. Procura uma cidade acima.',
+  'Installing Skylab…':'A instalar o Skylab…','No problem, maybe later':'Sem problema, talvez mais tarde','Skylab installed':'Skylab instalado',
+  'Wind particles unavailable right now.':'Partículas de vento indisponíveis neste momento.','The map library couldn’t load. Check your connection.':'Não foi possível carregar a biblioteca do mapa. Verifica a ligação.',
+  'Layer unavailable right now.':'Camada indisponível neste momento.','Loading RainViewer…':'A carregar RainViewer…','RainViewer unavailable right now.':'RainViewer indisponível neste momento.',
+  'RainViewer · 10 min · past 2 h':'RainViewer · 10 min · últimas 2 h','Cloud layer needs OWM_KEY, showing satellite instead.':'A camada de nuvens precisa de OWM_KEY, a mostrar satélite.',
+  'Clouds · OpenWeatherMap':'Nuvens · OpenWeatherMap',
+  /* ciência */
  'Did you know':'Sabias que','Myth or fact':'Mito ou facto','Myth':'Mito','Fact':'Facto','Previous':'Anterior','Another':'Outro',
  'Next question':'Próxima pergunta','Correct.':'Certo.','Not quite.':'Quase.','The physics right now':'A física neste momento',
  'Dew point':'Ponto de orvalho','Dry and comfortable':'Seco e confortável','Pleasant':'Agradável','Slightly humid':'Ligeiramente húmido','Humid':'Húmido','Oppressive':'Abafado',
@@ -295,7 +304,7 @@ function paintLang(swap){
  const i=$('#lngi'),t=$('#lngt'),b=$('#lng');if(!i)return;
  i.src=LANG=='pt'?'portugal-icon.png':'us-icon.png';
  t.textContent=LANG.toUpperCase();
- b.title=b.ariaLabel=LANG=='pt'?'Switch to English':'Mudar para português';
+ b.title=b.ariaLabel=LANG=='pt'?'Mudar para inglês':'Switch to Portuguese';
  if(swap&&!still){i.classList.remove('swap');void i.offsetWidth;i.classList.add('swap')}
 }
 function setLang(l){

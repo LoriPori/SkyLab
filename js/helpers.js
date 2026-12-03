@@ -58,7 +58,8 @@ function lab(){
  const F=tC*9/5+32;let heat=null;
  if(F>=80&&rh>=40)heat=(-42.379+2.04901523*F+10.14333127*rh-.22475541*F*rh-.00683783*F*F-.05481717*rh*rh+.00122874*F*F*rh+.00085282*F*rh*rh-.00000199*F*F*rh*rh-32)*5/9;
  const feel=chill!==null?['Wind chill',T(chill)+'°','Wind strips heat from skin']:heat!==null?['Heat index',T(heat)+'°','Humidity slows sweat']:['Body heat','Neutral','No chill or heat stress'];
- const dl=(new Date(d.sunset[0])-new Date(d.sunrise[0]))/6e4,dl2=(new Date(d.sunset[1])-new Date(d.sunrise[1]))/6e4,df=Math.round((dl2-dl)*60);
+  const sr=d.sunrise[0],ss=d.sunset[0],sr2=d.sunrise[1],ss2=d.sunset[1];
+  const dl=(sr&&ss)?(new Date(ss)-new Date(sr))/6e4:0,dl2=(sr2&&ss2)?(new Date(ss2)-new Date(sr2))/6e4:dl,df=Math.round((dl2-dl)*60);
 
  // 1. Densidade do ar
  const pVal = c.surface_pressure || 1013.25;

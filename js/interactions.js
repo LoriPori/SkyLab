@@ -150,7 +150,7 @@ document.addEventListener('keydown',e=>{
  if(e.key=='Escape')closeSg();
  if(e.target.matches('input')||e.metaKey||e.ctrlKey||e.altKey)return;
  if(e.key=='/'){e.preventDefault();q.focus()}
- if(e.key=='u'){$(`.seg button[data-u="${unit=='c'?'f':'c'}"]`).click();toast('Units: '+deg())}
+  if(e.key=='u'){const b=$(`.seg button[data-u="${unit=='c'?'f':'c'}"]`);if(b)b.click();toast('Units: '+deg())}
  if(e.key=='r'&&place){toast('Refreshing…');show(place.lat,place.lon,place.name,place.sub)}
  if(e.key=='l')locate();
  if(e.key=='h'){lsSet('place',null);landing()}

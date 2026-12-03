@@ -282,7 +282,7 @@ async function updateWindVectors(){
       const ng=await windFetchGrid(b);
       if(tok!==windTok||radarKind!=='wind'||!radarMap)return;     // trocou de camada entretanto
       windGrid=ng;
-    }catch(err){console.warn('[Wind]',err.message);if(tok!==windTok)return;if(!windGrid){const n=$('#rnote');if(n)n.textContent='Wind particles unavailable right now.';return}}
+    }catch(err){console.warn('[Wind]',err.message);if(tok!==windTok)return;if(!windGrid){const n=$('#rnote');if(n)n.textContent=tr('Wind particles unavailable right now.');return}}
   }
   const{W,H}=windEnsure();
   windColour();
@@ -513,7 +513,7 @@ function radarWarm(){
 }
 async function radarInit(){
  const tok=++radarTok;
- try{await loadLeaflet()}catch(e){const m=$('#rmap');if(m)m.textContent='The map library couldn’t load. Check your connection.';return}
+  try{await loadLeaflet()}catch(e){const m=$('#rmap');if(m)m.textContent=tr('The map library couldn’t load. Check your connection.');return}
  if(tok!==radarTok||!$('#rmap'))return;
  $('#rmap').textContent='';
   if(radarMap){try{radarMap.remove()}catch(e){}radarMap=null}
@@ -685,7 +685,7 @@ async function radarLoadKind(k){
     if(k==='sat')     return loadSat(stale);
   }catch(e){
     console.warn('[Radar]',k,e.message);
-    if(!stale()&&note)note.textContent='Layer unavailable right now.';
+    if(!stale()&&note)note.textContent=tr('Layer unavailable right now.');
   }
 }
 
@@ -718,10 +718,10 @@ async function loadRainPT(stale){
 async function loadRainGlobal(stale){
   const note=$('#rnote'),sl=$('#rsl'),pl=$('#rplay');
   sl.disabled=true;pl.disabled=true;
-  note.textContent='Loading RainViewer…';
+  note.textContent=tr('Loading RainViewer…');
   const rv=await rainViewerLoad();
   if(stale())return;
-  if(!rv||!rv.all.length){note.textContent='RainViewer unavailable right now.';return}
+  if(!rv||!rv.all.length){note.textContent=tr('RainViewer unavailable right now.');return}
   const frames=rv.all.slice(-6);
   radarFrames=frames.map(f=>({time:f.time/1000,fc:!!f.fc}));
     console.info('[RainViewer] host=%s first-path=%s tile=%s',
@@ -729,7 +729,7 @@ async function loadRainGlobal(stale){
     rainViewerTileURL(rv.host, frames[0].path, 2, '0_0'));
   radarLayers=frames.map(f=>mkLayer(`${WORKER}/rv/${f.path.split('/').pop()}/256/{z}/{x}/{y}/2/0_0.png`,{maxNativeZoom:7,maxZoom:radarScope==='pt'?11:9}));
   sl.disabled=false;pl.disabled=false;sl.max=frames.length-1;
-  note.textContent='RainViewer · 10 min · past 2 h'+(radarScope==='pt'?' · Portugal':' · Global');
+  note.textContent=tr('RainViewer · 10 min · past 2 h')+(radarScope==='pt'?' · Portugal':' · Global');
   $('#rlmin').textContent=rateS(.1);
   $('#rlmax').textContent='> '+rateS(50);
   $('#rlbar').style.background='linear-gradient(90deg,#88ddee,#36bae5,#00a3e0,#007fb4,#005588,#c2b482,#cec087,#ffee00,#ffd200,#ffaa00,#ff8100,#ff4400)';
@@ -893,14 +893,14 @@ async function loadCloud(stale,isPT){
   try{ok=(await fetch(WORKER+'/clouds/0/0/0.png')).ok}catch(e){}
   if(stale())return;
   if(!ok){
-    note.textContent='Cloud layer needs OWM_KEY, showing satellite instead.';
+    note.textContent=tr('Cloud layer needs OWM_KEY, showing satellite instead.');
     isoStop();
     return loadSat(stale);
   }
   radarLayers=[mkLayer(WORKER+'/clouds/{z}/{x}/{y}.png',
     {maxNativeZoom:6,maxZoom:isPT?11:9,className:'rlayer rcloud'})];
   radarFrames=[{}];sl.max=0;
-  note.textContent='Clouds · OpenWeatherMap'+(isPT?' · Portugal':' · Global');
+  note.textContent=tr('Clouds · OpenWeatherMap')+(isPT?' · Portugal':' · Global');
   $('#rtime').textContent='Current';
   radarShow(0);radarBtn();
 }

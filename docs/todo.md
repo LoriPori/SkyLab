@@ -17,17 +17,17 @@ verify with `node --check js/<file>` before committing.
 - [x] **M9** sw.js:18 — return `Response.error()` on cache miss.
 
 ## P1 — i18n gaps (add keys to `PT` in js/i18n.js)
-- [ ] **M5** radar.js live strings (RainViewer/layer/clouds).
-- [ ] **M7** search.js: "Back", "No exact match for", "Here are the closest cities we could find."
-- [ ] **L3** data.js offline strings.
-- [ ] **L13** landing.js world-unavailable string.
-- [ ] **L24** misc.js install strings.
+- [x] **M5** radar.js live strings (RainViewer/layer/clouds).
+- [x] **M7** search.js: "Back", "No exact match for", "Here are the closest cities we could find."
+- [x] **L3** data.js offline strings.
+- [x] **L13** landing.js world-unavailable string.
+- [x] **L24** misc.js install strings.
 - [ ] **L32** index.html static strings (Tools & Preferences, Locate Me, Surprise Location,
       Hurricane tracker, Terminal View, Clear, Install App).
-- [ ] **L2** i18n.js:298 language-toggle label built from current `LANG`.
+- [x] **L2** i18n.js:298 language-toggle label built from current `LANG`.
 
 ## P2 — security
-- [ ] **M10** index.html CSP — add `https://www.gstatic.com`.
+- [x] **M10** index.html CSP — add `https://www.gstatic.com`.
 - [ ] **M11** worker.js:619 — require Turnstile `action` match.
 - [ ] **M12** worker.js:1084 — honour 413 (`x.res`).
 - [ ] **L18** account.js/mobile.js — avatar CSS injection → `img.src`/`CSS.escape`.
@@ -40,12 +40,12 @@ verify with `node --check js/<file>` before committing.
 - [ ] **L22** misc.js `pushToggle` — try/catch.
 - [ ] **L23** misc.js:311 — `.catch` on `hurrGet`.
 - [ ] **L30** start.js:11 — `.catch` on `pp`.
-- [ ] **L14** interactions.js:153 — null-check before `.click()`.
+- [x] **L14** interactions.js:153 — null-check before `.click()`.
 - [ ] **L25** mobile.js:87 — return early when `at<0`.
 - [ ] **L26** mobile.js:283 — guard `d.sunrise`.
 - [ ] **L28** orb.js:34,39 — clamp hour index.
-- [ ] **L21** terminal.js:636 — empty-line check before `block()`.
-- [ ] **L31** index.html:170 — add `</body>`.
+- [x] **L21** terminal.js:636 — empty-line check before `block()`.
+- [x] **L31** index.html:170 — add `</body>`.
 
 ## P4 — leaks / dead code / cleanup
 - [ ] **L8** sky-explained.js — single document listener / remove on leave.
@@ -65,3 +65,4 @@ verify with `node --check js/<file>` before committing.
 ## Docs / process
 - [ ] Re-run the four-way audit after P0–P1 land; update `fixme.md`.
 - [ ] Add a "known landmines" section to `agent.md` as new ones are found.
+
