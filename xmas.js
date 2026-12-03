@@ -101,22 +101,7 @@
  function fmtDur(ms){var s=Math.max(0,Math.floor(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),pt=lang()==='pt';
   return(d?d+(pt?' d ':'d '):'')+h+(pt?' h ':'h ')+String(m).padStart(2,'0')+(pt?' min':'m')}
  function thNow(){return preview!==null?preview:(NOW()-startMs())/3.6e6}
- var gifts=[],lastDraw=0;
-function drawGift(g,gf,S){
-  var s=gf.s*(S/300); if(s<2)s=2;
-  var cols=['#d6303a','#1f7a4d','#2457c5','#b3202a'], col=cols[Math.floor(gf.s)%cols.length];
-  g.save(); g.translate(gf.x,gf.y); g.rotate(gf.rot);
-  g.fillStyle=col; g.fillRect(-s,-s,s*2,s*2);
-  g.fillStyle='#ffd86b'; g.fillRect(-s*0.18,-s,s*0.36,s*2); g.fillRect(-s,-s*0.18,s*2,s*0.36);
-  if(gf.open){
-    var o=Math.min(1,gf.ot*4);
-    g.save(); g.translate(0,-s*(1+o*1.5)); g.rotate(-o*0.7); g.fillStyle=col; g.fillRect(-s,-s*0.5,s*2,s*0.5); g.restore();
-    g.strokeStyle='rgba(255,216,107,'+(1-o).toFixed(2)+')'; g.lineWidth=1.5;
-    for(var k=0;k<6;k++){var a=k/6*6.283+o*2; g.beginPath(); g.moveTo(Math.cos(a)*s*1.2,Math.sin(a)*s*1.2); g.lineTo(Math.cos(a)*s*(1.6+o*1.2),Math.sin(a)*s*(1.6+o*1.2)); g.stroke();}
-  }
-  g.restore();
-}
-function draw(){
+ function draw(){
   var c=doc.getElementById('xm-g');if(!c)return;var dpr=Math.min(2,devicePixelRatio||1),S=Math.round(c.clientWidth*dpr);if(!S)return;
   if(c.width!==S){c.width=S;c.height=S}
   var g=c.getContext('2d'),R=S/2,th=thNow(),p=th<0?{lon:0,lat:90}:pos(th);
@@ -143,16 +128,6 @@ function draw(){
   g.fillStyle='#d6303a';g.fill(new Path2D('M5 23C5 13 11 5 22 5c-1 3 0 6 3 8l2 10z'));
   g.fillStyle='#fff';g.strokeStyle='#9fb6cc';g.lineWidth=1;var br=new Path2D('M5 22h22a3 3 0 0 1 0 6H5a3 3 0 0 1 0-6z');g.fill(br);g.stroke(br);
   g.beginPath();g.arc(24.5,6,3.8,0,6.283);g.fill();g.stroke();g.restore();
-  var nowT=(window.performance&&performance.now)?performance.now():Date.now(), gdt=Math.min(.05,(nowT-lastDraw)/1000||.016); lastDraw=nowT;
-  if(!still){
-    if(gifts.length<14 && Math.random()<.08) gifts.push({x:sx+(Math.random()-.5)*30,y:sy-6,vy:26+Math.random()*26,rot:Math.random()*6.283,vr:(Math.random()-.5)*3,s:5+Math.random()*4,open:false,ot:0});
-    for(var gi=gifts.length-1;gi>=0;gi--){var gf=gifts[gi]; gf.y+=gf.vy*gdt*(S/300); gf.rot+=gf.vr*gdt;
-      if(!gf.open && gf.y>sy+18){gf.open=true;gf.ot=0}
-      if(gf.open)gf.ot+=gdt;
-      if(gf.y>S+12){gifts.splice(gi,1);continue}
-      drawGift(g,gf,S);
-    }
-  }
   if(preview!==null){preview+=.045;if(preview>26){preview=null;status()}}
  }
  function status(){
@@ -178,12 +153,12 @@ function draw(){
   modal.querySelector('#xm-pv').textContent=T2('Preview the route','Ver a rota');
   modal.querySelector('#xm-no').innerHTML='<b>'+T2('Live Santa tracker (NORAD) â†—','Rastreio ao vivo do Pai Natal (NORAD) â†—')+'</b><small>'+T2('The real thing: live map, Santa Cams and a phone hotline on Dec 24','O oficial: mapa ao vivo, Santa Cams e linha telefÃ³nica no dia 24 de dezembro')+'</small>';
   modal.querySelector('#xm-nt').textContent=T2('The globe above is our own playful simulation (Santa follows midnight around the world on Dec 24â€“25). It is not real tracking data: for that, use NORAD Tracks Santa.','O globo acima Ã© uma simulaÃ§Ã£o nossa, para brincar (o Pai Natal segue a meia-noite Ã  volta do mundo nos dias 24 e 25 de dezembro). NÃ£o sÃ£o dados reais: para isso, usa o NORAD Tracks Santa.');
-  gifts=[];modal.hidden=false;html.classList.add('m-lock');
+  modal.hidden=false;html.classList.add('m-lock');
   try{if(typeof globeLoad==='function')globeLoad().then(function(){draw()}).catch(function(){})}catch(e){}
   status();draw();cancelAnimationFrame(raf);frame();clearInterval(tick);tick=setInterval(status,1000);
   modal.querySelector('.xm-x').focus();
  }
- function closeSanta(){if(!modal)return;gifts=[];modal.hidden=true;preview=null;html.classList.remove('m-lock');cancelAnimationFrame(raf);clearInterval(tick)}
+ function closeSanta(){if(!modal)return;modal.hidden=true;preview=null;html.classList.remove('m-lock');cancelAnimationFrame(raf);clearInterval(tick)}
 
 /* ---------- gorro animado nos orbes ---------- */
  /* NÃ£o Ã© uma imagem colada: Ã© um SVG vivo (copa, aba e borla sÃ£o partes separadas) dentro do prÃ³prio orbe. Desenhado no mesmo quadrado 112Ã—112 do orbe,
@@ -257,4 +232,5 @@ function draw(){
  window.SkyXmas={lines:lines,open:openSanta,debug:debug,now:function(){return new Date(NOW())}};
  if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',init);else init();
 })();
+
 
