@@ -1,5 +1,5 @@
-/* Skylab · xmas.js — tema de Natal (v3 "Azulejo"). Só é carregado entre 1 de dezembro e 1 de janeiro (early.js decide).
-   Não mexe no resto da app: acrescenta neve (losangos), o friso no topo, o botão do Pai Natal, neve no globo, a faixa de azulejo do rodapé e as frases do orbe. */
+/* Skylab · xmas.js — tema de Natal. Só é carregado entre 1 de dezembro e 1 de janeiro (early.js decide).
+   Não mexe no resto da app: acrescenta neve, luzes, faixa de frases, botão do Pai Natal, neve no globo e o chão de neve do rodapé. */
 (function(){
  if(window.SkyXmas)return;
  var doc=document,html=doc.documentElement,mobile=function(){return html.classList.contains('is-mobile')};
@@ -9,7 +9,7 @@
  var still=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
  function lang(){try{if(typeof LANG!=='undefined')return LANG}catch(e){}try{var l=JSON.parse(localStorage.getItem('lang'));if(l)return l}catch(e){}return(navigator.language||'').toLowerCase().indexOf('pt')===0?'pt':'en'}
  var T2=function(en,pt){return lang()==='pt'?pt:en};
- var STAR='<svg class="xm-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="currentColor"><rect x="4" y="4" width="16" height="16"/><rect x="4" y="4" width="16" height="16" transform="rotate(45 12 12)"/></g></svg>';   // estrela de oito pontas, a mesma da parede
+ var HAT='<svg class="xm-ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23C5 13 11 5 22 5c-1 3 0 6 3 8l2 10z" fill="#d6303a"/><path d="M5 22h22a3 3 0 0 1 0 6H5a3 3 0 0 1 0-6z" fill="#fff" stroke="#c9d8e6" stroke-width="1"/><circle cx="24.500" cy="6" r="3.800" fill="#fff" stroke="#c9d8e6" stroke-width="1"/></svg>';
  function el(tag,cls,h){var e=doc.createElement(tag);if(cls)e.className=cls;if(h!=null)e.innerHTML=h;return e}
 
  /* ---------- frases ---------- */
@@ -35,13 +35,13 @@
  function mk(w,h,top){return{x:Math.random()*w,y:top?-8:Math.random()*h,r:.8+Math.random()*2.4,v:18+Math.random()*34,p:Math.random()*6.28,s:.4+Math.random()*.9}}
  function resize(){
   if(!cv)return;var dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);
-  var n=still?0:(mobile()?32:64);while(flakes.length<n)flakes.push(mk(W,H));flakes.length=n;
+  var n=still?0:(mobile()?55:130);while(flakes.length<n)flakes.push(mk(W,H));flakes.length=n;
  }
  function paintFlakes(c,arr,w,h,dt,t,clip){
   for(var i=0;i<arr.length;i++){var f=arr[i];f.y+=f.v*dt*(clip?.55:1);f.x+=Math.sin(t*.9+f.p)*f.s*22*dt;
    if(f.y>h+6){arr[i]=mk(w,h,true);f=arr[i]}if(f.x<-6)f.x=w+6;if(f.x>w+6)f.x=-6;
    if(clip){var dx=f.x-w/2,dy=f.y-h/2;if(dx*dx+dy*dy>w*w/4)continue}
-   c.globalAlpha=.5+f.r/6;c.beginPath();c.moveTo(f.x,f.y-f.r*1.35);c.lineTo(f.x+f.r,f.y);c.lineTo(f.x,f.y+f.r*1.35);c.lineTo(f.x-f.r,f.y);c.closePath();c.fill()}   // losango, como o desenho dos azulejos
+   c.globalAlpha=.55+f.r/6;c.beginPath();c.arc(f.x,f.y,f.r,0,6.283);c.fill()}
   c.globalAlpha=1;
  }
  function loop(ts){
@@ -52,9 +52,10 @@
   if(g){
    if(!gcv||!g.contains(gcv)){gcv=el('canvas','xm-gs');gcv.setAttribute('aria-hidden','true');g.appendChild(gcv);gfl=[]}
    var r=g.getBoundingClientRect(),s=Math.round(r.width);
-   if(s>20){if(gcv.width!==s){gcv.width=s;gcv.height=s;gfl=[];for(var i=0;i<(mobile()?14:24);i++)gfl.push(mk(s,s))}
+   if(s>20){if(gcv.width!==s){gcv.width=s;gcv.height=s;gfl=[];for(var i=0;i<(mobile()?26:42);i++)gfl.push(mk(s,s))}
     var c=gcv.getContext('2d');c.clearRect(0,0,s,s);
-    c.save();c.beginPath();c.arc(s/2,s/2,s/2,0,6.283);c.clip();c.fillStyle='#fff';paintFlakes(c,gfl,s,s,dt,t,true);c.restore()}
+    var gr=c.createRadialGradient(s*.5,-s*.1,s*.05,s*.5,s*.1,s*.62);gr.addColorStop(0,'rgba(255,255,255,.85)');gr.addColorStop(.55,'rgba(255,255,255,.25)');gr.addColorStop(1,'rgba(255,255,255,0)');   // calote de neve no topo
+    c.save();c.beginPath();c.arc(s/2,s/2,s/2,0,6.283);c.clip();c.fillStyle=gr;c.fillRect(0,0,s,s);c.fillStyle='#fff';paintFlakes(c,gfl,s,s,dt,t,true);c.restore()}
   }else gcv=null;
  }
  function startSnow(){
@@ -62,11 +63,17 @@
   resize();addEventListener('resize',resize);if(!still)requestAnimationFrame(loop);
  }
 
- /* ---------- rodapé: faixa de azulejo branco atrás do rodapé (ver xmas.css) ---------- */
+ /* ---------- personagens (SVG) ---------- */
+ var SNOWMAN='<svg class="SZ" viewBox="0 0 60 100" aria-hidden="true"><circle cx="30" cy="72" r="24" fill="#fff" stroke="#c9dff0" stroke-width="1.5"/><circle cx="30" cy="42" r="17" fill="#fff" stroke="#c9dff0" stroke-width="1.5"/><circle cx="30" cy="20" r="13" fill="#fff" stroke="#c9dff0" stroke-width="1.5"/><path d="M14 40L2 29M46 40L58 29M8 33l-4-5M52 33l4-5" stroke="#6b4a2b" stroke-width="2.4" stroke-linecap="round"/><rect x="19" y="3" width="22" height="9" rx="1.5" fill="#26303b"/><rect x="15" y="10" width="30" height="4" rx="2" fill="#26303b"/><rect x="19" y="8" width="22" height="3" fill="HC"/><path d="M30 20L47 23L30 26z" fill="#ff8a1f"/><circle cx="25" cy="17" r="1.7" fill="#222"/><circle cx="35" cy="17" r="1.7" fill="#222"/><rect x="16" y="31" width="28" height="7" rx="3.5" fill="HC"/><rect x="36" y="34" width="7" height="17" rx="3" fill="HC"/><circle cx="30" cy="47" r="1.8" fill="#222"/><circle cx="30" cy="56" r="1.8" fill="#222"/><circle cx="30" cy="65" r="1.8" fill="#222"/></svg>';
+ var DEER='<svg class="RC" viewBox="0 0 110 92" aria-hidden="true"><path d="M82 24l-6-16M76 8l-8-2M76 8l4-8M90 22l8-15M98 7l7-1M98 7l-2-8" stroke="#6b4a2b" stroke-width="3" stroke-linecap="round" fill="none"/><ellipse cx="46" cy="52" rx="28" ry="16" fill="#a8693a"/><path d="M62 46L78 28" stroke="#a8693a" stroke-width="13" stroke-linecap="round"/><ellipse cx="86" cy="30" rx="12" ry="9.5" fill="#b87444"/><ellipse cx="82" cy="19" rx="4" ry="6.5" fill="#a8693a" transform="rotate(-25 82 19)"/><circle cx="85" cy="27" r="1.8" fill="#222"/><circle cx="97" cy="32" r="4.6" fill="NC"/><path d="M26 64v22M38 66v22M56 66v22M66 62v24" stroke="#8a5530" stroke-width="5.5" stroke-linecap="round"/><ellipse cx="20" cy="44" rx="6" ry="4" fill="#fff"/><path d="M60 40l10 12" stroke="#c0392b" stroke-width="3" stroke-linecap="round"/><circle cx="60" cy="40" r="2.4" fill="#ffd86b"/></svg>';
+ var sm=function(cls,hc){return SNOWMAN.replace('SZ',cls).replace(/HC/g,hc)};
+ var dr=function(cls,nc){return DEER.replace('RC',cls).replace('NC',nc)};
+
  function buildField(){
   var ft=doc.querySelector('footer');if(!ft||ft.parentNode.classList.contains('xm-field'))return;
   var f=el('div','xm-field');ft.parentNode.insertBefore(f,ft);
   f.appendChild(el('div','xm-bg'));
+  f.appendChild(el('div','xm-chars',sm('s1','#c0392b')+dr('r1','#ff2a2a')+sm('s2','#1f7a4d')+dr('r2','#c0392b')+sm('s1','#2457c5')+dr('r1','#c0392b')));
   f.appendChild(ft);
  }
 
@@ -96,29 +103,30 @@
  function thNow(){return preview!==null?preview:(NOW()-startMs())/3.6e6}
  function draw(){
   var c=doc.getElementById('xm-g');if(!c)return;var dpr=Math.min(2,devicePixelRatio||1),S=Math.round(c.clientWidth*dpr);if(!S)return;
-  if(c.width!==S||c.height!==S){c.width=S;c.height=S}   // (o canvas nasce com 300×150: só comparar a largura deixava-o esticado em ecrãs 1×)
+  if(c.width!==S){c.width=S;c.height=S}
   var g=c.getContext('2d'),R=S/2,th=thNow(),p=th<0?{lon:0,lat:90}:pos(th);
   g.clearRect(0,0,S,S);
   var ok=typeof d3!=='undefined'&&d3.geoOrthographic&&typeof landGeo!=='undefined'&&landGeo;
-  var oc=g.createRadialGradient(R*.7,R*.6,R*.1,R,R,R);oc.addColorStop(0,'#1a2d7c');oc.addColorStop(1,'#1a2d7c');g.fillStyle=oc;g.beginPath();g.arc(R,R,R-1,0,6.283);g.fill();
+  var oc=g.createRadialGradient(R*.7,R*.6,R*.1,R,R,R);oc.addColorStop(0,'#2b6cb0');oc.addColorStop(1,'#0b2a52');g.fillStyle=oc;g.beginPath();g.arc(R,R,R-1,0,6.283);g.fill();
   var proj=null;
   if(ok){
    proj=d3.geoOrthographic().scale(R-3).translate([R,R]).rotate([-p.lon,-(th<0?60:p.lat*.55)]).clipAngle(90);
    var path=d3.geoPath(proj,g);
    g.beginPath();path(d3.geoGraticule10());g.strokeStyle='rgba(255,255,255,.16)';g.lineWidth=1;g.stroke();
-   g.beginPath();path(landGeo);g.fillStyle='#f5f3ee';g.fill();g.strokeStyle='rgba(20,36,107,.55)';g.stroke();
+   g.beginPath();path(landGeo);g.fillStyle='#f3faff';g.fill();g.strokeStyle='rgba(120,170,210,.7)';g.stroke();
    if(th>0){var co=[];for(var k=0;k<=40;k++){var q=pos(th-k*.16);if(th-k*.16<0)break;co.push([q.lon,q.lat])}
-    if(co.length>1){g.beginPath();path({type:'LineString',coordinates:co});g.strokeStyle='#e0a93b';g.lineWidth=2.4*dpr;g.setLineDash([5*dpr,4*dpr]);g.stroke();g.setLineDash([])}}
-   var me=myLon();if(me.lat!=null&&d3.geoDistance([p.lon,p.lat],[me.lon,me.lat])<1.5){var pp=proj([me.lon,me.lat]);if(pp){g.fillStyle='#c42a2f';g.strokeStyle='#f5f3ee';g.lineWidth=2*dpr;g.beginPath();g.arc(pp[0],pp[1],5*dpr,0,6.283);g.fill();g.stroke()}}
+    if(co.length>1){g.beginPath();path({type:'LineString',coordinates:co});g.strokeStyle='#ffd86b';g.lineWidth=2.4*dpr;g.setLineDash([5*dpr,4*dpr]);g.stroke();g.setLineDash([])}}
+   var me=myLon();if(me.lat!=null&&d3.geoDistance([p.lon,p.lat],[me.lon,me.lat])<1.5){var pp=proj([me.lon,me.lat]);if(pp){g.fillStyle='#c0392b';g.strokeStyle='#fff';g.lineWidth=2*dpr;g.beginPath();g.arc(pp[0],pp[1],5*dpr,0,6.283);g.fill();g.stroke()}}
   }else{
    g.strokeStyle='rgba(255,255,255,.2)';for(var i=1;i<6;i++){g.beginPath();g.arc(R,R,R*i/6,0,6.283);g.stroke()}
   }
   var sx=R,sy=R;
   if(th<0){sx=R;sy=R*.28}
-  /* marcador do Pai Natal: estrela de oito pontas (dois quadrados), vermelho-lacre com contorno claro */
-  var ko=9*dpr,ki=ko*.766,sp=new Path2D();
-  for(var j=0;j<16;j++){var an=j*Math.PI/8-Math.PI/2,rr=j%2?ki:ko;sp[j?'lineTo':'moveTo'](sx+Math.cos(an)*rr,sy+Math.sin(an)*rr)}sp.closePath();
-  g.fillStyle='#c42a2f';g.strokeStyle='#f5f3ee';g.lineWidth=2*dpr;g.lineJoin='miter';g.fill(sp);g.stroke(sp);
+  var gl=g.createRadialGradient(sx,sy,0,sx,sy,34*dpr);gl.addColorStop(0,'rgba(255,230,140,.9)');gl.addColorStop(1,'rgba(255,230,140,0)');g.fillStyle=gl;g.beginPath();g.arc(sx,sy,34*dpr,0,6.283);g.fill();
+  var k=1.1*dpr;g.save();g.translate(sx-16*k,sy-16*k);g.scale(k,k);
+  g.fillStyle='#d6303a';g.fill(new Path2D('M5 23C5 13 11 5 22 5c-1 3 0 6 3 8l2 10z'));
+  g.fillStyle='#fff';g.strokeStyle='#9fb6cc';g.lineWidth=1;var br=new Path2D('M5 22h22a3 3 0 0 1 0 6H5a3 3 0 0 1 0-6z');g.fill(br);g.stroke(br);
+  g.beginPath();g.arc(24.5,6,3.8,0,6.283);g.fill();g.stroke();g.restore();
   if(preview!==null){preview+=.045;if(preview>26){preview=null;status()}}
  }
  function status(){
@@ -140,7 +148,7 @@
    modal.querySelector('#xm-pv').onclick=function(){preview=0;status();if(still)draw()};
    addEventListener('keydown',function(e){if(e.key==='Escape'&&modal&&!modal.hidden)closeSanta()});
   }
-  modal.querySelector('h2').textContent=T2('Track Santa','Segue o Pai Natal');
+  modal.querySelector('h2').innerHTML=T2('Track Santa','Segue o Pai Natal')+HAT;
   modal.querySelector('#xm-pv').textContent=T2('Preview the route','Ver a rota');
   modal.querySelector('#xm-no').innerHTML='<b>'+T2('Live Santa tracker (NORAD) ↗','Rastreio ao vivo do Pai Natal (NORAD) ↗')+'</b><small>'+T2('The real thing: live map, Santa Cams and a phone hotline on Dec 24','O oficial: mapa ao vivo, Santa Cams e linha telefónica no dia 24 de dezembro')+'</small>';
   modal.querySelector('#xm-nt').textContent=T2('The globe above is our own playful simulation (Santa follows midnight around the world on Dec 24–25). It is not real tracking data: for that, use NORAD Tracks Santa.','O globo acima é uma simulação nossa, para brincar (o Pai Natal segue a meia-noite à volta do mundo nos dias 24 e 25 de dezembro). Não são dados reais: para isso, usa o NORAD Tracks Santa.');
@@ -151,7 +159,33 @@
  }
  function closeSanta(){if(!modal)return;modal.hidden=true;preview=null;html.classList.remove('m-lock');cancelAnimationFrame(raf);clearInterval(tick)}
 
-/* O orbe diz, de vez em quando, uma frase de Natal (mostra-a ~8 s e devolve o conselho de roupa que lá estava). Não interrompe toques nem raiva. */
+/* ---------- gorro animado nos orbes ---------- */
+ /* Não é uma imagem colada: é um SVG vivo (copa, aba e borla são partes separadas) dentro do próprio orbe. Desenhado no mesmo quadrado 112×112 do orbe,
+    por isso herda o balanço, o "aperto" ao tocar, a tremedeira, o inchaço e a explosão (ver xmas.css). */
+ var hatN=0;
+ function hatSVG(){
+  var i=++hatN,r='xr'+i,p='xp'+i;
+  return'<svg viewBox="0 0 112 112" aria-hidden="true" focusable="false"><defs><linearGradient id="'+r+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ee4a54"/><stop offset="1" stop-color="#a3121d"/></linearGradient>'
+   +'<radialGradient id="'+p+'" cx=".38" cy=".34" r=".75"><stop offset="0" stop-color="#fff"/><stop offset=".7" stop-color="#f2f7fc"/><stop offset="1" stop-color="#c9d8e6"/></radialGradient></defs>'
+   +'<g transform="rotate(8 56 28)"><g class="xm-hh">'
+   +'<path d="M11 26C11 6 22-20 46-36C64-48 92-46 106-26C111-18 112-8 109 2C107 8 104 14 102 20L98 27Q56 52 11 26Z" fill="url(#'+r+')"/>'
+   +'<path d="M70-44C92-42 106-30 109 0C109 8 105 16 102 21L98 27C100 6 92-24 70-44Z" fill="#6e0710" opacity=".3"/>'
+   +'<path d="M18 10C24-8 36-22 52-32" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".38"/>'
+   +'<path d="M9 25A47 13 0 0 0 103 25" fill="none" stroke="#c4d3e2" stroke-width="15.500" stroke-linecap="round"/>'
+   +'<path d="M9 25A47 13 0 0 0 103 25" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/>'
+   +'<path d="M13 21A44 11 0 0 0 99 21" fill="none" stroke="#eef4fa" stroke-width="3" stroke-linecap="round" opacity=".9"/>'
+   +'<g class="xm-pp"><circle cx="108" cy="6" r="10.500" fill="url(#'+p+')"/></g>'
+   +'</g></g></svg>';
+ }
+ var dressQ=0;
+ function dress(){
+  dressQ=0;
+  var o=doc.getElementById('orb');if(o&&!o.querySelector('.xm-oh'))o.appendChild(el('i','xm-oh',hatSVG()));
+  var l=doc.querySelector('#logo .lg');if(l&&!l.querySelector('.xm-lh'))l.appendChild(el('i','xm-lh',hatSVG()));
+ }
+ function dressSoon(){if(!dressQ)dressQ=requestAnimationFrame(dress)}   // a app volta a desenhar o orbe quando muda de separador/lugar: agrupa os pedidos
+
+ /* O orbe diz, de vez em quando, uma frase de Natal (mostra-a ~8 s e devolve o conselho de roupa que lá estava). Não interrompe toques nem raiva. */
  var quipT=0,quipR=0,lastQ='';
  function quip(){
   var o=doc.getElementById('orb'),p=doc.getElementById('orbT'),b=doc.getElementById('orbB');
@@ -167,8 +201,8 @@
  /* ---------- botões ---------- */
  function addButtons(){
   var ha=doc.querySelector('.header-actions');
-  if(ha&&!doc.getElementById('xmSanta')){var b=el('button','pill xm-santa',STAR+'<span class="xm-l"></span>');b.id='xmSanta';b.type='button';b.querySelector('.xm-l').textContent=T2('Track Santa','Pai Natal');b.onclick=openSanta;ha.insertBefore(b,doc.getElementById('hbtn')||ha.firstChild)}
-  if(!doc.getElementById('xmFab')){var f=el('button','xm-fab',STAR+'<span></span>');f.id='xmFab';f.type='button';f.lastChild.textContent=T2('Track Santa','Pai Natal');f.onclick=openSanta;doc.body.appendChild(f)}
+  if(ha&&!doc.getElementById('xmSanta')){var b=el('button','pill xm-santa',HAT+'<span class="xm-l"></span>');b.id='xmSanta';b.type='button';b.querySelector('.xm-l').textContent=T2('Track Santa','Pai Natal');b.onclick=openSanta;ha.insertBefore(b,doc.getElementById('hbtn')||ha.firstChild)}
+  if(!doc.getElementById('xmFab')){var f=el('button','xm-fab',HAT+'<span></span>');f.id='xmFab';f.type='button';f.lastChild.textContent=T2('Track Santa','Pai Natal');f.onclick=openSanta;doc.body.appendChild(f)}
  }
  function relabel(){var a=doc.querySelector('#xmSanta .xm-l'),b=doc.querySelector('#xmFab span:last-child');if(a)a.textContent=T2('Track Santa','Pai Natal');if(b)b.textContent=T2('Track Santa','Pai Natal');}
 
@@ -176,7 +210,8 @@
   html.classList.add('xmas');
   doc.body.appendChild(el('div','xm-lights'));
   startSnow();buildField();addButtons();greet();
-  setTimeout(quip,14000);quipT=setInterval(quip,45000);
+  var m=doc.getElementById('main');if(m){new MutationObserver(dressSoon).observe(m,{childList:true,subtree:true})}
+  dress();setTimeout(quip,14000);quipT=setInterval(quip,45000);
   new MutationObserver(relabel).observe(html,{attributes:true,attributeFilter:['lang']});
  }
  /* ---------- depuração: ?xmasdebug=1 (ou SkyXmas.debug() na consola) ---------- */
@@ -188,7 +223,7 @@
   (function c(){f++;var t=performance.now();if(t-t0>=1000){fps=Math.round(f*1000/(t-t0));f=0;t0=t}if(dbg)requestAnimationFrame(c)})();
   function upd(){var q=function(s){return doc.querySelector(s)?'✔':'✘'},tm=new Date(NOW());
    dbg.textContent=['xmas.js activo · '+(mobile()?'mobile':'desktop')+' · lang '+lang(),'data usada: '+tm.toISOString().slice(0,16)+'Z'+(SKEW?' (FALSA)':' (real)'),'sessionStorage xmas='+(sessionStorage.getItem('xmas')||'-')+' xmasdate='+(sessionStorage.getItem('xmasdate')||'-'),
-    'neve '+q('#xm-snow')+' · friso '+q('.xm-lights')+' · botão '+q('#xmSanta')+'/'+q('#xmFab'),'faixa do rodapé '+q('.xm-field footer')+' · neve no globo '+q('.xm-gs')+' · fonte '+(document.fonts&&document.fonts.check('20px "IM Fell Double Pica"')?'✔':'✘'),
+    'neve '+q('#xm-snow')+' · luzes '+q('.xm-lights')+' · botão '+q('#xmSanta')+'/'+q('#xmFab'),'rodapé enterrado '+q('.xm-field footer')+' · neve no globo '+q('.xm-gs')+' · fonte '+(document.fonts&&document.fonts.check('700 20px "Mountains of Christmas"')?'✔':'✘'),
     'fps '+fps+' · flocos '+flakes.length,'erros: '+(errs.length?errs.join(' | '):'nenhum')].join('\n')}
   upd();dbgT=setInterval(upd,1000);
  }
