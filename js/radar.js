@@ -821,7 +821,7 @@ async function ncToggle(){
    if(btn){btn.setAttribute('aria-pressed','false');btn.disabled=false}}
   ncBusy=false;return;
  }
- const c=radarMap.getCenter(), geom=ncFit();
+  const cc=radarMap.getCenter(), c={lat:isFinite(cc.lat)?cc.lat:place.lat,lng:isFinite(cc.lng)?cc.lng:place.lon}, geom=ncFit();
  const stage=(s,a,b)=>{
   if(tok!==ncTok||!note)return;
   note.textContent=s==='tiles'?T2('Loading radar frames','A carregar imagens de radar')+' '+a+'/'+b+'…'
@@ -829,10 +829,16 @@ async function ncToggle(){
    :T2('Loading radar frames…','A carregar imagens de radar…');
  };
  stage('frames');
- try{
-  const res=await NC.forecast({lat:c.lat,lon:c.lng,grid:geom.grid,z:geom.z,horizon:6,verify:true,onStage:stage});
-  if(tok!==ncTok||!radarMap)return;
-  if(!res.ok){
+  try{
+    let res=await NC.forecast({lat:c.lat,lon:c.lng,grid:geom.grid,z:geom.z,horizon:6,verify:true,onStage:stage});
+    if(tok!==ncTok||!radarMap)return;
+    /* a small phone patch can miss rain at the edges of the view (or the newest frame is dry while an
+       older frame still shows rain) — retry once over a wider area before giving up */
+    if(!res.ok&&res.why==='dry'){
+      res=await NC.forecast({lat:c.lat,lon:c.lng,grid:Math.min(4,geom.grid+1),z:Math.max(5,geom.z-1),horizon:6,verify:true,onStage:stage});
+      if(tok!==ncTok||!radarMap)return;
+    }
+    if(!res.ok){
    if(note)note.textContent=res.why==='dry'?T2('No rain around here to extrapolate.','Sem chuva aqui para extrapolar.')
     :T2('Not enough texture to track the rain.','Textura insuficiente para seguir a chuva.');
    if(btn){btn.setAttribute('aria-pressed','false');btn.disabled=false}
