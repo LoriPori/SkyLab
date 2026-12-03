@@ -20,15 +20,22 @@
 
   function drawer(){ return document.getElementById('termDrawer'); }
 
+  var SEASONAL = ['xmas-bright','xmas-dark','xmas-amber'];
+
   function apply(){
     var dr = drawer();
     if (!dr) return;
-    dr.classList.remove('xmas-bright','xmas-dark','xmas-amber');
-    if (!inSeason()) return;
-    dr.classList.add('xmas-' + current);
+    if (!inSeason()){
+      /* season over: just strip any leftover seasonal class, leave the legacy theme alone */
+      for (var i=0;i<SEASONAL.length;i++){ if (dr.classList.contains(SEASONAL[i])) dr.classList.remove(SEASONAL[i]); }
+      return;
+    }
+    var want = 'xmas-' + current;
+    for (var j=0;j<SEASONAL.length;j++){ if (SEASONAL[j] !== want && dr.classList.contains(SEASONAL[j])) dr.classList.remove(SEASONAL[j]); }
+    if (!dr.classList.contains(want)) dr.classList.add(want);      /* idempotent: no write if already set */
     var b = document.getElementById('cliThemeBtn');
-    if (b) b.textContent = 'Theme: ' + current;
-    try { if (window.termInst) termInst.theme = current; } catch(e){}
+    if (b){ var lbl = 'Theme: ' + current; if (b.textContent !== lbl) b.textContent = lbl; }
+    try { if (typeof termInst !== 'undefined' && termInst && termInst.theme !== current) termInst.theme = current; } catch(e){}
   }
 
   function setScheme(s){
@@ -43,7 +50,7 @@
   }
 
   function install(){
-    if (!window.SkyTerm || SkyTerm.__xmasWrapped) return;
+    if (typeof SkyTerm === 'undefined' || SkyTerm.__xmasWrapped) return;
     var orig = SkyTerm.setTheme.bind(SkyTerm);
     SkyTerm.setTheme = function(t){
       if (inSeason()){
@@ -73,9 +80,16 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 
-  /* the drawer is created on demand — (re)apply whenever the DOM changes */
+  /* the drawer is created on demand — (re)apply only when it is added or removed, never on every output */
   try {
-    new MutationObserver(function(){ install(); apply(); }).observe(document.body, { childList:true, subtree:true });
+    new MutationObserver(function(muts){
+      for (var i=0;i<muts.length;i++){
+        var m = muts[i], hit = false;
+        for (var a=0;a<m.addedNodes.length;a++){ var an=m.addedNodes[a]; if (an.nodeType===1 && (an.id==='termDrawer' || (an.querySelector && an.querySelector('#termDrawer')))){ hit=true; break; } }
+        if (!hit) for (var r=0;r<m.removedNodes.length;r++){ var rn=m.removedNodes[r]; if (rn.nodeType===1 && (rn.id==='termDrawer' || (rn.querySelector && rn.querySelector('#termDrawer')))){ hit=true; break; } }
+        if (hit){ install(); apply(); return; }
+      }
+    }).observe(document.body, { childList:true, subtree:true });
   } catch(e){}
 
   window.XmasTerm = { set:setScheme, cycle:cycle, inSeason:inSeason, schemes:SCHEMES, get current(){ return current; } };
