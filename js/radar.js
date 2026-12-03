@@ -41,7 +41,7 @@ async function tlManifest(){
       if(!tlFresh(m))throw new Error('desatualizado');
       if(!tlMan||tlMan.run!==m.run){tlF={};tlFP={};tlWG=null;tlPG=null}
       tlMan=m;tlManAt=Date.now();tlFail=0;return m;
-    }catch(e){console.warn('[Tiles]',e.message);tlFail=Date.now()+12e4;return tlFresh(tlMan)?tlMan:null}
+    }catch(e){console.warn('[Tiles]',e.message);tlFail=Date.now()+3e4;return tlFresh(tlMan)?tlMan:null}
     finally{tlManP=null}
   })();
   return tlManP;
@@ -54,7 +54,7 @@ async function tlField(name){
   const slot={run:m.run};tlFP[name]=slot;
   slot.p=(async()=>{
     try{
-      const d=m[name],r=await fetch(`${WORKER}/gfs/f/${m.run}/${d.f}`,{signal:AbortSignal.timeout(45000)});
+      const d=m[name],r=await fetch(`${WORKER}/gfs/f/${m.run}/${d.f}`,{signal:AbortSignal.timeout(60000)});
       if(!r.ok)throw new Error('HTTP '+r.status);
       let ab=await r.arrayBuffer();
       const hd=new Uint8Array(ab,0,2);
