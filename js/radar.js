@@ -1147,8 +1147,15 @@ function tempLegend(){
   const bar=$('#tbar'),tk=$('#tticks'),un=$('#tunit');if(!bar||!tk)return;
   const pos=c=>((c-TEMP_MIN)/(TEMP_MAX-TEMP_MIN)*100).toFixed(2),f=unit==='f';
   bar.style.background=`linear-gradient(90deg,${TEMP_RAMP.map(([t,h])=>`${h} ${pos(t)}%`).join(',')})`;
-  const vals=f?[-40,-20,0,20,40,60,80,100,120]:[-40,-30,-20,-10,0,10,20,30,40,50];
-  tk.innerHTML=vals.map(v=>`<span style="left:${pos(f?(v-32)*5/9:v)}%">${v<0?'−'+(-v):v}</span>`).join('');
+  const toC=v=>f?(v-32)*5/9:v, lab=v=>v<0?'−'+(-v):v;
+  if(IS_MOBILE){
+    /* telemóvel: só os extremos da escala, para não ficarem números sobrepostos */
+    const lo=f?Math.round(TEMP_MIN*9/5+32):TEMP_MIN, hi=f?Math.round(TEMP_MAX*9/5+32):TEMP_MAX;
+    tk.innerHTML=`<span class="mn" style="left:0">${lab(lo)}</span><span class="mx" style="left:100%">${lab(hi)}</span>`;
+  }else{
+    const vals=f?[-40,-20,0,20,40,60,80,100,120]:[-40,-30,-20,-10,0,10,20,30,40,50];
+    tk.innerHTML=vals.map(v=>`<span style="left:${pos(toC(v))}%">${lab(v)}</span>`).join('');
+  }
   if(un)un.textContent=deg();
 }
 

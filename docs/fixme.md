@@ -106,3 +106,9 @@ causes false "missing asset" reports — those are excluded here.
 - `Date.prototype` locale override maps `'en'`→`LOC()` correctly.
 - nowcast.js / nowcast_worker.js seconds-vs-ms handling is consistent.
 - ipma.js frame/prefix/cache logic is consistent.
+
+## Resolved
+
+- **GFS temp/pressure fell back to Open-Meteo (wind OK)** — the client judged tile freshness by the manifest's nominal run time (	s, 00/06/12/18Z), which lags the actual upload by ~3.5-5 h, so Date.now()-ts exceeded the 14 h limit and rejected fresh tiles ([Tiles] desatualizado). Fix: judge by the manifest's issued (actual upload ms) with a 24 h window (js/radar.js 	lFresh). Tiles (wind/temp/pmsl) then load directly; /pressure is no longer hit. Verified: manifest issued ~08:57Z, fields 200 (wind 2.3 MB, temp 1.0 MB, pmsl 0.9 MB).
+- **Mobile temperature radar scale unreadable (stacked numbers)** — 	empLegend() now renders only the scale min/max on mobile (.mn/.mx end-aligned), full ticks on desktop.
+
