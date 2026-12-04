@@ -9,6 +9,10 @@
 const ATMO={ base:'https://aged-mountain-a883.lourencoalvesfonseca2011.workers.dev/v1' };
 let atmoDead=false;
 const SYNC_KEYS = ['favs','unitPick','lang','place','homeCity','progMode','termHist','termTheme','tabPick','recent','skyInterests','skyStreak','skyBest'];// declared first so lsSet can reference it safely
+/* silencia rejeições benignas de bundles externos (Google Sign-In / Turnstile React) quando o nosso
+   render() substitui o DOM que contém o botão deles — "Cannot read properties of null (reading
+   'isConnected')". Não é código nosso e o botão continua a funcionar. */
+addEventListener('unhandledrejection',e=>{const r=e.reason||{},m=String(r.message||r||'');if(/isConnected/.test(m)&&/chunk-/.test(String(r.stack||'')))e.preventDefault();});
 /* ============ basics ============ */
 const IS_MOBILE=document.documentElement.classList.contains('is-mobile');
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];

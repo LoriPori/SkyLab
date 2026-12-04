@@ -25,9 +25,9 @@ const BLANK='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABA
    (1440×721, uint16 + delta por linha + gzip): wind (u,v), temp, pmsl. O worker serve-os em /gfs/…
    O cliente descarrega cada campo UMA vez por ciclo e amostra-o localmente: sem pedidos ao arrastar, sem 429.
    Se os tiles faltarem ou estiverem com mais de 14 h, tudo cai no método antigo (Open-Meteo /grid e /pressure). */
-const TL_MAXAGE=14*3600e3;
+const TL_MAXAGE=24*3600e3;
 let tlMan=null,tlManAt=0,tlManP=null,tlFail=0,tlF={},tlFP={},tlWG=null,tlPG=null;
-const tlFresh=m=>!!m&&Date.now()-m.ts<TL_MAXAGE;
+const tlFresh=m=>!!m&&Date.now()-(m.issued||m.ts)<TL_MAXAGE;
 async function tlManifest(){
   if(tlMan&&Date.now()-tlManAt<6e5)return tlMan;
   if(tlManP)return tlManP;
