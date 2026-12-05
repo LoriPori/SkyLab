@@ -1,9 +1,9 @@
-/* Skylab · globe.js — landing WebGL sky + scroll journey · load order 16/28 (classic script, shared global scope) */
+/* Skylab · globe.js — landing WebGL sky — um dia inteiro (scroll = hora do dia) · load order 16/28 (classic script, shared global scope) */
 /* ============ landing sky (WebGL) ============
-   O globo 2D foi substituído por um céu em WebGL: um único fragment shader (sol/lua, nuvens, estrelas, aurora,
-   curvatura da Terra) cuja "altitude" é comandada pelo scroll — a página sobe da troposfera até à linha de Kármán.
-   As cores vêm das variáveis --a / --b / --acc do tema, por isso o céu acompanha o resto da app.
-   Sem WebGL, o fundo em degradê da app (e as animações de scroll) continuam a funcionar. */
+   Um único fragment shader desenha um dia inteiro (amanhecer → manhã → hora dourada → noite com estrelas) sobre o mar;
+   o scroll comanda a hora do dia e, na secção das camadas, a intensidade das fitas de vento.
+   As cores vêm de --a / --b / --acc (tema temperatura → paleta), por isso o céu acompanha o resto da app.
+   Sem WebGL, o degradê da app e as animações de scroll (CSS) continuam a funcionar. */
 
 /* mantidos por compatibilidade: outros ficheiros podem usar estes helpers */
 const GLOBE_JS=['https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js','https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js','https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js'];
@@ -39,7 +39,7 @@ function subsolar(d=new Date()){                          // ponto onde o Sol es
  return[(12-h)*15,-23.44*Math.cos(2*Math.PI/365*(n+10))];
 }
 
-/* ---------- shader ---------- */
+/* ---------- shader: um dia inteiro num céu (hora uH 5.6 → 25.6, comandada pelo scroll) ---------- */
 const LNX_VS='attribute vec2 p;varying vec2 vUv;void main(){vUv=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
 const LNX_FS=`
 #ifdef GL_FRAGMENT_PRECISION_HIGH
@@ -48,293 +48,119 @@ precision highp float;
 precision mediump float;
 #endif
 varying vec2 vUv;
-uniform vec2 uRes,uPtr,uSun;
-uniform float uT,uAlt,uNight,uEarthTex;
-uniform vec3 uA,uB,uAcc,uPulse;
-uniform sampler2D uEarthDay,uEarthData;
-
+uniform vec2 uRes,uPtr;uniform float uT,uH,uFlow;uniform vec3 uA,uB,uAcc,uPulse;
 float hash(vec2 p){p=fract(p*vec2(443.897,441.423));p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x);}
-float vn(vec2 p){
- vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
- float a=hash(i),b=hash(i+vec2(1.,0.)),c=hash(i+vec2(0.,1.)),d=hash(i+vec2(1.,1.));
- return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);
-}
-float fbm(vec2 p){
- float s=0.,a=.5;
- for(int i=0;i<OCT;i++){s+=a*vn(p);p=p*2.02+vec2(5.2,1.3);a*=.5;}
- return s;
-}
-/* x = cobertura, y = luz (lado do sol mais claro) */
-vec2 cloud(vec2 q,vec2 sd,float cover){
- float d=fbm(q),e=fbm(q+sd*.12);
- return vec2(smoothstep(cover,cover+.2,d),clamp(.58+(d-e)*3.4,0.,1.));
-}
-float starLayer(vec2 g,float t,float dens){
- vec2 id=floor(g),f=fract(g)-.5;
- float h=hash(id);
- vec2 o=(vec2(hash(id+7.1),hash(id+3.7))-.5)*.62;
- float s=smoothstep(.12,0.,length(f-o))*step(dens,h);
- return s*(.55+.45*sin(t*1.7+h*61.));
-}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
+float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<OCT;i++){s+=a*vn(p);p=p*2.02+vec2(5.2,1.3);a*=.5;}return s;}
 void main(){
- float asp=uRes.x/uRes.y;
- vec2 uv=vUv;
- vec2 p=(uv-.5)*vec2(asp,1.);
- float alt=uAlt,t=uT,night=uNight;
-
- /* céu: mesmo degradê da app (de cima --a, para baixo --b) que escurece para o espaço com a altitude */
- vec3 col=mix(uB,uA,smoothstep(0.,1.,uv.y));
- vec3 deep=vec3(.012,.022,.07)+uAcc*.10;
- vec3 spc=mix(deep+vec3(.04,.07,.16),deep,smoothstep(0.,.8,uv.y));
- float sp=smoothstep(.3,.88,alt);
- col=mix(col,spc,sp*(.4+.6*uv.y));
- col*=1.-.12*night;
-
- /* sol (ou lua à noite) */
- vec2 sc=vec2(uSun.x*asp,uSun.y-alt*.46)+uPtr*vec2(.025,.018);
- float ds=length(p-sc);
- vec3 sunC=mix(vec3(1.,.93,.72),vec3(.82,.88,1.),night);
- float rad=mix(.052,.034,night);
- float sunVis=1.-smoothstep(.26,.56,alt);             // acima da estratosfera o disco dissolve-se: só estrelas e o limbo da Terra
- col+=sunC*(mix(.5,.2,night)*exp(-ds*5.5)+mix(.32,.1,night)*exp(-ds*1.7))*(1.-.6*sp)*sunVis;
- col=mix(col,sunC,smoothstep(rad,rad*.82,ds)*sunVis);
-
- /* nuvens: três camadas em paralaxe que ficam para trás à medida que subimos */
- float cm1=1.-smoothstep(.24,.46,alt);
- float cm2=1.-smoothstep(.38,.64,alt);
- if(cm2>.01){
-  vec2 sd=normalize(sc-p+vec2(.0001));
-  float band=.5+.5*(1.-uv.y);
-  vec3 lit=mix(vec3(1.),uA,.22);
-  lit=mix(lit,vec3(.62,.68,.86),night*.75);
-  lit+=sunC*exp(-ds*3.2)*.22*(1.-night);
-  vec3 sh=mix(uA,vec3(.38,.47,.64),.5)*mix(1.,.55,night);
-  vec2 q1=vec2(p.x*.8+uT*.008+uPtr.x*.02,p.y*2.6+alt*1.6)*2.;
-  vec2 c1=cloud(q1,sd,.52);
-  col=mix(col,mix(sh,lit,c1.y),c1.x*cm2*band*.62);
-  #ifdef FULL
-  vec2 q2=vec2(p.x*1.15-uT*.013+uPtr.x*.05,p.y*2.9+alt*3.4+4.1)*1.7;
-  vec2 c2=cloud(q2,sd,.5);
-  col=mix(col,mix(sh,lit,c2.y),c2.x*cm2*band*.72);
-  #endif
-  if(cm1>.01){
-   vec2 q3=vec2(p.x*1.3+uT*.02+uPtr.x*.09,p.y*3.4+alt*6.2+9.7)*1.35;
-   vec2 c3=cloud(q3,sd,.46);
-   col=mix(col,mix(sh*.95,lit,c3.y),c3.x*cm1*mix(.55,1.,1.-uv.y)*.88);
-  }
+ float asp=uRes.x/uRes.y,PI=3.14159,hy=.24;
+ vec2 uv=vUv,p=(uv-.5)*vec2(asp,1.);
+ float s0=sin((uH-6.)/12.*PI);
+ float hb=s0>-.05?uH:uH+12.;                           // de noite o astro é a lua
+ float sb=sin((hb-6.)/12.*PI);
+ vec2 bp=vec2((-.5+(hb-6.)/12.)*asp*.9,(hy-.5)+sb*.62)+uPtr*vec2(.02,.012);
+ float dl=smoothstep(-.14,.3,s0),tw=exp(-pow(s0/.2,2.));
+ float h=clamp((uv.y-hy)/(1.-hy),0.,1.);
+ vec3 dayC=mix(uB*.8+uAcc*.1,uA*.74,pow(h,.7));
+ vec3 nightC=mix(uAcc*.42+vec3(.03,.05,.14),vec3(.01,.02,.07),h);
+ vec3 col=mix(nightC,dayC,dl);
+ float side=exp(-pow((p.x-bp.x)/(.5*asp+.25),2.));
+ col=mix(col,vec3(1.,.66,.36),clamp(tw*(.7*exp(-h*3.2)*side+.2*exp(-h*2.)),0.,1.)*.85);   // dourado/laranja, nunca vermelho
+ float ds=length(p-bp),vis=smoothstep(-.03,.05,bp.y-(hy-.5));
+ vec3 bc=mix(vec3(.84,.9,1.),vec3(1.,.95,.78),dl);
+ float rad=mix(.03,.05,dl);
+ if(uv.y>hy){
+  col+=bc*(.42*exp(-ds*6.5)+.22*exp(-ds*1.8))*vis;
+  col=mix(col,bc,smoothstep(rad,rad*.82,ds)*vis);
  }
-
- /* estrelas: aparecem com a altitude e, de noite, no alto do céu */
- float sv=max(smoothstep(.3,.78,alt),night*smoothstep(.12,.7,uv.y)*.85);
- if(sv>.01){
-  vec2 g=p*62.+vec2(0.,alt*5.);
-  float s=starLayer(g,t,.93)+starLayer(g*2.3+11.,t*1.3,.94)*.7;
-  col+=vec3(.86,.91,1.)*s*sv;
+ float band=smoothstep(0.,.25,h)*smoothstep(1.,.45,h);
+ vec2 q=vec2(p.x*1.3+uT*.012+uPtr.x*.05,p.y*3.4)*1.25;
+ float d=fbm(q),e=fbm(q+normalize(bp-p+1e-4)*.1);
+ float c=smoothstep(.5,.74,d)*band*step(hy,uv.y),lit=clamp(.6+(d-e)*3.,0.,1.);
+ vec3 cl=mix(vec3(.2,.26,.42),mix(vec3(.72,.78,.92),vec3(1.),lit),dl);
+ cl=mix(cl,vec3(1.,.76,.5)*(.6+.4*lit),tw*.6);
+ col=mix(col,cl,c*.8);
+ float sv=(1.-dl)*smoothstep(0.,.5,h)*step(hy,uv.y);                  // estrelas
+ vec2 g=p*70.,id=floor(g),f=fract(g)-.5;float hh=hash(id);
+ vec2 o=(vec2(hash(id+7.1),hash(id+3.7))-.5)*.6;
+ col+=vec3(.88,.92,1.)*smoothstep(.1,0.,length(f-o))*step(.94,hh)*(.6+.4*sin(uT*1.6+hh*60.))*sv*(1.-c);
+ float w=fbm(vec2(p.x*1.1-uT*.04,p.y*2.2));                          // fitas de vento (cresce na secção das camadas)
+ float ln=sin(p.y*46.+w*11.+sin(p.x*1.8-uT*.25)*1.6);
+ col+=mix(vec3(1.),uAcc*2.,.25)*smoothstep(.93,1.,ln)*smoothstep(.35,.7,w)*smoothstep(0.,.12,h)*uFlow*.5;
+ if(uv.y<=hy){                                                        // mar com reflexo do astro
+  float k=hy-uv.y;
+  vec3 hc=mix(nightC,dayC,dl)*.85;
+  vec3 sea=mix(hc,mix(vec3(.01,.03,.08)+uAcc*.12,uAcc*.55,dl),smoothstep(0.,.2,k));
+  float gx=exp(-abs(p.x-bp.x)*(5.+40.*k))*smoothstep(0.,.03,k);
+  float rip=.5+.5*sin(k*260.-uT*2.+vn(vec2(p.x*60.,k*90.))*6.);
+  col=sea+mix(vec3(.85,.9,1.),vec3(1.,.8,.55),clamp(tw+dl*.2,0.,1.))*gx*rip*.8*clamp(sb+.35,0.,1.);
  }
-
- /* aurora, perto dos 100 km */
- float au=smoothstep(.62,.92,alt);
- if(au>.01){
-  float cur=fbm(vec2(p.x*2.2+t*.04,t*.03+p.y*.6));
-  float yb=smoothstep(.15,.6,uv.y)*smoothstep(1.,.55,uv.y);
-  vec3 ac=mix(vec3(.15,.95,.65),uAcc*2.2+vec3(.1,.2,.4),.4+.3*sin(p.x*2.+t*.2));
-  col+=ac*pow(cur,2.2)*yb*au*.55;
- }
-
- /* Terra real vista de órbita: esfera 3D inclinada com NASA Blue Marble, nuvens reais, brilho especular nos oceanos,
-    terminador dia/noite e luzes das cidades (surface-data: R=nuvens, G=oceano, B=luzes) */
- float ev=smoothstep(.54,.88,alt);
- if(ev>.001){
-  float R=1.42*min(1.,max(.34,asp*.82));                 // em ecrãs verticais aproxima a órbita para caberem os continentes
-  float topY=mix(-.76,mix(-.33,-.30,smoothstep(.8,1.4,asp)),ev);   // limbo sobe até ao quarto inferior, abaixo dos créditos
-  vec2 ec=vec2(uPtr.x*.015*ev,topY-R);
-  vec2 ep=(p-ec)/R;
-  float rr=dot(ep,ep),r2=min(rr,.9995);
-  float de=(sqrt(rr)-1.)*R;
-  float pxw=1.6/uRes.y;
-  vec3 sunDir=normalize(mix(normalize(vec3(uSun.x*1.5,.42,.82)),normalize(vec3(-.72,.28,-.42)),smoothstep(.2,.85,night)));
-  float nz=sqrt(1.-r2);
-  float face=clamp(dot(vec3(ep,min(nz,1.)),sunDir),0.,1.);
-  vec3 atm=mix(vec3(.32,.62,1.),vec3(.22,.44,.86),night*.6);
-  float halo=exp(-max(de,0.)*(24./max(R,.3)))*(.3+.7*face);
-  float ozone=exp(-abs(de)*(110./max(R,.3)))*(.35+.65*face);
-  col+=(atm*halo*.75+vec3(.55,.85,1.)*ozone*.35)*ev;
-  // coordenadas esféricas e amostras fora de ramos divergentes (derivadas de mipmap limpas no limbo)
-  vec3 N=vec3(ep.x,ep.y,nz);
-  float cr=cos(-.14),sr=sin(-.14);                       // roll subtil (~8°) + câmara centrada a ~30° N sobre o Atlântico
-  N=vec3(N.x*cr-N.y*sr,N.x*sr+N.y*cr,N.z);
-  float clt=cos(-.48),slt=sin(-.48);
-  vec3 Nw=vec3(N.x,N.y*clt+N.z*slt,-N.y*slt+N.z*clt);
-  float lat=asin(clamp(Nw.y,-1.,1.));
-  float rot=-.64+t*.004+alt*.10+uPtr.x*.05;              // Américas à esquerda, Atlântico ao centro, Europa e África à direita
-  float lon=atan(Nw.x,Nw.z)+rot;
-  vec2 euv=vec2(fract(lon/6.2831853+.5),lat/3.14159265+.5);
-  vec2 cuv=vec2(fract((lon+t*.007)/6.2831853+.5),euv.y);
-  vec3 texSurf=texture2D(uEarthDay,euv).rgb;
-  vec3 sdat=texture2D(uEarthData,cuv).rgb;
-  float inside=smoothstep(pxw,-pxw,de);
-  if(inside>.001){
-   float dif=dot(N,sunDir);
-   float dayL=smoothstep(-.12,.32,dif);
-   float darkL=1.-smoothstep(-.14,.16,dif);
-   vec3 H=normalize(sunDir+vec3(0.,0.,1.));
-   float specN=pow(max(dot(N,H),0.),42.)*smoothstep(0.,.2,dif);
-
-   // fallback procedural nítido (com calotes polares) enquanto as texturas carregam ou se estiver offline
-   float ld=fbm(vec2(lon*1.4,lat*2.8)*1.6+3.7)+.18*fbm(vec2(lon*6.,lat*12.));
-   float landM=smoothstep(.56,.59,ld),iceM=smoothstep(1.18,1.28,abs(Nw.y));
-   vec3 fbSurf=mix(vec3(.025,.13,.3),mix(vec3(.18,.34,.2),vec3(.62,.54,.38),smoothstep(.6,.72,ld)),landM);
-   fbSurf=mix(fbSurf,vec3(.9,.95,1.),iceM);
-   float fbCl=smoothstep(.5,.74,fbm(vec2(lon*3.+t*.01,lat*6.)))*.65;
-
-   vec3 surf=mix(fbSurf,texSurf,uEarthTex);
-   float waterM=mix(1.-landM,sdat.g,uEarthTex);
-   float clouds=mix(fbCl,smoothstep(.1,.82,sdat.r)*.82,uEarthTex);
-   float cities=smoothstep(.06,.46,sdat.b)*uEarthTex;
-
-   surf*=mix(.16,1.08,dayL);                             // luz solar difusa + sombra noturna
-   surf+=vec3(.012,.028,.065)*(1.-dayL);                 // brilho azulado ténue do lado da noite
-   surf+=vec3(1.,.9,.68)*specN*waterM*.32;               // reflexo do Sol só na água
-   surf+=vec3(1.,.74,.34)*cities*darkL*1.65;             // luzes das cidades no hemisfério noturno
-   vec3 cloudCol=mix(vec3(.05,.08,.16),vec3(.96,.98,1.)*mix(.18,.94,dayL),1.-darkL*.7);
-   vec3 e=mix(surf,cloudCol,clouds*(1.-cities*darkL*.55));
-
-   float fres=pow(1.-nz,2.4);
-   e+=atm*fres*(.25+.85*dayL)*.48;                       // dispersão de Rayleigh no limbo
-   e+=vec3(1.,.38,.14)*exp(-abs(dif)*8.)*fres*.45;       // arco crepuscular dourado no terminador
-   e+=vec3(.45,.78,1.)*exp(-(1.-nz)*26.)*(.2+.5*dayL)*.28;
-   e*=1.-.32*pow(1.-nz,3.);                              // escurecimento do limbo para dar volume de esfera
-   e/=1.+max(max(e.r,e.g),e.b)*.12;                      // roll-off suave de altas luzes (sem estouro a branco puro)
-   col=mix(col,e,inside*ev);
-  }
- }
-
- /* onda ao carregar em "Usar a minha localização" */
- if(uPulse.z>=0.){
-  vec2 pc=(uPulse.xy-.5)*vec2(asp,1.);
-  float ring=smoothstep(.035,0.,abs(length(p-pc)-uPulse.z*.6))*exp(-uPulse.z*1.5);
-  col+=vec3(1.)*ring*.3;
- }
-
- col*=1.-.2*dot(p*vec2(.7,.9),p*vec2(.7,.9));
+ col+=exp(-abs(uv.y-hy)*40.)*.06*dl;
+ if(uPulse.z<8.){float r=smoothstep(.035,0.,abs(length(p-(uPulse.xy-.5)*vec2(asp,1.))-uPulse.z*.6))*exp(-uPulse.z*1.5);col+=vec3(1.)*r*.3;}
+ col*=1.-.14*dot(p*vec2(.7,.9),p*vec2(.7,.9));
  col+=(hash(gl_FragCoord.xy)-.5)/255.;
  gl_FragColor=vec4(col,1.);
 }`;
-const LNX_LAYERS=[[12,'Troposphere','Troposfera'],[50,'Stratosphere','Estratosfera'],[85,'Mesosphere','Mesosfera'],[1e9,'Thermosphere','Termosfera']];
 let LNX=null;                                              // estado partilhado com skyPulse()
-
-const lxStep=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
-function lxRGB(s,fb){
- s=(s||'').trim();let m;
+const lxRGB=(s,fb)=>{s=(s||'').trim();let m;
  if((m=/^#([0-9a-f]{6})$/i.exec(s)))return[0,2,4].map(i=>parseInt(m[1].substr(i,2),16)/255);
  if((m=/^#([0-9a-f]{3})$/i.exec(s)))return[0,1,2].map(i=>parseInt(m[1][i]+m[1][i],16)/255);
  if((m=/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/i.exec(s)))return[+m[1]/255,+m[2]/255,+m[3]/255];
- return fb;
-}
-function lxDay(){                                          // hora local → noite (0..1) e posição do sol/lua no céu
- const d=new Date(),h=d.getHours()+d.getMinutes()/60;
- const night=h<12?1-lxStep(5,7.5,h):lxStep(18.5,21,h);
- const u=h>=6&&h<=18?(h-6)/12:((h+6)%24)/12;
- return{night,sun:[-.42+.84*u,.06+.34*Math.sin(Math.PI*u)]};
-}
+ return fb};
 
-/* ---------- WebGL ---------- */
-function lnxGL(cv,onTex){
- let gl=null,prog=null,buf=null,lost=false,budget=IS_MOBILE?4.2e5:1.05e6,lastW=0,lastH=0,cols=[[.17,.69,.92],[.66,.86,.96],[.11,.37,.55]],cn=0;
- let texD=null,texS=null,imgD=null,imgS=null,aniso=null,earthReq=false;
- const U={};
- function uploadEarth(img,unit,old){
-  if(old)gl.deleteTexture(old);
-  const tx=gl.createTexture();
-  gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,tx);
-  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);            // 2048×1024 (potência de 2): longitude contínua sem emenda
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-  gl.generateMipmap(gl.TEXTURE_2D);
-  if(aniso)gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)||1));
-  return tx;
- }
- function ensureEarth(){
-  if(earthReq)return;earthReq=true;
-  const get=src=>new Promise(res=>{const im=new Image();im.decoding='async';im.onload=()=>res(im);im.onerror=()=>res(null);im.src=src});
-  get('imgs/earth/blue-marble.webp').then(im=>{if(im&&gl){imgD=im;if(!lost)texD=uploadEarth(im,0,texD);if(onTex)onTex()}});
-  get('imgs/earth/surface-data.webp').then(im=>{if(im&&gl){imgS=im;if(!lost)texS=uploadEarth(im,1,texS);if(onTex)onTex()}});
- }
- const sh=(type,src)=>{
-  const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
-  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){const e=gl.getShaderInfoLog(s)||'shader';gl.deleteShader(s);throw new Error(e)}
-  return s;
- };
- function setup(){
-  const defs=`#define OCT ${IS_MOBILE?3:4}\n${IS_MOBILE?'':'#define FULL\n'}`;
-  prog=gl.createProgram();
-  gl.attachShader(prog,sh(gl.VERTEX_SHADER,LNX_VS));
-  gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,defs+LNX_FS));
-  gl.bindAttribLocation(prog,0,'p');
-  gl.linkProgram(prog);
-  if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(prog)||'link');
-  gl.useProgram(prog);
-  buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
-  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
-  for(const n of['uRes','uPtr','uSun','uT','uAlt','uNight','uEarthTex','uA','uB','uAcc','uPulse','uEarthDay','uEarthData'])U[n]=gl.getUniformLocation(prog,n);
-  gl.uniform1i(U.uEarthDay,0);gl.uniform1i(U.uEarthData,1);
-  aniso=gl.getExtension('EXT_texture_filter_anisotropic')||gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
-  texD=null;texS=null;lastW=0;
- }
+function lnxGL(cv){
  const o={alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'low-power'};
- gl=cv.getContext('webgl',o)||cv.getContext('experimental-webgl',o);
+ const gl=cv.getContext('webgl',o)||cv.getContext('experimental-webgl',o);
  if(!gl)throw new Error('WebGL indisponível');
+ let budget=IS_MOBILE?3.2e5:9e5,lost=false,lastW=0,lastH=0,cols=[[.2,.69,.92],[.66,.86,.96],[.11,.37,.55]],cn=0;
+ const U={};
+ const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(x)||'shader');return x};
+ function setup(){
+  const pr=gl.createProgram();
+  gl.attachShader(pr,sh(gl.VERTEX_SHADER,LNX_VS));
+  gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,`#define OCT ${IS_MOBILE?3:4}\n`+LNX_FS));
+  gl.bindAttribLocation(pr,0,'p');gl.linkProgram(pr);
+  if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pr)||'link');
+  gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+  for(const n of['uRes','uPtr','uT','uH','uFlow','uA','uB','uAcc','uPulse'])U[n]=gl.getUniformLocation(pr,n);
+  lastW=0;
+ }
  setup();
  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true});
- cv.addEventListener('webglcontextrestored',()=>{try{setup();if(imgD)texD=uploadEarth(imgD,0,null);if(imgS)texS=uploadEarth(imgS,1,null);lost=false}catch(e){console.warn('[sky]',e.message)}});
+ cv.addEventListener('webglcontextrestored',()=>{try{setup();size(true);lost=false}catch(e){console.warn('[sky]',e.message)}});
  function size(force){
   const w=innerWidth,h=innerHeight;
-  if(!force&&w===lastW&&Math.abs(h-lastH)/Math.max(1,lastH)<.25)return;   // a barra de endereço do telemóvel não deve realocar o canvas
+  if(!force&&w===lastW&&Math.abs(h-lastH)/Math.max(1,lastH)<.25)return;   // a barra de endereço do telemóvel não realoca o canvas
   lastW=w;lastH=h;
-  const q=Math.min(Math.sqrt(budget/(w*h)),devicePixelRatio||1,2),W=Math.max(2,Math.round(w*q)),H=Math.max(2,Math.round(h*q));
+  const k=Math.min(Math.sqrt(budget/(w*h)),devicePixelRatio||1,2),W=Math.max(2,Math.round(w*k)),H=Math.max(2,Math.round(h*k));
   if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
   gl.viewport(0,0,W,H);
  }
  size(true);
- return{
-  size,ensureEarth,
-  earthReady(){return!!(texD&&texS)},
-  lighter(){if(budget>1.6e5){budget*=.72;size(true)}},
+ return{size,
+  lighter(){if(budget>1.4e5){budget*=.72;size(true)}},
   render(st,t){
    if(lost)return false;
-   if(cn--<=0){                                            // lê as cores do tema de tempos a tempos (a transição --a/--b dura 1,4 s)
-    const cs=getComputedStyle(document.documentElement);
-    cols=[lxRGB(cs.getPropertyValue('--a'),cols[0]),lxRGB(cs.getPropertyValue('--b'),cols[1]),lxRGB(cs.getPropertyValue('--acc'),cols[2])];cn=6;
-   }
-   if(texD){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texD)}
-   if(texS){gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,texS)}
-   gl.uniform2f(U.uRes,cv.width,cv.height);
-   gl.uniform2f(U.uPtr,st.ptrS[0],st.ptrS[1]);
-   gl.uniform2f(U.uSun,st.day.sun[0],st.day.sun[1]);
-   gl.uniform1f(U.uT,t);gl.uniform1f(U.uAlt,st.altS);gl.uniform1f(U.uNight,st.day.night);
-   gl.uniform1f(U.uEarthTex,st.earthS||0);
-   gl.uniform3f(U.uA,cols[0][0],cols[0][1],cols[0][2]);
-   gl.uniform3f(U.uB,cols[1][0],cols[1][1],cols[1][2]);
-   gl.uniform3f(U.uAcc,cols[2][0],cols[2][1],cols[2][2]);
+   if(cn--<=0){const cs=getComputedStyle(document.documentElement);   // o tema anima --a/--b durante 1,4 s
+    cols=[lxRGB(cs.getPropertyValue('--a'),cols[0]),lxRGB(cs.getPropertyValue('--b'),cols[1]),lxRGB(cs.getPropertyValue('--acc'),cols[2])];cn=6}
+   gl.uniform2f(U.uRes,cv.width,cv.height);gl.uniform2f(U.uPtr,st.ptr[0],st.ptr[1]);
+   gl.uniform1f(U.uT,t);gl.uniform1f(U.uH,st.hour);gl.uniform1f(U.uFlow,st.flow);
+   gl.uniform3f(U.uA,cols[0][0],cols[0][1],cols[0][2]);gl.uniform3f(U.uB,cols[1][0],cols[1][1],cols[1][2]);gl.uniform3f(U.uAcc,cols[2][0],cols[2][1],cols[2][2]);
    gl.uniform3f(U.uPulse,st.pulse[0],st.pulse[1],st.pulse[2]);
-   gl.drawArrays(gl.TRIANGLES,0,3);
-   return true;
+   gl.drawArrays(gl.TRIANGLES,0,3);return true;
   },
-  dispose(){try{if(texD)gl.deleteTexture(texD);if(texS)gl.deleteTexture(texS);texD=texS=null;const x=gl.getExtension('WEBGL_lose_context');if(x)x.loseContext()}catch(e){}}
- };
+  dispose(){try{const x=gl.getExtension('WEBGL_lose_context');if(x)x.loseContext()}catch(e){}}};
 }
 
-/* chamado pelo botão "Usar a minha localização": uma onda de luz parte do botão pelo céu */
+/* botão "Usar a minha localização": uma onda de luz parte do botão pelo céu */
 function skyPulse(el){
  if(!LNX||still||!el)return;
  const r=el.getBoundingClientRect();
  LNX.pulse=[(r.left+r.width/2)/innerWidth,1-(r.top+r.height/2)/innerHeight,0];
 }
-function lnxHome(root,h){                                  // "Estás aqui · cidade" (o mesmo atalho que o marcador vermelho do globo antigo dava)
+function lnxHome(root,h){                                  // "Estás aqui · cidade"
  const b=$('#lxHome',root);if(!b)return;
  $('small',b).textContent=h.approx?T2('Near you','Perto de ti'):T2('You’re here','Estás aqui');
  $('b',b).textContent=h.name;
@@ -343,25 +169,56 @@ function lnxHome(root,h){                                  // "Estás aqui · ci
  requestAnimationFrame(()=>requestAnimationFrame(()=>b.classList.add('in')));
 }
 
-/* ---------- entrada da landing: geolocalização aproximada + redimensionamento dos gráficos ---------- */
-let lnxResizeCleanup=null;
-async function globeStart(){
- const root=$('#lnx');
- if(!root)return;
- const oldCv=$('#glsky'),oldMt=$('#lxMeter',document.body);
- if(oldCv)oldCv.remove();
- if(oldMt)oldMt.remove();
- if(lnxResizeCleanup){lnxResizeCleanup();lnxResizeCleanup=null}
- guessHome().then(h=>{if(h&&root.isConnected){lnxHome(root,h);ipmaUpdate(h)}}).catch(()=>{});
+/* ---------- motor da landing: céu WebGL + variáveis de scroll + palavras que se acendem ---------- */
+const SL_PH=[[7,'Dawn','Amanhecer'],[11,'Morning','Manhã'],[15,'Midday','Meio-dia'],[17.5,'Afternoon','Tarde'],[19.5,'Golden hour','Hora dourada'],[21,'Dusk','Anoitecer'],[99,'Night','Noite']];
+function slEngine(root){
+ const cv=document.createElement('canvas');cv.id='slsky';cv.setAttribute('aria-hidden','true');document.body.prepend(cv);
+ let eng=null,raf=0,dirty=true,last=0,slow=0,clkS='';
+ try{eng=lnxGL(cv)}catch(e){cv.remove();root.classList.add('sl-nogl');console.warn('[sky]',e.message)}
+ root.classList.add('sl-js');
+ LNX={pulse:[0,0,9]};
+ const st={hour:5.6,flow:0,ptr:[0,0],pulse:LNX.pulse};let pS=0,pt=[0,0],fl=0;
+ const rv=$$('.sl-rv',root).filter(e=>!e.closest('[data-pin]')),pins=$$('[data-pin]',root),ly=$('[data-sec=layers]',root),clk=$('#slClk',root),ph=$('#slPh',root);
+ const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -10% 0px'});
+ $$('.sl-rise',root).forEach(el=>io.observe(el));
+ const mark=()=>{dirty=true};
+ const onMove=e=>{pt=[e.clientX/innerWidth-.5,.5-e.clientY/innerHeight];mark()};
+ addEventListener('scroll',mark,{passive:true});addEventListener('resize',()=>{if(eng)eng.size();mark()},{passive:true});
+ if(!IS_MOBILE&&!still)addEventListener('pointermove',onMove,{passive:true});
+ const cl=(x,a,b)=>Math.max(a,Math.min(b,x));
+ function frame(now){
+  if(!root.isConnected){stop();return}
+  raf=requestAnimationFrame(frame);
+  if(document.hidden||(still&&!dirty))return;
+  const t=now/1000,dt=Math.min(.1,t-last);last=t;
+  const vh=innerHeight,max=Math.max(1,document.documentElement.scrollHeight-vh),p=cl(scrollY/max,0,1);
+  pS+=(p-pS)*(still?1:.12);
+  const hour=5.6+20*pS;
+  root.style.setProperty('--hr',((hour%24)/24).toFixed(4));
+  root.style.setProperty('--hs',cl(scrollY/(vh*.85),0,1).toFixed(3));
+  rv.forEach(el=>{const r=el.getBoundingClientRect();el.style.setProperty('--k',cl((vh*.86-r.top)/(vh*.42+r.height*.5),0,1).toFixed(3))});
+  pins.forEach(s=>{const r=s.getBoundingClientRect(),k=cl((-r.top+vh*.1)/Math.max(1,r.height-vh*1.05),0,1),el=$('.sl-rv',s);if(el)el.style.setProperty('--k',k.toFixed(3))});
+  if(ly){const r=ly.getBoundingClientRect();fl+=(cl(1-Math.abs(r.top+r.height/2-vh/2)/(vh*.95),0,1)-fl)*.08}
+  const hh=Math.floor(hour%24),mm=Math.floor((hour%1)*60/5)*5,s=String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0');
+  if(s!==clkS){clkS=s;clk.textContent=s;const f=SL_PH.find(x=>hour<x[0]||(hour>=24&&x[0]===99))||SL_PH[6];ph.textContent=T2(f[1],f[2])}
+  st.hour=hour;st.flow=fl;st.pulse=LNX.pulse;st.ptr[0]+=(pt[0]-st.ptr[0])*.06;st.ptr[1]+=(pt[1]-st.ptr[1])*.06;
+  if(LNX.pulse[2]<8)LNX.pulse[2]+=dt*.9;
+  if(eng){
+   eng.render(st,t);
+   if(dt>.034&&++slow>40){slow=0;eng.lighter()}else if(dt<=.034&&slow>0)slow--;    // se o telemóvel não aguenta, baixa a resolução
+  }
+  dirty=false;
+ }
+ function stop(){cancelAnimationFrame(raf);removeEventListener('scroll',mark);removeEventListener('pointermove',onMove);io.disconnect();if(eng)eng.dispose();cv.remove()}
+ raf=requestAnimationFrame(frame);
+ return stop;
+}
 
- const redraw=()=>{
-  if(!root.isConnected){if(lnxResizeCleanup){lnxResizeCleanup();lnxResizeCleanup=null}return}
-  if(typeof lxDrawBaro==='function')lxDrawBaro($('#lxBaro',root));
-  if(typeof lxDrawIso==='function')lxDrawIso($('#lxIso',root));
- };
- let rt=0;
- const onResize=()=>{clearTimeout(rt);rt=setTimeout(redraw,90)};
- addEventListener('resize',onResize,{passive:true});
- lnxResizeCleanup=()=>{removeEventListener('resize',onResize);clearTimeout(rt)};
- if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(root.isConnected)redraw()}).catch(()=>{});
+let lnxCleanup=null;
+async function globeStart(){
+ const root=$('#lnx');if(!root)return;
+ const old=$('#glsky');if(old)old.remove();
+ if(lnxCleanup){lnxCleanup();lnxCleanup=null}
+ lnxCleanup=slEngine(root);
+ guessHome().then(h=>{if(h&&root.isConnected){lnxHome(root,h);ipmaUpdate(h);if(typeof slForecast==='function')slForecast(root,h)}}).catch(()=>{});
 }
