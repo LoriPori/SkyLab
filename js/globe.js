@@ -49,8 +49,9 @@ precision mediump float;
 #endif
 varying vec2 vUv;
 uniform vec2 uRes,uPtr,uSun;
-uniform float uT,uAlt,uNight;
+uniform float uT,uAlt,uNight,uEarthTex;
 uniform vec3 uA,uB,uAcc,uPulse;
+uniform sampler2D uEarthDay,uEarthData;
 
 float hash(vec2 p){p=fract(p*vec2(443.897,441.423));p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x);}
 float vn(vec2 p){
@@ -140,31 +141,70 @@ void main(){
   col+=ac*pow(cur,2.2)*yb*au*.55;
  }
 
- /* curvatura da Terra lá em baixo */
- float ev=smoothstep(.5,.86,alt);
+ /* Terra real vista de órbita: esfera 3D inclinada com NASA Blue Marble, nuvens reais, brilho especular nos oceanos,
+    terminador dia/noite e luzes das cidades (surface-data: R=nuvens, G=oceano, B=luzes) */
+ float ev=smoothstep(.54,.88,alt);
  if(ev>.001){
-  float R=3.4;
-  float eh=mix(-.95,-.3,ev);
-  vec2 ec=vec2(0.,eh-R);
-  vec2 ep=p-ec;
-  float de=length(ep)-R;
-  float pxw=1.5/uRes.y;
-  vec3 atm=mix(vec3(.38,.68,1.),uA+vec3(.2),.3);
-  col+=atm*exp(-max(de,0.)*20.)*ev*.85;
+  float R=1.42*min(1.,max(.34,asp*.82));                 // em ecrãs verticais aproxima a órbita para caberem os continentes
+  float topY=mix(-.76,mix(-.33,-.30,smoothstep(.8,1.4,asp)),ev);   // limbo sobe até ao quarto inferior, abaixo dos créditos
+  vec2 ec=vec2(uPtr.x*.015*ev,topY-R);
+  vec2 ep=(p-ec)/R;
+  float rr=dot(ep,ep),r2=min(rr,.9995);
+  float de=(sqrt(rr)-1.)*R;
+  float pxw=1.6/uRes.y;
+  vec3 sunDir=normalize(mix(normalize(vec3(uSun.x*1.5,.42,.82)),normalize(vec3(-.72,.28,-.42)),smoothstep(.2,.85,night)));
+  float nz=sqrt(1.-r2);
+  float face=clamp(dot(vec3(ep,min(nz,1.)),sunDir),0.,1.);
+  vec3 atm=mix(vec3(.32,.62,1.),vec3(.22,.44,.86),night*.6);
+  float halo=exp(-max(de,0.)*(24./max(R,.3)))*(.3+.7*face);
+  float ozone=exp(-abs(de)*(110./max(R,.3)))*(.35+.65*face);
+  col+=(atm*halo*.75+vec3(.55,.85,1.)*ozone*.35)*ev;
+  // coordenadas esféricas e amostras fora de ramos divergentes (derivadas de mipmap limpas no limbo)
+  vec3 N=vec3(ep.x,ep.y,nz);
+  float cr=cos(-.14),sr=sin(-.14);                       // roll subtil (~8°) + câmara centrada a ~30° N sobre o Atlântico
+  N=vec3(N.x*cr-N.y*sr,N.x*sr+N.y*cr,N.z);
+  float clt=cos(-.48),slt=sin(-.48);
+  vec3 Nw=vec3(N.x,N.y*clt+N.z*slt,-N.y*slt+N.z*clt);
+  float lat=asin(clamp(Nw.y,-1.,1.));
+  float rot=-.64+t*.004+alt*.10+uPtr.x*.05;              // Américas à esquerda, Atlântico ao centro, Europa e África à direita
+  float lon=atan(Nw.x,Nw.z)+rot;
+  vec2 euv=vec2(fract(lon/6.2831853+.5),lat/3.14159265+.5);
+  vec2 cuv=vec2(fract((lon+t*.007)/6.2831853+.5),euv.y);
+  vec3 texSurf=texture2D(uEarthDay,euv).rgb;
+  vec3 sdat=texture2D(uEarthData,cuv).rgb;
   float inside=smoothstep(pxw,-pxw,de);
   if(inside>.001){
-   vec2 sph=ep*3.;
-   float cl=fbm(sph*1.5+vec2(t*.012,0.));
-   float ld=fbm(sph*.85+4.);
-   vec3 ocean=mix(vec3(.02,.1,.28),uAcc*.8+vec3(.03,.09,.2),.5);
-   vec3 gr=mix(ocean,vec3(.22,.45,.3),smoothstep(.54,.62,ld));
-   vec3 e=mix(gr,vec3(.93,.97,1.),smoothstep(.5,.74,cl)*.9);
-   vec2 L=normalize(vec2(uSun.x*asp,uSun.y+1.4));
-   float lit=clamp(dot(normalize(ep),L)*1.5+.45,0.,1.)*mix(1.,.12,night);
-   e*=mix(.1,1.,lit);
-   float city=step(.987,hash(floor(sph*70.)))*smoothstep(.5,0.,lit)*smoothstep(.54,.6,ld);
-   e+=vec3(1.,.78,.4)*city*.9;
-   e+=atm*exp(-abs(de)*38.)*.6*mix(.35,1.,lit);
+   float dif=dot(N,sunDir);
+   float dayL=smoothstep(-.12,.32,dif);
+   float darkL=1.-smoothstep(-.14,.16,dif);
+   vec3 H=normalize(sunDir+vec3(0.,0.,1.));
+   float specN=pow(max(dot(N,H),0.),42.)*smoothstep(0.,.2,dif);
+
+   // fallback procedural nítido (com calotes polares) enquanto as texturas carregam ou se estiver offline
+   float ld=fbm(vec2(lon*1.4,lat*2.8)*1.6+3.7)+.18*fbm(vec2(lon*6.,lat*12.));
+   float landM=smoothstep(.56,.59,ld),iceM=smoothstep(1.18,1.28,abs(Nw.y));
+   vec3 fbSurf=mix(vec3(.025,.13,.3),mix(vec3(.18,.34,.2),vec3(.62,.54,.38),smoothstep(.6,.72,ld)),landM);
+   fbSurf=mix(fbSurf,vec3(.9,.95,1.),iceM);
+   float fbCl=smoothstep(.5,.74,fbm(vec2(lon*3.+t*.01,lat*6.)))*.65;
+
+   vec3 surf=mix(fbSurf,texSurf,uEarthTex);
+   float waterM=mix(1.-landM,sdat.g,uEarthTex);
+   float clouds=mix(fbCl,smoothstep(.1,.82,sdat.r)*.82,uEarthTex);
+   float cities=smoothstep(.06,.46,sdat.b)*uEarthTex;
+
+   surf*=mix(.16,1.08,dayL);                             // luz solar difusa + sombra noturna
+   surf+=vec3(.012,.028,.065)*(1.-dayL);                 // brilho azulado ténue do lado da noite
+   surf+=vec3(1.,.9,.68)*specN*waterM*.32;               // reflexo do Sol só na água
+   surf+=vec3(1.,.74,.34)*cities*darkL*1.65;             // luzes das cidades no hemisfério noturno
+   vec3 cloudCol=mix(vec3(.05,.08,.16),vec3(.96,.98,1.)*mix(.18,.94,dayL),1.-darkL*.7);
+   vec3 e=mix(surf,cloudCol,clouds*(1.-cities*darkL*.55));
+
+   float fres=pow(1.-nz,2.4);
+   e+=atm*fres*(.25+.85*dayL)*.48;                       // dispersão de Rayleigh no limbo
+   e+=vec3(1.,.38,.14)*exp(-abs(dif)*8.)*fres*.45;       // arco crepuscular dourado no terminador
+   e+=vec3(.45,.78,1.)*exp(-(1.-nz)*26.)*(.2+.5*dayL)*.28;
+   e*=1.-.32*pow(1.-nz,3.);                              // escurecimento do limbo para dar volume de esfera
+   e/=1.+max(max(e.r,e.g),e.b)*.12;                      // roll-off suave de altas luzes (sem estouro a branco puro)
    col=mix(col,e,inside*ev);
   }
  }
@@ -199,9 +239,30 @@ function lxDay(){                                          // hora local → noi
 }
 
 /* ---------- WebGL ---------- */
-function lnxGL(cv){
+function lnxGL(cv,onTex){
  let gl=null,prog=null,buf=null,lost=false,budget=IS_MOBILE?4.2e5:1.05e6,lastW=0,lastH=0,cols=[[.17,.69,.92],[.66,.86,.96],[.11,.37,.55]],cn=0;
+ let texD=null,texS=null,imgD=null,imgS=null,aniso=null,earthReq=false;
  const U={};
+ function uploadEarth(img,unit,old){
+  if(old)gl.deleteTexture(old);
+  const tx=gl.createTexture();
+  gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,tx);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);            // 2048×1024 (potência de 2): longitude contínua sem emenda
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  if(aniso)gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)||1));
+  return tx;
+ }
+ function ensureEarth(){
+  if(earthReq)return;earthReq=true;
+  const get=src=>new Promise(res=>{const im=new Image();im.decoding='async';im.onload=()=>res(im);im.onerror=()=>res(null);im.src=src});
+  get('imgs/earth/blue-marble.webp').then(im=>{if(im&&gl){imgD=im;if(!lost)texD=uploadEarth(im,0,texD);if(onTex)onTex()}});
+  get('imgs/earth/surface-data.webp').then(im=>{if(im&&gl){imgS=im;if(!lost)texS=uploadEarth(im,1,texS);if(onTex)onTex()}});
+ }
  const sh=(type,src)=>{
   const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
   if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){const e=gl.getShaderInfoLog(s)||'shader';gl.deleteShader(s);throw new Error(e)}
@@ -219,15 +280,17 @@ function lnxGL(cv){
   buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
-  for(const n of['uRes','uPtr','uSun','uT','uAlt','uNight','uA','uB','uAcc','uPulse'])U[n]=gl.getUniformLocation(prog,n);
-  lastW=0;
+  for(const n of['uRes','uPtr','uSun','uT','uAlt','uNight','uEarthTex','uA','uB','uAcc','uPulse','uEarthDay','uEarthData'])U[n]=gl.getUniformLocation(prog,n);
+  gl.uniform1i(U.uEarthDay,0);gl.uniform1i(U.uEarthData,1);
+  aniso=gl.getExtension('EXT_texture_filter_anisotropic')||gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
+  texD=null;texS=null;lastW=0;
  }
  const o={alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'low-power'};
  gl=cv.getContext('webgl',o)||cv.getContext('experimental-webgl',o);
  if(!gl)throw new Error('WebGL indisponível');
  setup();
  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true});
- cv.addEventListener('webglcontextrestored',()=>{try{setup();lost=false}catch(e){console.warn('[sky]',e.message)}});
+ cv.addEventListener('webglcontextrestored',()=>{try{setup();if(imgD)texD=uploadEarth(imgD,0,null);if(imgS)texS=uploadEarth(imgS,1,null);lost=false}catch(e){console.warn('[sky]',e.message)}});
  function size(force){
   const w=innerWidth,h=innerHeight;
   if(!force&&w===lastW&&Math.abs(h-lastH)/Math.max(1,lastH)<.25)return;   // a barra de endereço do telemóvel não deve realocar o canvas
@@ -238,7 +301,8 @@ function lnxGL(cv){
  }
  size(true);
  return{
-  size,
+  size,ensureEarth,
+  earthReady(){return!!(texD&&texS)},
   lighter(){if(budget>1.6e5){budget*=.72;size(true)}},
   render(st,t){
    if(lost)return false;
@@ -246,10 +310,13 @@ function lnxGL(cv){
     const cs=getComputedStyle(document.documentElement);
     cols=[lxRGB(cs.getPropertyValue('--a'),cols[0]),lxRGB(cs.getPropertyValue('--b'),cols[1]),lxRGB(cs.getPropertyValue('--acc'),cols[2])];cn=6;
    }
+   if(texD){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texD)}
+   if(texS){gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,texS)}
    gl.uniform2f(U.uRes,cv.width,cv.height);
    gl.uniform2f(U.uPtr,st.ptrS[0],st.ptrS[1]);
    gl.uniform2f(U.uSun,st.day.sun[0],st.day.sun[1]);
    gl.uniform1f(U.uT,t);gl.uniform1f(U.uAlt,st.altS);gl.uniform1f(U.uNight,st.day.night);
+   gl.uniform1f(U.uEarthTex,st.earthS||0);
    gl.uniform3f(U.uA,cols[0][0],cols[0][1],cols[0][2]);
    gl.uniform3f(U.uB,cols[1][0],cols[1][1],cols[1][2]);
    gl.uniform3f(U.uAcc,cols[2][0],cols[2][1],cols[2][2]);
@@ -257,7 +324,7 @@ function lnxGL(cv){
    gl.drawArrays(gl.TRIANGLES,0,3);
    return true;
   },
-  dispose(){try{const x=gl.getExtension('WEBGL_lose_context');if(x)x.loseContext()}catch(e){}}
+  dispose(){try{if(texD)gl.deleteTexture(texD);if(texS)gl.deleteTexture(texS);texD=texS=null;const x=gl.getExtension('WEBGL_lose_context');if(x)x.loseContext()}catch(e){}}
  };
 }
 
@@ -286,7 +353,7 @@ async function globeStart(){
  guessHome().then(h=>{if(h&&root.isConnected){lnxHome(root,h);ipmaUpdate(h)}}).catch(()=>{});
 
  const p0=Math.min(1,Math.max(0,scrollY/Math.max(1,html.scrollHeight-innerHeight)));   // re-render a meio (idioma/unidades) não faz o céu voltar a 0 km
- const st={alt:p0,altS:p0,ptr:[0,0],ptrS:[0,0],pulse:[.5,.5,-1],day:lxDay()};
+ const st={alt:p0,altS:p0,earthS:0,ptr:[0,0],ptrS:[0,0],pulse:[.5,.5,-1],day:lxDay()};
  LNX=st;
  const meter=$('#lxMeter',root),kmEl=$('#lxKm',root),lyEl=$('#lxLy',root);
  if(meter)document.body.appendChild(meter);               // fora do <main>: position:fixed sem surpresas de ancestrais
@@ -355,7 +422,12 @@ async function globeStart(){
 
  /* WebGL (opcional) */
  const cv=document.createElement('canvas');cv.id='glsky';cv.setAttribute('aria-hidden','true');
- try{GL=lnxGL(cv);document.body.appendChild(cv)}catch(e){console.warn('[sky]',e.message);GL=null}
+ try{GL=lnxGL(cv,()=>kick());document.body.appendChild(cv)}catch(e){console.warn('[sky]',e.message);GL=null}
+ if(GL){                                                 // texturas da Terra fora do caminho crítico do primeiro paint
+  if(p0>.3)GL.ensureEarth();
+  else if('requestIdleCallback'in window)requestIdleCallback(()=>{if(!dead)GL.ensureEarth()},{timeout:2200});
+  else setTimeout(()=>{if(!dead)GL.ensureEarth()},1100);
+ }
 
  function measure(){
   const sy=scrollY;vh=innerHeight;
@@ -395,6 +467,10 @@ async function globeStart(){
   if(firstTick){st.altS=p;firstTick=false}else{st.altS+=(p-st.altS)*k;if(Math.abs(p-st.altS)<1e-4)st.altS=p}
   if(!still){st.ptrS[0]+=(st.ptr[0]-st.ptrS[0])*k*.5;st.ptrS[1]+=(st.ptr[1]-st.ptrS[1])*k*.5}
   if(st.pulse[2]>=0){st.pulse[2]+=dt/1000;if(st.pulse[2]>3)st.pulse[2]=-1}
+  if(GL){
+   if(st.altS>.28)GL.ensureEarth();
+   const et=GL.earthReady()?1:0;st.earthS+=(et-st.earthS)*(still?1:1-Math.exp(-dt/320));
+  }
   if(meter){                                               // medidor de altitude
    meter.classList.toggle('up',sy>24);
    const km=st.altS>.985?100:Math.round(100*Math.pow(st.altS,1.6));

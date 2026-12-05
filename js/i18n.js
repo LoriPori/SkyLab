@@ -216,7 +216,10 @@ Object.assign(PT,{
  'Privacy':'Privacidade','Contact':'Contacto',
  'Troposphere':'Troposfera','Stratosphere':'Estratosfera','Mesosphere':'Mesosfera','Thermosphere':'Termosfera',
  'Location access is blocked. Search for a city instead.':'Acesso à localização bloqueado. Pesquisa antes uma cidade.',
- 'Couldn’t get your location. Try again or search a city.':'Não foi possível obter a tua localização. Tenta outra vez ou pesquisa uma cidade.'
+ 'Couldn’t get your location. Try again or search a city.':'Não foi possível obter a tua localização. Tenta outra vez ou pesquisa uma cidade.',
+ 'Fronts':'Frentes','Best today':'Melhor hoje','Warm front':'Frente quente','Atlantic air':'Ar do Atlântico','PM cloud':'Nuvens à tarde',
+ 'Show another fact':'Mostrar outro facto','Another fact':'Outro facto','Above the atmosphere':'Acima da atmosfera',
+ 'NASA Blue Marble · live day/night terminator':'NASA Blue Marble · terminador dia/noite em direto'
 });
 const LOW={};Object.values(LABEL).forEach(en=>{if(PT[en])LOW[en.toLowerCase()]=PT[en].toLowerCase()});
 const TW={Freezing:'Gelado',Cold:'Frio',Cool:'Fresco',Mild:'Ameno',Warm:'Quente',Hot:'Muito quente'};

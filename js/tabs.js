@@ -983,7 +983,9 @@ function dailyHTML(isNew){
 let dayT=0;
 function dayRefresh(){                       // troca o facto quando o dia muda
  const el=$('#dayf');
- if(el&&+el.dataset.d!==dayN())el.outerHTML=dailyHTML(true);
+ if(!el||+el.dataset.d===dayN())return;
+ if(typeof lxFactReset==='function'&&lxFactReset())return;
+ el.outerHTML=dailyHTML(true);
 }
 function dayArm(){                           // agenda a troca para as 0:00 (hora local)
  clearTimeout(dayT);

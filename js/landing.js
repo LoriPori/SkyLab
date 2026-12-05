@@ -55,20 +55,20 @@ function lxSlidesHTML(){
   {tab:T2('Forecasts & maps','Previsões e mapas'),title:T2('Live, everywhere.','Em direto, em todo o lado.'),
    body:T2('Hourly and 7-day forecasts, global rain radar, wind streamlines and 0.25° pressure isobars — from your street to the whole planet.','Previsões por hora e a 7 dias, radar de chuva global, linhas de vento e isóbaras de pressão a 0,25° — da tua rua ao planeta inteiro.'),
    specs:[T2('Rain radar','Radar de chuva'),'NOAA GFS 0.25°',T2('Hourly & 7-day','Por hora e 7 dias')],
-   vis:`<div class="lx-vis lx-vis-map"><div class="lx-vcap"><span>NOAA GFS · 0.25°</span><span>${T2('Mean sea-level pressure','Pressão ao nível do mar')}</span></div>${LX_VIS_MAP}<div class="lx-vleg"><span><i class="lg-low"></i>L · ${T2('Low pressure','Baixa pressão')}</span><span><i class="lg-high"></i>H · ${T2('High pressure','Alta pressão')}</span><span class="mono">hPa</span></div></div>`},
+   vis:`<div class="lx-vis lx-vis-map"><div class="lx-vcap"><span>NOAA GFS · 0.25°</span><span>${T2('Mean sea-level pressure','Pressão ao nível do mar')}</span></div>${LX_VIS_MAP}<div class="lx-vleg"><span><i class="lg-low"></i>L · ${T2('Low pressure','Baixa pressão')}</span><span><i class="lg-high"></i>H · ${T2('High pressure','Alta pressão')}</span><span><i class="lg-front"></i>${T2('Fronts','Frentes')}</span><span class="mono">hPa</span></div></div>`},
   {tab:T2('Sky Explained','Céu Explicado'),title:T2('Explained, not just shown.','Explicado, não só mostrado.'),
    body:T2('Pressure, fronts, jet streams and sea breezes translated into plain language — why it’s warm, why it will rain, and what comes next.','Pressão, frentes, correntes de jato e brisas marítimas traduzidas em palavras simples — porque está calor, porque vai chover e o que aí vem.'),
    specs:[T2('Synoptic patterns','Padrões sinóticos'),T2('Plain language','Linguagem simples'),'24 h'],
-   vis:`<div class="lx-vis lx-vis-exp"><div class="lx-vcap"><span>${ex} · ${T2('Why it feels like this','Porque se sente assim')}</span></div><p class="lx-quote">${T2('Mild Atlantic air arrives ahead of a warm front, while falling pressure brings cloud in from the west by late afternoon.','Ar ameno do Atlântico chega à frente de uma frente quente, enquanto a descida da pressão traz nuvens de oeste ao fim da tarde.')}</p><dl class="lx-read"><div><dt>${T2('Pressure','Pressão')}</dt><dd>1008 <small>hPa</small></dd></div><div><dt>${T2('3 h trend','Tendência 3 h')}</dt><dd>−2.4 <small>hPa</small></dd></div><div><dt>${T2('Front','Frente')}</dt><dd>${T2('Warm · W','Quente · O')}</dd></div></dl></div>`},
+   vis:`<div class="lx-vis lx-vis-exp"><div class="lx-vcap"><span>${ex} · ${T2('Why it feels like this','Porque se sente assim')}</span><span class="lx-live-tag">${T2('Plain language','Linguagem simples')}</span></div><p class="lx-quote">${T2('Mild Atlantic air arrives ahead of a warm front, while falling pressure brings cloud in from the west by late afternoon.','Ar ameno do Atlântico chega à frente de uma frente quente, enquanto a descida da pressão traz nuvens de oeste ao fim da tarde.')}</p><dl class="lx-read"><div><dt>${T2('Pressure','Pressão')}</dt><dd>1008 <small>hPa</small></dd></div><div><dt>${T2('3 h trend','Tendência 3 h')}</dt><dd class="lx-cyan">−2.4 <small>hPa</small></dd></div><div><dt>${T2('Front','Frente')}</dt><dd class="lx-gold">${T2('Warm · W','Quente · O')}</dd></div></dl><div class="lx-chips"><span>${T2('Warm front','Frente quente')}</span><span>${T2('Atlantic air','Ar do Atlântico')}</span><span>${T2('PM cloud','Nuvens à tarde')}</span></div></div>`},
   {tab:T2('Your day','O teu dia'),title:T2('Made for your day.','Feito para o teu dia.'),
    body:T2('Air quality and pollen, UV, sea and surf, official warnings — and a SkyScore for the best hours to run, shoot photos or stargaze.','Qualidade do ar e pólen, UV, mar e surf, avisos oficiais — e um SkyScore com as melhores horas para correr, fotografar ou observar as estrelas.'),
    specs:['SkyScore',T2('Air & pollen','Ar e pólen'),T2('UV & surf','UV e surf'),T2('Warnings','Avisos')],
-   vis:`<div class="lx-vis lx-vis-score"><div class="lx-vcap"><span>${ex} · SkyScore</span><span>${T2('Best window','Melhor janela')}</span></div><div class="lx-sr"><span class="lx-sn">${T2('Running','Corrida')}<small>07:00–09:00</small></span><span class="lx-sb"><i style="--w:90%"></i></span><b>9.0</b></div><div class="lx-sr"><span class="lx-sn">${T2('Photography','Fotografia')}<small>18:10–19:00</small></span><span class="lx-sb"><i style="--w:78%"></i></span><b>7.8</b></div><div class="lx-sr"><span class="lx-sn">${T2('Stargazing','Observação de estrelas')}<small>23:00–02:00</small></span><span class="lx-sb"><i style="--w:84%"></i></span><b>8.4</b></div></div>`},
+   vis:`<div class="lx-vis lx-vis-score"><div class="lx-vcap"><span>${ex} · SkyScore</span><span>${T2('Best window','Melhor janela')}</span></div><div class="lx-sr is-best"><span class="lx-sn">${T2('Running','Corrida')}<small>07:00–09:00</small></span><span class="lx-sb"><i style="--w:90%"></i></span><b>9.0</b></div><div class="lx-sr"><span class="lx-sn">${T2('Photography','Fotografia')}<small>18:10–19:00</small></span><span class="lx-sb"><i style="--w:78%"></i></span><b>7.8</b></div><div class="lx-sr"><span class="lx-sn">${T2('Stargazing','Observação de estrelas')}<small>23:00–02:00</small></span><span class="lx-sb"><i style="--w:84%"></i></span><b>8.4</b></div><div class="lx-sfoot"><span>${T2('Best today','Melhor hoje')}</span><b>${T2('Running','Corrida')} · 07:00–09:00</b></div></div>`},
   {tab:T2('Terminal & lab','Terminal e laboratório'),title:T2('For the curious.','Para os curiosos.'),
    body:T2('Compare Earth’s extremes, simulate atmospheric physics, or query raw telemetry in the built-in Skylab Terminal.','Compara os extremos da Terra, simula física da atmosfera ou consulta dados brutos no Terminal Skylab integrado.'),
    specs:[T2('CLI terminal','Terminal CLI'),T2('Physics lab','Laboratório de física'),T2('CSV export','Exportação CSV')],
    act:`<button type="button" class="lx-sact" data-surprise>${T2('Jump somewhere unexpected','Salta para um sítio inesperado')}${LX_ARROW}</button>`,
-   vis:`<div class="lx-vis lx-vis-term" aria-hidden="true"><div class="lx-tl"><span>$</span> compare -loc1 Lisbon -loc2 Oymyakon</div><div class="lx-to">Lisbon      16.4 °C · 1018 hPa<br>Oymyakon   −24.8 °C · 1031 hPa<br><em>ΔT 41.2 °C · Δp +13 hPa</em></div><div class="lx-tl"><span>$</span> simulate parcel_sounding <i class="lx-caret"></i></div></div>`}
+   vis:`<div class="lx-vis lx-vis-term" aria-hidden="true"><div class="lx-term-h"><span>skylab · cli</span><span>telemetry</span></div><div class="lx-tl"><span>$</span> compare -loc1 Lisbon -loc2 Oymyakon</div><div class="lx-to">Lisbon      16.4 °C · 1018 hPa<br>Oymyakon   −24.8 °C · 1031 hPa<br><em>ΔT 41.2 °C · Δp +13 hPa</em></div><div class="lx-tl"><span>$</span> simulate parcel_sounding <i class="lx-caret"></i></div></div>`}
  ];
  return slides.map((s,i)=>`<article class="lx-slide" data-slide="${i}" role="group" aria-roledescription="slide" aria-label="${i+1} / ${slides.length}">
   <div class="lx-scopy">
@@ -82,10 +82,12 @@ function lxSlidesHTML(){
  </article>`).join('');
 }
 
-function lxFactHTML(){
+const lxFacts=()=>typeof DAILY!=='undefined'&&Array.isArray(DAILY)&&DAILY.length&&Array.isArray(DAILY[0])?DAILY:null;
+function lxFactIdx(){const F=lxFacts();return F?((dayN()%F.length)+F.length)%F.length:-1}
+function lxFactHTML(idx){
  try{
   if(typeof dailyFact==='function'){
-   const f=dailyFact(),dt=new Date().toLocaleDateString(LOC(),{day:'numeric',month:'long'});
+   const F=lxFacts(),f=idx==null||!F?dailyFact():F[((idx%F.length)+F.length)%F.length],dt=new Date().toLocaleDateString(LOC(),{day:'numeric',month:'long'});
    const title=LANG==='pt'&&f[3]?f[3][0]:f[1],text=LANG==='pt'&&f[3]?f[3][1]:f[2];
    return`<div class="dayf lx-dayf" id="dayf" data-d="${dayN()}"><div class="dtag"><span>${tr('Fact of the day')} · ${escH(tr(f[0]))}</span><em>${dt}</em></div><h3>${escH(title)}</h3><p>${escH(text)}</p></div>`;
   }
@@ -93,10 +95,30 @@ function lxFactHTML(){
  }catch(e){console.warn('[landing] facto do dia',e.message)}
  return'';
 }
+let lxFactCur=null;
+function lxFactNext(btn){
+ const body=$('.lx-fbody'),cnt=$('#lxFi'),F=lxFacts();if(!body||!F)return;
+ if(lxFactCur==null)lxFactCur=lxFactIdx();
+ lxFactCur=(lxFactCur+1)%F.length;
+ body.classList.remove('lx-swap');void body.offsetWidth;body.classList.add('lx-swap');
+ body.innerHTML=lxFactHTML(lxFactCur);
+ if(cnt)cnt.textContent=String(lxFactCur+1).padStart(2,'0');
+ if(btn){btn.classList.remove('spin');void btn.offsetWidth;btn.classList.add('spin')}
+}
+function lxFactReset(){
+ const body=$('.lx-fbody');if(!body)return false;
+ lxFactCur=null;
+ const idx=lxFactIdx(),cnt=$('#lxFi');
+ body.innerHTML=lxFactHTML();
+ if(cnt&&idx>=0)cnt.textContent=String(idx+1).padStart(2,'0');
+ return true;
+}
 
 function lxHTML(){
+ lxFactCur=null;
+ const fIdx=lxFactIdx(),fTot=lxFacts()?lxFacts().length:0;
  const tabs=[T2('Forecasts & maps','Previsões e mapas'),T2('Sky Explained','Céu Explicado'),T2('Your day','O teu dia'),T2('Terminal & lab','Terminal e laboratório')]
-  .map((t,i)=>`<button type="button" class="lx-ttab" data-ti="${i}" aria-current="${i===0?'true':'false'}">${t}</button>`).join('');
+  .map((t,i)=>`<button type="button" class="lx-ttab" data-ti="${i}" aria-current="${i===0?'true':'false'}"><span class="lx-ti" aria-hidden="true">${String(i+1).padStart(2,'0')}</span><span>${t}</span></button>`).join('');
  const src=LX_SOURCES.map(s=>`<li><a href="${s[1]}" target="_blank" rel="noopener noreferrer" title="${T2(s[2][0],s[2][1])}">${s[0]}</a></li>`).join('');
  const cta=(hero)=>`<div class="lx-cta${hero?'':' lx-ctac'}" data-rv style="--d:${hero?'.36s':'.22s'}">
    <button type="button" class="lx-btn lx-btn-p"${hero?' id="lc"':''} data-locate>${LX_PIN}<span>${T2('Use my location','Usar a minha localização')}</span></button>
@@ -106,7 +128,7 @@ function lxHTML(){
  return`<div class="lx" id="lnx">
 <section class="lx-s lx-hero" data-sec aria-labelledby="lxTitle">
  <div class="lx-hin">
-  <p class="lx-eye" data-rv>${T2('Weather & atmospheric science','Meteorologia e ciência da atmosfera')}</p>
+  <p class="lx-eye" data-rv><b>00</b>${T2('Weather & atmospheric science','Meteorologia e ciência da atmosfera')}</p>
   <h1 class="lx-h1" id="lxTitle" data-rv>${lxWords(T2('The sky, explained.','O céu, explicado.'))}</h1>
   <p class="lx-lead" data-rv style="--d:.24s">${T2('Live weather for anywhere on Earth — with the science behind what you’re looking at.','Meteorologia em direto para qualquer ponto da Terra — com a ciência por detrás do que estás a ver.')}</p>
   ${cta(true)}
@@ -148,13 +170,15 @@ function lxHTML(){
   <div class="lx-fside" data-rv>
    <p class="lx-k"><b>02</b>${T2('Science, daily','Ciência, todos os dias')}</p>
    <p class="lx-fnote">${T2('A new one every midnight.','Um novo todas as meias-noites.')}</p>
+   ${fTot?`<div class="lx-fnav">${fIdx>=0?`<span class="lx-fcount" aria-hidden="true"><b id="lxFi">${String(fIdx+1).padStart(2,'0')}</b> / ${String(fTot).padStart(2,'0')}</span>`:''}<button type="button" class="lx-fbtn" data-fact-next aria-label="${T2('Show another fact','Mostrar outro facto')}">${LX_SHUF}<span>${T2('Another fact','Outro facto')}</span></button></div>`:''}
   </div>
   <div class="lx-fbody" data-rv style="--d:.12s">${lxFactHTML()}</div>
  </div>
 </section>
 <section class="lx-s lx-end" data-sec aria-labelledby="lxEndTitle">
+ <div class="lx-kbadge" aria-hidden="true"><i></i><span><b>100 km</b> ${T2('Kármán line','Linha de Kármán')}</span><i></i></div>
  <div class="lx-ein">
-  <p class="lx-k lx-kc" data-rv><b>100 km</b>${T2('Kármán line','Linha de Kármán')}</p>
+  <p class="lx-k lx-kc" data-rv><b>03</b>${T2('Above the atmosphere','Acima da atmosfera')}</p>
   <h2 class="lx-h2" id="lxEndTitle" data-rv>${lxWords(T2('Now, look up at your own sky.','Agora, olha para o teu céu.'))}</h2>
   <p class="lx-elead" data-rv style="--d:.14s">${T2('Free, privacy-first, and built on open data. Choose a place to begin.','Gratuito, focado na privacidade e feito com dados abertos. Escolhe um sítio para começar.')}</p>
   ${cta(false)}
@@ -164,6 +188,7 @@ function lxHTML(){
    <p class="lx-legal"><button type="button" data-priv>${T2('Privacy','Privacidade')}</button><span aria-hidden="true">·</span><a href="mailto:skylab.support@gmail.com">${T2('Contact','Contacto')}</a></p>
   </div>
  </div>
+ <p class="lx-orbit" aria-hidden="true">${T2('NASA Blue Marble · live day/night terminator','NASA Blue Marble · terminador dia/noite em direto')}</p>
 </section>
 <div class="lx-meter" id="lxMeter" aria-hidden="true">
  <span class="lx-mtop">100</span>
@@ -229,6 +254,7 @@ function landing(){
  $$('[data-locate]',main).forEach(b=>{b.onclick=()=>lxLocate(b)});
  $$('[data-surprise]',main).forEach(b=>{b.onclick=surprise});
  $$('[data-search]',main).forEach(b=>{b.onclick=lxFocusSearch});
+ $$('[data-fact-next]',main).forEach(b=>{b.onclick=()=>lxFactNext(b)});
  const root=$('#lnx');if(root)lxWorldLoad(root);
  globeStart();
 }
