@@ -1,9 +1,9 @@
-﻿/* Skylab Â· xmas.js â€” tema de Natal. SÃ³ Ã© carregado entre 1 de dezembro e 1 de janeiro (early.js decide).
-   NÃ£o mexe no resto da app: acrescenta neve, luzes, faixa de frases, botÃ£o do Pai Natal, neve no globo e o chÃ£o de neve do rodapÃ©. */
+/* Skylab · xmas.js — tema de Natal. Só é carregado entre 1 de dezembro e 1 de janeiro (early.js decide).
+   Não mexe no resto da app: acrescenta neve, luzes, faixa de frases, botão do Pai Natal, neve no globo e o chão de neve do rodapé. */
 (function(){
  if(window.SkyXmas)return;
  var doc=document,html=doc.documentElement,mobile=function(){return html.classList.contains('is-mobile')};
- /* relÃ³gio (falso, se ?xmasdate=â€¦ estiver ativo) â€” serve para testar contagens e o Pai Natal fora de Ã©poca */
+ /* relógio (falso, se ?xmasdate=… estiver ativo) — serve para testar contagens e o Pai Natal fora de época */
  var SKEW=0;try{var fd=sessionStorage.getItem('xmasdate');if(fd&&!isNaN(Date.parse(fd)))SKEW=Date.parse(fd)-Date.now()}catch(e){}
  var NOW=function(){return Date.now()+SKEW};
  var still=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -14,23 +14,23 @@
 
  /* ---------- frases ---------- */
  var LINES={en:['Cold outside? A perfect excuse for hot chocolate.','Somewhere, a very punctual sleigh is checking the forecast.','Every snowflake is unique. Santa checked.','Wrap up warm: the elves say it is mitten weather.','Cookies for Santa, carrots for the reindeer.','Snow muffles sound, which is why the world feels so quiet today.','North Pole forecast: festive, with a high chance of cheer.','Hanging lights outside? Check the wind first.','The first commercial Christmas card appeared in London in 1843.','Rudolph reports a 100% chance of a guiding light tonight.','Merry Christmas from all of us at Skylab!'],
-  pt:['Frio lÃ¡ fora? A desculpa perfeita para um chocolate quente.','Algures, um trenÃ³ muito pontual estÃ¡ a ver a previsÃ£o.','Cada floco de neve Ã© Ãºnico. O Pai Natal jÃ¡ confirmou.','Agasalha-te: os duendes dizem que Ã© tempo de luvas.','Bolachas para o Pai Natal, cenouras para as renas.','A neve abafa o som, e Ã© por isso que o mundo parece tÃ£o calmo hoje.','PrevisÃ£o do Polo Norte: festiva, com grande probabilidade de alegria.','Vais pÃ´r luzes na rua? VÃª primeiro como estÃ¡ o vento.','O primeiro cartÃ£o de Natal comercial surgiu em Londres, em 1843.','O Rudolfo garante 100% de probabilidade de luz-guia esta noite.','Feliz Natal de toda a equipa do Skylab!']};
+  pt:['Frio lá fora? A desculpa perfeita para um chocolate quente.','Algures, um trenó muito pontual está a ver a previsão.','Cada floco de neve é único. O Pai Natal já confirmou.','Agasalha-te: os duendes dizem que é tempo de luvas.','Bolachas para o Pai Natal, cenouras para as renas.','A neve abafa o som, e é por isso que o mundo parece tão calmo hoje.','Previsão do Polo Norte: festiva, com grande probabilidade de alegria.','Vais pôr luzes na rua? Vê primeiro como está o vento.','O primeiro cartão de Natal comercial surgiu em Londres, em 1843.','O Rudolfo garante 100% de probabilidade de luz-guia esta noite.','Feliz Natal de toda a equipa do Skylab!']};
  function countdown(){
   var n=new Date(NOW()),y=n.getFullYear(),m=n.getMonth(),d=n.getDate(),pt=lang()==='pt';
   if(m===0&&d===1)return pt?'Feliz Ano Novo '+y+'!':'Happy New Year '+y+'!';
-  if(m===11&&d===31)return pt?'Ãšltimo dia do ano. Boas entradas!':'Last day of the year. Happy new year!';
+  if(m===11&&d===31)return pt?'Último dia do ano. Boas entradas!':'Last day of the year. Happy new year!';
   if(m===11&&d===25)return pt?'Feliz Natal!':'Merry Christmas!';
-  if(m===11&&d===24)return pt?'VÃ©spera de Natal: o Pai Natal parte esta noite!':'Christmas Eve: Santa takes off tonight!';
+  if(m===11&&d===24)return pt?'Véspera de Natal: o Pai Natal parte esta noite!':'Christmas Eve: Santa takes off tonight!';
   if(m===11&&d>25){var k=Math.round((new Date(y+1,0,1)-new Date(y,m,d))/864e5);return pt?'Faltam '+k+' dias para '+(y+1):k+' days until '+(y+1)}
   var k2=Math.round((new Date(y,11,25)-new Date(y,m,d))/864e5);return pt?'Faltam '+k2+' dias para o Natal':k2+' days until Christmas';
  }
  var li=Math.floor(Math.random()*11);
  /* frases na "voz" do orbe (o orbe 3D do conselheiro de roupa) */
- var ORBL={en:['Ho ho ho! Do you like my hat?','I am a very round elf today.','Dress warm, and keep a spare mitten for the reindeer.','Santa asked me for tonightâ€™s forecast. I told him: festive.','I wished for snow. Check the forecast to see if it worked.','Tap me again. I have more jingles than jackets.','Merry Christmas! I would hug you, but I am a sphere.','This hat is 100% wool and 0% real. Do not tell the elves.'],
-  pt:['Ho ho ho! Gostas do meu gorro?','Hoje sou um duende muito redondo.','Veste-te bem, e guarda uma luva a mais para as renas.','O Pai Natal pediu-me a previsÃ£o desta noite. Disse-lhe: festiva.','Pedi neve. VÃª a previsÃ£o para ver se resultou.','Toca outra vez. Tenho mais guizos do que casacos.','Feliz Natal! Dava-te um abraÃ§o, mas sou uma esfera.','Este gorro Ã© 100% lÃ£ e 0% verdade. NÃ£o contes aos duendes.']};
+ var ORBL={en:['Ho ho ho! Do you like my hat?','I am a very round elf today.','Dress warm, and keep a spare mitten for the reindeer.','Santa asked me for tonight’s forecast. I told him: festive.','I wished for snow. Check the forecast to see if it worked.','Tap me again. I have more jingles than jackets.','Merry Christmas! I would hug you, but I am a sphere.','This hat is 100% wool and 0% real. Do not tell the elves.'],
+  pt:['Ho ho ho! Gostas do meu gorro?','Hoje sou um duende muito redondo.','Veste-te bem, e guarda uma luva a mais para as renas.','O Pai Natal pediu-me a previsão desta noite. Disse-lhe: festiva.','Pedi neve. Vê a previsão para ver se resultou.','Toca outra vez. Tenho mais guizos do que casacos.','Feliz Natal! Dava-te um abraço, mas sou uma esfera.','Este gorro é 100% lã e 0% verdade. Não contes aos duendes.']};
  function lines(l){l=l||lang();return LINES[l].concat(ORBL[l],[countdown()])}
 
- /* ---------- neve (ecrÃ£ inteiro + globo da pÃ¡gina inicial) ---------- */
+ /* ---------- neve (ecrã inteiro + globo da página inicial) ---------- */
  var cv,cx,flakes=[],W=0,H=0,gcv=null,gfl=[],last=0;
  function mk(w,h,top){return{x:Math.random()*w,y:top?-8:Math.random()*h,r:.8+Math.random()*2.4,v:18+Math.random()*34,p:Math.random()*6.28,s:.4+Math.random()*.9}}
  function resize(){
@@ -77,12 +77,12 @@
   f.appendChild(ft);
  }
 
-/* ---------- cartÃ£o de Natal (sÃ³ a 25 de dezembro): flutua por cima da pÃ¡gina, nÃ£o ocupa espaÃ§o nem empurra nada ---------- */
+/* ---------- cartão de Natal (só a 25 de dezembro): flutua por cima da página, não ocupa espaço nem empurra nada ---------- */
  function greet(){
   var n=new Date(NOW());if(!(n.getMonth()===11&&n.getDate()===25))return;
-  var key='xmGreet'+n.getFullYear(),store=SKEW?sessionStorage:localStorage;   // com data falsa (teste) usa a sessÃ£o, para poderes ver outra vez
+  var key='xmGreet'+n.getFullYear(),store=SKEW?sessionStorage:localStorage;   // com data falsa (teste) usa a sessão, para poderes ver outra vez
   try{if(store.getItem(key))return;store.setItem(key,'1')}catch(e){}
-  var g=el('div','xm-greet','<button type="button" class="xm-gx" aria-label="Close Â· Fechar">Ã—</button>'
+  var g=el('div','xm-greet','<button type="button" class="xm-gx" aria-label="Close · Fechar">×</button>'
    +'<div class="xm-gt"><b>Feliz Natal!</b><span>O criador do SkyLab deseja a ti e aos teus um Feliz Natal.</span></div>'
    +'<div class="xm-gt en"><b>Merry Christmas!</b><span>The SkyLab dev wishes you and yours a Merry Christmas.</span></div>');
   g.setAttribute('role','status');
@@ -91,7 +91,7 @@
   setTimeout(function(){doc.body.appendChild(g);requestAnimationFrame(function(){g.classList.add('in')});setTimeout(close,20000)},1800);
  }
 
-  /* ---------- Pai Natal: simulaÃ§Ã£o (a rota segue a meia-noite local de dia 24 para 25) ---------- */
+  /* ---------- Pai Natal: simulação (a rota segue a meia-noite local de dia 24 para 25) ---------- */
  var modal=null,raf=0,preview=null,tick=0;
  function xmasYear(){var n=new Date(NOW());return n.getMonth()===0?n.getFullYear()-1:n.getFullYear()}
  function startMs(){return Date.UTC(xmasYear(),11,24,10,0,0)}
@@ -101,22 +101,7 @@
  function fmtDur(ms){var s=Math.max(0,Math.floor(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),pt=lang()==='pt';
   return(d?d+(pt?' d ':'d '):'')+h+(pt?' h ':'h ')+String(m).padStart(2,'0')+(pt?' min':'m')}
  function thNow(){return preview!==null?preview:(NOW()-startMs())/3.6e6}
- var gifts=[],lastDraw=0;
-function drawGift(g,gf,S){
-  var s=gf.s*(S/300); if(s<2)s=2;
-  var cols=['#d6303a','#1f7a4d','#2457c5','#b3202a'], col=cols[Math.floor(gf.s)%cols.length];
-  g.save(); g.translate(gf.x,gf.y); g.rotate(gf.rot);
-  g.fillStyle=col; g.fillRect(-s,-s,s*2,s*2);
-  g.fillStyle='#ffd86b'; g.fillRect(-s*0.18,-s,s*0.36,s*2); g.fillRect(-s,-s*0.18,s*2,s*0.36);
-  if(gf.open){
-    var o=Math.min(1,gf.ot*4);
-    g.save(); g.translate(0,-s*(1+o*1.5)); g.rotate(-o*0.7); g.fillStyle=col; g.fillRect(-s,-s*0.5,s*2,s*0.5); g.restore();
-    g.strokeStyle='rgba(255,216,107,'+(1-o).toFixed(2)+')'; g.lineWidth=1.5;
-    for(var k=0;k<6;k++){var a=k/6*6.283+o*2; g.beginPath(); g.moveTo(Math.cos(a)*s*1.2,Math.sin(a)*s*1.2); g.lineTo(Math.cos(a)*s*(1.6+o*1.2),Math.sin(a)*s*(1.6+o*1.2)); g.stroke();}
-  }
-  g.restore();
-}
-function draw(){
+ function draw(){
   var c=doc.getElementById('xm-g');if(!c)return;var dpr=Math.min(2,devicePixelRatio||1),S=Math.round(c.clientWidth*dpr);if(!S)return;
   if(c.width!==S){c.width=S;c.height=S}
   var g=c.getContext('2d'),R=S/2,th=thNow(),p=th<0?{lon:0,lat:90}:pos(th);
@@ -143,32 +128,22 @@ function draw(){
   g.fillStyle='#d6303a';g.fill(new Path2D('M5 23C5 13 11 5 22 5c-1 3 0 6 3 8l2 10z'));
   g.fillStyle='#fff';g.strokeStyle='#9fb6cc';g.lineWidth=1;var br=new Path2D('M5 22h22a3 3 0 0 1 0 6H5a3 3 0 0 1 0-6z');g.fill(br);g.stroke(br);
   g.beginPath();g.arc(24.5,6,3.8,0,6.283);g.fill();g.stroke();g.restore();
-  var nowT=(window.performance&&performance.now)?performance.now():Date.now(), gdt=Math.min(.05,(nowT-lastDraw)/1000||.016); lastDraw=nowT;
-  if(!still){
-    if(gifts.length<14 && Math.random()<.08) gifts.push({x:sx+(Math.random()-.5)*30,y:sy-6,vy:26+Math.random()*26,rot:Math.random()*6.283,vr:(Math.random()-.5)*3,s:5+Math.random()*4,open:false,ot:0});
-    for(var gi=gifts.length-1;gi>=0;gi--){var gf=gifts[gi]; gf.y+=gf.vy*gdt*(S/300); gf.rot+=gf.vr*gdt;
-      if(!gf.open && gf.y>sy+18){gf.open=true;gf.ot=0}
-      if(gf.open)gf.ot+=gdt;
-      if(gf.y>S+12){gifts.splice(gi,1);continue}
-      drawGift(g,gf,S);
-    }
-  }
   if(preview!==null){preview+=.045;if(preview>26){preview=null;status()}}
  }
  function status(){
   var s=doc.getElementById('xm-s');if(!s)return;var pt=lang()==='pt',now=NOW(),th=(now-startMs())/3.6e6,me=myLon(),eta=Date.UTC(xmasYear(),11,25,0,0,0)-me.lon/15*3.6e6,html='';
-  var tl=T2('your location','a tua localizaÃ§Ã£o'),where=me.name||tl;
-  if(preview!==null){var q=pos(preview);html='<div class="xm-n">'+T2('Route preview','PrÃ©-visualizaÃ§Ã£o da rota')+'</div>'+T2('Santa is over','O Pai Natal estÃ¡ sobre')+' <b>'+q.lat.toFixed(1)+'Â°, '+q.lon.toFixed(1)+'Â°</b>';}
-  else if(th<0){html='<div class="xm-n">'+T2('Santa is at the North Pole','O Pai Natal estÃ¡ no Polo Norte')+'</div>'+T2('Take-off in','Descola daqui a')+' <b>'+fmtDur(startMs()-now)+'</b><br>'+T2('He reaches','Chega a')+' '+where+' '+T2('in','daqui a')+' <b>'+fmtDur(eta-now)+'</b>'}
-  else if(th<=26){var q2=pos(th),n=Math.floor(th/26*2.4e9);html='<div class="xm-n">'+T2('Santa is on his way!','O Pai Natal vai a caminho!')+'</div>'+T2('Now over','Agora sobre')+' <b>'+q2.lat.toFixed(1)+'Â°, '+q2.lon.toFixed(1)+'Â°</b><br>'+T2('Presents delivered (estimate)','Prendas entregues (estimativa)')+': <b>'+n.toLocaleString(pt?'pt-PT':'en')+'</b><br>'+(eta>now?T2('Reaches','Chega a')+' '+where+' '+T2('in','daqui a')+' <b>'+fmtDur(eta-now)+'</b>':T2('He already visited','JÃ¡ passou por')+' '+where+' ')}
-  else html='<div class="xm-n">'+T2('Santa is back home!','O Pai Natal jÃ¡ voltou a casa!')+'</div>'+T2('All the presents are delivered. See you next year!','Todas as prendas foram entregues. AtÃ© para o ano!');
+  var tl=T2('your location','a tua localização'),where=me.name||tl;
+  if(preview!==null){var q=pos(preview);html='<div class="xm-n">'+T2('Route preview','Pré-visualização da rota')+'</div>'+T2('Santa is over','O Pai Natal está sobre')+' <b>'+q.lat.toFixed(1)+'°, '+q.lon.toFixed(1)+'°</b>';}
+  else if(th<0){html='<div class="xm-n">'+T2('Santa is at the North Pole','O Pai Natal está no Polo Norte')+'</div>'+T2('Take-off in','Descola daqui a')+' <b>'+fmtDur(startMs()-now)+'</b><br>'+T2('He reaches','Chega a')+' '+where+' '+T2('in','daqui a')+' <b>'+fmtDur(eta-now)+'</b>'}
+  else if(th<=26){var q2=pos(th),n=Math.floor(th/26*2.4e9);html='<div class="xm-n">'+T2('Santa is on his way!','O Pai Natal vai a caminho!')+'</div>'+T2('Now over','Agora sobre')+' <b>'+q2.lat.toFixed(1)+'°, '+q2.lon.toFixed(1)+'°</b><br>'+T2('Presents delivered (estimate)','Prendas entregues (estimativa)')+': <b>'+n.toLocaleString(pt?'pt-PT':'en')+'</b><br>'+(eta>now?T2('Reaches','Chega a')+' '+where+' '+T2('in','daqui a')+' <b>'+fmtDur(eta-now)+'</b>':T2('He already visited','Já passou por')+' '+where+' ')}
+  else html='<div class="xm-n">'+T2('Santa is back home!','O Pai Natal já voltou a casa!')+'</div>'+T2('All the presents are delivered. See you next year!','Todas as prendas foram entregues. Até para o ano!');
   s.innerHTML=html;
  }
  function frame(){raf=requestAnimationFrame(frame);if(!still||preview!==null)draw()}
  function openSanta(){
   if(!modal){
    modal=el('div','xm-modal');modal.hidden=true;modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label','Santa tracker');
-   modal.innerHTML='<div class="xm-box"><button class="xm-x" type="button" aria-label="Close">Ã—</button><h2></h2><canvas id="xm-g" role="img" aria-label="Santa position on a globe"></canvas><div class="xm-st" id="xm-s" aria-live="polite"></div><a class="xm-no" id="xm-no" href="https://www.noradsanta.org/" target="_blank" rel="noopener"></a><div class="xm-btns"><button type="button" id="xm-pv"></button></div><p class="xm-note" id="xm-nt"></p></div>';
+   modal.innerHTML='<div class="xm-box"><button class="xm-x" type="button" aria-label="Close">×</button><h2></h2><canvas id="xm-g" role="img" aria-label="Santa position on a globe"></canvas><div class="xm-st" id="xm-s" aria-live="polite"></div><a class="xm-no" id="xm-no" href="https://www.noradsanta.org/" target="_blank" rel="noopener"></a><div class="xm-btns"><button type="button" id="xm-pv"></button></div><p class="xm-note" id="xm-nt"></p></div>';
    doc.body.appendChild(modal);
    modal.addEventListener('click',function(e){if(e.target===modal||e.target.closest('.xm-x'))closeSanta()});
    modal.querySelector('#xm-pv').onclick=function(){preview=0;status();if(still)draw()};
@@ -176,18 +151,18 @@ function draw(){
   }
   modal.querySelector('h2').innerHTML=T2('Track Santa','Segue o Pai Natal')+HAT;
   modal.querySelector('#xm-pv').textContent=T2('Preview the route','Ver a rota');
-  modal.querySelector('#xm-no').innerHTML='<b>'+T2('Live Santa tracker (NORAD) â†—','Rastreio ao vivo do Pai Natal (NORAD) â†—')+'</b><small>'+T2('The real thing: live map, Santa Cams and a phone hotline on Dec 24','O oficial: mapa ao vivo, Santa Cams e linha telefÃ³nica no dia 24 de dezembro')+'</small>';
-  modal.querySelector('#xm-nt').textContent=T2('The globe above is our own playful simulation (Santa follows midnight around the world on Dec 24â€“25). It is not real tracking data: for that, use NORAD Tracks Santa.','O globo acima Ã© uma simulaÃ§Ã£o nossa, para brincar (o Pai Natal segue a meia-noite Ã  volta do mundo nos dias 24 e 25 de dezembro). NÃ£o sÃ£o dados reais: para isso, usa o NORAD Tracks Santa.');
-  gifts=[];modal.hidden=false;html.classList.add('m-lock');
+  modal.querySelector('#xm-no').innerHTML='<b>'+T2('Live Santa tracker (NORAD) ↗','Rastreio ao vivo do Pai Natal (NORAD) ↗')+'</b><small>'+T2('The real thing: live map, Santa Cams and a phone hotline on Dec 24','O oficial: mapa ao vivo, Santa Cams e linha telefónica no dia 24 de dezembro')+'</small>';
+  modal.querySelector('#xm-nt').textContent=T2('The globe above is our own playful simulation (Santa follows midnight around the world on Dec 24–25). It is not real tracking data: for that, use NORAD Tracks Santa.','O globo acima é uma simulação nossa, para brincar (o Pai Natal segue a meia-noite à volta do mundo nos dias 24 e 25 de dezembro). Não são dados reais: para isso, usa o NORAD Tracks Santa.');
+  modal.hidden=false;html.classList.add('m-lock');
   try{if(typeof globeLoad==='function')globeLoad().then(function(){draw()}).catch(function(){})}catch(e){}
   status();draw();cancelAnimationFrame(raf);frame();clearInterval(tick);tick=setInterval(status,1000);
   modal.querySelector('.xm-x').focus();
  }
- function closeSanta(){if(!modal)return;gifts=[];modal.hidden=true;preview=null;html.classList.remove('m-lock');cancelAnimationFrame(raf);clearInterval(tick)}
+ function closeSanta(){if(!modal)return;modal.hidden=true;preview=null;html.classList.remove('m-lock');cancelAnimationFrame(raf);clearInterval(tick)}
 
 /* ---------- gorro animado nos orbes ---------- */
- /* NÃ£o Ã© uma imagem colada: Ã© um SVG vivo (copa, aba e borla sÃ£o partes separadas) dentro do prÃ³prio orbe. Desenhado no mesmo quadrado 112Ã—112 do orbe,
-    por isso herda o balanÃ§o, o "aperto" ao tocar, a tremedeira, o inchaÃ§o e a explosÃ£o (ver xmas.css). */
+ /* Não é uma imagem colada: é um SVG vivo (copa, aba e borla são partes separadas) dentro do próprio orbe. Desenhado no mesmo quadrado 112×112 do orbe,
+    por isso herda o balanço, o "aperto" ao tocar, a tremedeira, o inchaço e a explosão (ver xmas.css). */
  var hatN=0;
  function hatSVG(){
   var i=++hatN,r='xr'+i,p='xp'+i;
@@ -211,7 +186,7 @@ function draw(){
  }
  function dressSoon(){if(!dressQ)dressQ=requestAnimationFrame(dress)}   // a app volta a desenhar o orbe quando muda de separador/lugar: agrupa os pedidos
 
- /* O orbe diz, de vez em quando, uma frase de Natal (mostra-a ~8 s e devolve o conselho de roupa que lÃ¡ estava). NÃ£o interrompe toques nem raiva. */
+ /* O orbe diz, de vez em quando, uma frase de Natal (mostra-a ~8 s e devolve o conselho de roupa que lá estava). Não interrompe toques nem raiva. */
  var quipT=0,quipR=0,lastQ='';
  function quip(){
   var o=doc.getElementById('orb'),p=doc.getElementById('orbT'),b=doc.getElementById('orbB');
@@ -224,7 +199,7 @@ function draw(){
   clearTimeout(quipR);quipR=setTimeout(function(){if(p.textContent===t){p.textContent=prev;pop()}},8000);
  }
 
- /* ---------- botÃµes ---------- */
+ /* ---------- botões ---------- */
  function addButtons(){
   var ha=doc.querySelector('.header-actions');
   if(ha&&!doc.getElementById('xmSanta')){var b=el('button','pill xm-santa',HAT+'<span class="xm-l"></span>');b.id='xmSanta';b.type='button';b.querySelector('.xm-l').textContent=T2('Track Santa','Pai Natal');b.onclick=openSanta;ha.insertBefore(b,doc.getElementById('hbtn')||ha.firstChild)}
@@ -240,21 +215,20 @@ function draw(){
   dress();setTimeout(quip,14000);quipT=setInterval(quip,45000);
   new MutationObserver(relabel).observe(html,{attributes:true,attributeFilter:['lang']});
  }
- /* ---------- depuraÃ§Ã£o: ?xmasdebug=1 (ou SkyXmas.debug() na consola) ---------- */
+ /* ---------- depuração: ?xmasdebug=1 (ou SkyXmas.debug() na consola) ---------- */
  var dbg=null,dbgT=0,errs=[];
  addEventListener('error',function(e){errs.push((e.message||'erro')+' @'+String(e.filename||'').split('/').pop()+':'+(e.lineno||0));errs=errs.slice(-3)});
  function debug(on){
   if(on===false){if(dbg){dbg.remove();dbg=null;clearInterval(dbgT)}return}
   if(dbg)return;dbg=el('pre','xm-dbg');doc.body.appendChild(dbg);var f=0,t0=performance.now(),fps=0;
   (function c(){f++;var t=performance.now();if(t-t0>=1000){fps=Math.round(f*1000/(t-t0));f=0;t0=t}if(dbg)requestAnimationFrame(c)})();
-  function upd(){var q=function(s){return doc.querySelector(s)?'âœ”':'âœ˜'},tm=new Date(NOW());
-   dbg.textContent=['xmas.js activo Â· '+(mobile()?'mobile':'desktop')+' Â· lang '+lang(),'data usada: '+tm.toISOString().slice(0,16)+'Z'+(SKEW?' (FALSA)':' (real)'),'sessionStorage xmas='+(sessionStorage.getItem('xmas')||'-')+' xmasdate='+(sessionStorage.getItem('xmasdate')||'-'),
-    'neve '+q('#xm-snow')+' Â· luzes '+q('.xm-lights')+' Â· botÃ£o '+q('#xmSanta')+'/'+q('#xmFab'),'rodapÃ© enterrado '+q('.xm-field footer')+' Â· neve no globo '+q('.xm-gs')+' Â· fonte '+(document.fonts&&document.fonts.check('700 20px "Mountains of Christmas"')?'âœ”':'âœ˜'),
-    'fps '+fps+' Â· flocos '+flakes.length,'erros: '+(errs.length?errs.join(' | '):'nenhum')].join('\n')}
+  function upd(){var q=function(s){return doc.querySelector(s)?'✔':'✘'},tm=new Date(NOW());
+   dbg.textContent=['xmas.js activo · '+(mobile()?'mobile':'desktop')+' · lang '+lang(),'data usada: '+tm.toISOString().slice(0,16)+'Z'+(SKEW?' (FALSA)':' (real)'),'sessionStorage xmas='+(sessionStorage.getItem('xmas')||'-')+' xmasdate='+(sessionStorage.getItem('xmasdate')||'-'),
+    'neve '+q('#xm-snow')+' · luzes '+q('.xm-lights')+' · botão '+q('#xmSanta')+'/'+q('#xmFab'),'rodapé enterrado '+q('.xm-field footer')+' · neve no globo '+q('.xm-gs')+' · fonte '+(document.fonts&&document.fonts.check('700 20px "Mountains of Christmas"')?'✔':'✘'),
+    'fps '+fps+' · flocos '+flakes.length,'erros: '+(errs.length?errs.join(' | '):'nenhum')].join('\n')}
   upd();dbgT=setInterval(upd,1000);
  }
  try{if(/[?&]xmasdebug=1/.test(location.search))addEventListener('DOMContentLoaded',function(){debug()});if(doc.readyState!=='loading'&&/[?&]xmasdebug=1/.test(location.search))debug()}catch(e){}
  window.SkyXmas={lines:lines,open:openSanta,debug:debug,now:function(){return new Date(NOW())}};
  if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',init);else init();
 })();
-
