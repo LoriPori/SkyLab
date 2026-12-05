@@ -2427,3 +2427,124 @@ html.is-mobile .uv-hero{flex-direction:column;align-items:flex-start}
 html.is-mobile .uv-sun-gauge{align-self:center;margin-top:10px}
 html.is-mobile .uv-pt-grid{grid-template-columns:repeat(2,1fr)}
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   LANDING MOBILE v3 — "Horizonte"                       (só html.is-mobile)
+   Acrescentar NO FIM do styles.css. Sobrepõe o bloco "landing" antigo (.m-eyebrow,
+   .m-cc, .m-xc ficam sem uso e podem ser apagados mais tarde).
+   Ideia: estás debaixo do céu. Título grande à esquerda, o globo sobe como um
+   horizonte, a tua cidade aparece logo (1 toque) e o resto do mundo é um registo
+   de medições comparáveis entre si, não uma grelha de cartões.
+   Tokens: só os já existentes (--m-*, --acc, --serif, --sans). Sem blur novo.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+html.is-mobile main.lnd{display:flex;flex-direction:column;gap:20px;padding:6px 0 calc(24px + env(safe-area-inset-bottom,0px))}
+html.is-mobile main.lnd.enter>*{animation:none}          /* sem "fade-up" genérico em cada bloco: só o momento do hero */
+html.is-mobile main.lnd .hero.land,html.is-mobile main.lnd .hero.land .now{display:contents}
+
+/* ---------- título + texto ---------- */
+html.is-mobile .land h1{order:1;max-width:13ch;margin:6px 2px 0;font-size:clamp(50px,15.5vw,64px);line-height:.94;letter-spacing:-.025em;text-wrap:balance;
+  background:none;color:#fff;animation:none;filter:none;text-shadow:0 2px 24px rgba(5,25,55,.28)}
+html.is-mobile .land .lp{order:2;max-width:34ch;margin:2px 2px 0;font-size:16px;line-height:1.5;color:rgba(255,255,255,.96);text-shadow:0 1px 14px rgba(5,25,55,.3)}
+html.is-mobile .land .cta,html.is-mobile .land .ticker{display:none}
+
+/* ---------- horizonte: o globo, maior que o ecrã, cortado e a desvanecer ---------- */
+html.is-mobile .land .scene{order:3;position:relative;display:block;width:calc(100% + var(--m-side)*2);margin:0 calc(var(--m-side)*-1);
+  height:calc(min(110vw,440px)*.6 + 14px);overflow:hidden;
+  -webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+html.is-mobile .land .scene .gwrap{position:absolute;left:50%;top:14px;margin:0!important;transform:translateX(-50%);
+  width:min(110vw,440px)!important;height:auto!important;max-height:none!important;aspect-ratio:1/1!important}
+html.is-mobile .land .scene #globe{width:100%!important;height:100%!important}
+
+/* ---------- a minha cidade (1 toque para a previsão) ---------- */
+html.is-mobile .m-now{order:3;position:relative;z-index:4;margin:-44px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:12px;
+  min-height:68px;padding:8px 14px 8px 12px;border-radius:var(--m-r);text-align:left;background:var(--m-card);color:var(--m-ink);
+  border:1px solid rgba(255,255,255,.9);box-shadow:0 14px 34px -12px rgba(5,20,45,.5);transition:transform .12s}
+html.is-mobile .m-now:active{transform:scale(.97)}
+html.is-mobile .m-now .pin{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:color-mix(in srgb,var(--acc) 12%,#fff);color:var(--acc)}
+html.is-mobile .m-now .pin svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html.is-mobile .m-now .nm{display:grid;gap:2px;min-width:0}
+html.is-mobile .m-now .nm b{font-size:17px;font-weight:650;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.is-mobile .m-now .nm small{font-size:12.5px;color:var(--m-mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.is-mobile .m-now .tp{display:flex;align-items:center;gap:8px;transition:opacity .35s}
+html.is-mobile .m-now.sk .tp{opacity:0}
+html.is-mobile .m-now.off .tp{display:none}
+html.is-mobile .m-now .go{font-size:26px;line-height:1;color:var(--m-mut)}
+
+/* ---------- botões de ação (dock) — mantêm-se; só garantimos a ordem ---------- */
+html.is-mobile .land .m-tiles{order:4}
+html.is-mobile .land .dayf{order:5;margin:0;width:auto;max-width:none}
+
+/* ---------- registo do mundo: uma folha, linhas com barra de amplitude ---------- */
+html.is-mobile .m-cities{order:6;display:block}
+html.is-mobile .m-h2{font-family:var(--serif);font-weight:400;font-size:28px;line-height:1.1;margin:6px 2px 12px;color:#fff;text-wrap:balance}
+html.is-mobile #mcl{display:block;overflow:hidden;padding:0;border-radius:var(--m-r);background:var(--m-card);border:1px solid rgba(255,255,255,.9);box-shadow:0 10px 30px -14px rgba(5,25,55,.42)}
+
+html.is-mobile .m-lr{display:grid;grid-template-columns:minmax(0,1fr) 84px auto;align-items:center;gap:12px;width:100%;min-height:68px;padding:10px 16px;text-align:left;color:var(--m-ink);transition:background .15s}
+html.is-mobile .m-lr+.m-lr{border-top:1px solid var(--m-line)}
+html.is-mobile .m-lr:active{background:rgba(16,41,74,.06)}
+html.is-mobile .m-lr .nm{display:grid;gap:2px;min-width:0}
+html.is-mobile .m-lr .nm b{font-size:16px;font-weight:650;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.is-mobile .m-lr .nm small{display:flex;align-items:center;gap:8px;min-width:0;font-size:12.5px;color:var(--m-mut)}
+html.is-mobile .m-lr .nm small>span:first-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.is-mobile .m-lr .rn{flex:none;display:inline-flex;align-items:center;gap:3px;font-weight:650;color:#2468c9}
+html.is-mobile .m-lr .rn svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* barra de amplitude: escala fixa −30…45 °C; a bolinha é a temperatura agora */
+html.is-mobile .m-lr .rg{display:grid;grid-template-columns:1fr 1fr;row-gap:5px;font-variant-numeric:tabular-nums}
+html.is-mobile .m-lr .rg .tr{grid-column:1/-1;position:relative;height:6px;border-radius:3px;background:rgba(16,41,74,.08)}
+html.is-mobile .m-lr .rg .tr::before{content:"";position:absolute;inset:0;border-radius:3px;opacity:.5;   /* a própria escala: as cores do tema (frio → quente) */
+  background:linear-gradient(90deg,#4d8dff 0,#4d8dff 29%,#33b0ea 48%,#36c5b4 59%,#c4952c 68%,#c97a34 77%,#bf5a3a 88%,#bf5a3a 100%)}
+html.is-mobile .m-lr .rg .f{position:absolute;top:0;bottom:0;left:var(--l);width:var(--w);border-radius:3px;background:rgba(16,41,74,.78);transform:scaleX(0);transform-origin:left center;
+  transition:transform .6s var(--m-ease) calc(var(--n,0)*45ms)}
+html.is-mobile .m-lr .rg .p{position:absolute;top:50%;left:var(--p);width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px var(--m-ink);
+  opacity:0;transition:opacity .3s .35s}
+html.is-mobile #mcl.on .rg .f{transform:none}
+html.is-mobile #mcl.on .rg .p{opacity:1}
+html.is-mobile .m-lr .rg em{font-style:normal;font-size:11.5px;font-weight:650;color:var(--m-mut)}
+html.is-mobile .m-lr .rg em:last-child{text-align:right}
+
+html.is-mobile .m-lr .tp,html.is-mobile .m-xk .tp{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
+html.is-mobile .m-lr .tp i,html.is-mobile .m-xk .tp i,html.is-mobile .m-now .tp i{font-style:normal;font-size:22px;line-height:1;display:flex}
+html.is-mobile .m-lr .tp b,html.is-mobile .m-xk .tp b,html.is-mobile .m-now .tp b{font-family:var(--serif);font-weight:400;font-size:38px;line-height:1;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+html.is-mobile .m-lr .tp sup,html.is-mobile .m-xk .tp sup,html.is-mobile .m-now .tp sup{font-size:.42em;vertical-align:top;position:relative;top:.12em}
+
+html.is-mobile .m-lr.sk{height:68px;background:linear-gradient(90deg,rgba(16,41,74,.04),rgba(16,41,74,.1),rgba(16,41,74,.04));background-size:200% 100%;animation:mSk 1.4s linear infinite}
+html.is-mobile .m-lr.sk+.m-lr.sk{border-top-color:transparent}
+
+/* ---------- extremos da Terra: a barra à esquerda é a cor da temperatura ---------- */
+html.is-mobile .m-xt{order:7}
+html.is-mobile .m-xk{flex:none;position:relative;display:grid;align-content:start;gap:2px;width:158px;min-height:148px;padding:14px 14px 12px 20px;scroll-snap-align:start;text-align:left;
+  border-radius:20px;background:var(--m-card);color:var(--m-ink);border:1px solid rgba(255,255,255,.9);box-shadow:0 10px 26px -14px rgba(5,25,55,.5);transition:transform .12s}
+html.is-mobile .m-xk:active{transform:scale(.97)}
+html.is-mobile .m-xk::before{content:"";position:absolute;left:8px;top:14px;bottom:14px;width:4px;border-radius:2px;background:var(--tc,#2f8df0)}
+html.is-mobile .m-xk .tg{min-height:2.5em;font-size:12px;font-weight:650;line-height:1.25;color:var(--acc);display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+html.is-mobile .m-xk .n{font-size:15px;font-weight:650;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.is-mobile .m-xk .s{font-size:12px;color:var(--m-mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.is-mobile .m-xk .tp{justify-content:flex-start;margin-top:8px}
+html.is-mobile .m-xk.sk{height:148px;background:linear-gradient(90deg,rgba(255,255,255,.3),rgba(255,255,255,.55),rgba(255,255,255,.3));background-size:200% 100%;animation:mSk 1.4s linear infinite}
+html.is-mobile .m-xk.sk::before{display:none}
+
+/* ---------- erro: uma frase + uma ação ---------- */
+html.is-mobile .m-err{display:grid;justify-items:center;gap:12px;padding:22px 18px;text-align:center;color:var(--m-ink);font-size:14.5px;line-height:1.45}
+html.is-mobile .m-retry{min-height:44px;padding:0 22px;border-radius:16px;background:var(--acc);color:#fff;font-size:15px;font-weight:700;transition:transform .12s}
+html.is-mobile .m-retry:active{transform:scale(.97)}
+
+/* ---------- o momento de entrada: título → texto → horizonte a subir ---------- */
+@keyframes mHor{from{opacity:0;transform:translateY(14px)}}
+@keyframes mHorUp{from{opacity:0;transform:translateX(-50%) translateY(36px)}}
+html.is-mobile main.lnd.m-enter .land h1{animation:mHor .7s var(--m-ease) both}
+html.is-mobile main.lnd.m-enter .land .lp{animation:mHor .7s var(--m-ease) .12s both}
+html.is-mobile main.lnd.m-enter .land .scene .gwrap{animation:mHorUp .95s var(--m-ease) .2s both}
+
+/* ---------- ecrãs estreitos: some a barra, fica o essencial ---------- */
+@media (max-width:350px){
+  html.is-mobile .m-lr{grid-template-columns:minmax(0,1fr) auto}
+  html.is-mobile .m-lr .rg{display:none}
+  html.is-mobile .land h1{font-size:46px}
+}
+@media (prefers-reduced-motion:reduce){
+  html.is-mobile main.lnd.m-enter .land h1,html.is-mobile main.lnd.m-enter .land .lp,html.is-mobile main.lnd.m-enter .land .scene .gwrap{animation:none}
+  html.is-mobile .m-lr .rg .f{transform:none;transition:none}
+  html.is-mobile .m-lr .rg .p{opacity:1;transition:none}
+}
+

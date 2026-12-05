@@ -268,7 +268,8 @@ ${k==='uv'?`<div class="m-uvbar" style="margin:14px 0 8px" aria-hidden="true"><i
  }
  function afterLanding(){
   root.dataset.mt='land';
-  const m=main;if(!m.querySelector('.m-eyebrow'))m.insertAdjacentHTML('afterbegin',`<p class="m-eyebrow">${T2('Weather & science','Meteorologia e ciência')}</p>`);
+  /* um único momento de entrada (título → texto → horizonte); volta a correr de cada vez que se regressa à landing */
+  if(main){main.classList.remove('m-enter');void main.offsetWidth;main.classList.add('m-enter')}
   navSync();
  }
 
@@ -299,25 +300,80 @@ ${k==='uv'?`<div class="m-uvbar" style="margin:14px 0 8px" aria-hidden="true"><i
   if(pane.firstElementChild)pane.classList.remove('m-in'),void pane.offsetWidth,pane.classList.add('m-in');
  }
 
- /* ---------- cidades do mundo (landing) ---------- */
+/* ---------- landing: "a minha cidade" + registo do mundo + extremos ---------- */
+ function countUp(el,to){
+  if(!el||!isFinite(to)||(typeof still!=='undefined'&&still))return;
+  const from=to-6,t0=performance.now(),D=520;
+  const f=now=>{if(!el.isConnected)return;const k=Math.min(1,(now-t0)/D),e=1-Math.pow(1-k,3);
+   el.textContent=Math.round(from+(to-from)*e);if(k<1)requestAnimationFrame(f)};
+  el.textContent=Math.round(from);requestAnimationFrame(f);
+ }
+ function nowEnsure(home){
+  let b=$('#mNow');
+  if(!home){if(b)b.remove();return null}
+  if(b)return b;
+  b=document.createElement('button');b.type='button';b.id='mNow';b.className='m-now sk';
+  b.setAttribute('aria-label',home.n+' — '+T2('open forecast','abrir previsão'));
+  b.innerHTML=`<span class="pin">${svg(P.pin)}</span><span class="nm"><b>${escH(home.n)}</b><small>${T2('My city','A minha cidade')}</small></span><span class="tp"><i></i><b></b></span><span class="go" aria-hidden="true">›</span>`;
+  const sc=$('.land .scene');
+  if(sc)sc.after(b);else{const t=$('.land .m-tiles');if(!t)return null;t.before(b)}
+  return b;
+ }
+ function nowFill(x){
+  const b=$('#mNow');if(!b||!x||!x.current||!x.daily)return;
+  const cu=x.current,d=x.daily,t=cu.temperature_2m,nm=b.querySelector('b');
+  b.querySelector('.nm small').textContent=T2('My city','A minha cidade')+' · ↑'+T(d.temperature_2m_max[0])+'° ↓'+T(d.temperature_2m_min[0])+'°';
+  b.querySelector('.tp i').innerHTML=emoji(cu.weather_code,cu.is_day);
+  const tb=b.querySelector('.tp b');tb.innerHTML=`<span class="v">${T(t)}</span><sup>°</sup>`;
+  b.setAttribute('aria-label',(nm?nm.textContent:'')+', '+T(t)+'° — '+T2('open forecast','abrir previsão'));
+  b.classList.remove('sk','off');
+  countUp(tb.querySelector('.v'),+T(t));
+ }
   function cities(){
   const el=$('#mcl');if(!el)return;
-  const hc=homeCity(),home=hc&&isFinite(hc.lat)&&isFinite(hc.lon)?[{n:hc.name,s:hc.sub||'',lat:+hc.lat,lon:+hc.lon,home:1}]:[];
+  const hc=homeCity(),home=hc&&isFinite(hc.lat)&&isFinite(hc.lon)?{n:hc.name,s:hc.sub||'',lat:+hc.lat,lon:+hc.lon}:null;
   const mapC=c=>({n:c[0],s:c[1],lat:c[2],lon:c[3],tag:c[4]});
-  const Wd=home.concat(CITIES.filter(c=>!c[4]).map(mapC)),X=CITIES.filter(c=>c[4]).map(mapC),L=Wd.concat(X);
-  if(X.length&&!$('#mXt'))$('#mCities').insertAdjacentHTML('afterend',`<section class="m-cities m-xt" id="mXt"><h2 class="m-h2">${T2('Extremes of the Earth','Extremos da Terra')}</h2><div class="m-xs" id="mxs" role="list"></div></section>`);
+  const Wd=CITIES.filter(c=>!c[4]).map(mapC),X=CITIES.filter(c=>c[4]).map(mapC),L=(home?[home]:[]).concat(Wd,X),h0=home?1:0;
+  nowEnsure(home);
+  if(X.length&&!$('#mXt')&&$('#mCities'))$('#mCities').insertAdjacentHTML('afterend',`<section class="m-cities m-xt" id="mXt"><h2 class="m-h2">${T2('Extremes of the Earth','Extremos da Terra')}</h2><div class="m-xs" id="mxs"></div></section>`);
+  const xt=$('#mXt');if(xt)xt.style.display='';
   const u=`https://api.open-meteo.com/v1/forecast?latitude=${L.map(c=>c.lat.toFixed(3)).join(',')}&longitude=${L.map(c=>c.lon.toFixed(3)).join(',')}&current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=2&timezone=auto`;
-  el.innerHTML=Wd.map(()=>'<div class="m-cc sk"></div>').join('');
-  const xs=$('#mxs');if(xs)xs.innerHTML=X.map(()=>'<div class="m-cc m-xc sk"></div>').join('');
-  const card=(x,i)=>{const c=L[i],cu=x.current,d=x.daily,t=cu.temperature_2m,tone=t<=12?'cold':t<=24?'mild':'warm',tg=c.tag?c.tag[LANG==='pt'?1:0]:'';
-    return`<button type="button" class="m-cc${c.tag?' m-xc':''} ${tone}" data-ci="${i}" role="listitem"><b>${escH(c.n)}</b><small class="hm">${c.home?T2('My city','A minha cidade'):tg?escH(tg):''}</small>${c.home||!tg?`<small>${c.home?'':escH(c.s)}</small>`:`<small>${escH(c.s)}</small>`}<span class="mid"><i>${emoji(cu.weather_code,cu.is_day)}</i><span>${T(t)}<sup>°</sup></span></span><span class="lo"><em class="d">${T(d.temperature_2m_min[0])}°</em><em class="u">${T(d.temperature_2m_max[0])}°</em><em class="r">${Math.round(d.precipitation_probability_max[0]||0)}%</em></span></button>`};
-  fetch(u).then(r=>r.json()).then(j=>{
-    const arr=Array.isArray(j)?j:[j],e2=$('#mcl'),x2=$('#mxs');if(!e2)return;
-    e2.innerHTML=arr.slice(0,Wd.length).map((x,i)=>card(x,i)).join('');
-    if(x2)x2.innerHTML=arr.slice(Wd.length).map((x,i)=>card(x,i+Wd.length)).join('');
-    const go=ev=>{const b=ev.target.closest('[data-ci]');if(b){const c=L[+b.dataset.ci];show(c.lat,c.lon,c.n,c.s)}};
+  el.classList.remove('on');
+  el.innerHTML=Wd.map(()=>'<div class="m-lr sk"></div>').join('');
+  const xs=$('#mxs');if(xs)xs.innerHTML=X.map(()=>'<div class="m-xk sk"></div>').join('');
+  const b0=$('#mNow');if(b0&&!b0.querySelector('.v'))b0.classList.add('sk');
+  /* escala fixa da barra (−30…45 °C, as cores do tema): permite comparar cidades entre si de relance */
+  const LO=-30,HI=45,pc=t=>Math.max(0,Math.min(100,(t-LO)/(HI-LO)*100));
+  const col=t=>typeof tempColor==='function'?tempColor(t):'#2f8df0';
+  const row=(x,i,k)=>{
+   const c=L[i],cu=x.current,d=x.daily,t=cu.temperature_2m,lo=d.temperature_2m_min[0],hi=d.temperature_2m_max[0],rn=Math.round(d.precipitation_probability_max[0]||0);
+   const l=pc(lo),w=Math.max(8,pc(hi)-l);
+   return`<button type="button" class="m-lr" data-ci="${i}" style="--n:${k}" aria-label="${escH(c.n)}, ${T(t)}°, ↓${T(lo)}° ↑${T(hi)}°${rn>=40?', '+rn+'% '+T2('rain','chuva'):''}">
+<span class="nm"><b>${escH(c.n)}</b><small><span>${escH(c.s)}</span>${rn>=40?`<span class="rn">${svg(P.drop)}${rn}%</span>`:''}</small></span>
+<span class="rg" aria-hidden="true"><span class="tr"><i class="f" style="--l:${l.toFixed(1)}%;--w:${w.toFixed(1)}%"></i><i class="p" style="--p:${pc(t).toFixed(1)}%"></i></span><em>${T(lo)}°</em><em>${T(hi)}°</em></span>
+<span class="tp"><i>${emoji(cu.weather_code,cu.is_day)}</i><b>${T(t)}<sup>°</sup></b></span></button>`};
+  const xk=(x,i)=>{
+   const c=L[i],cu=x.current,t=cu.temperature_2m,tg=c.tag?c.tag[LANG==='pt'?1:0]:'';
+   return`<button type="button" class="m-xk" data-ci="${i}" style="--tc:${col(t)}" aria-label="${escH(c.n)}, ${T(t)}°${tg?', '+escH(tg):''}">
+<span class="tg">${escH(tg)}</span><b class="n">${escH(c.n)}</b><small class="s">${escH(c.s)}</small>
+<span class="tp"><i>${emoji(cu.weather_code,cu.is_day)}</i><b>${T(t)}<sup>°</sup></b></span></button>`};
+  const go=ev=>{const b=ev.target.closest('[data-ci]');if(b){const c=L[+b.dataset.ci];if(c)show(c.lat,c.lon,c.n,c.s)}};
+  fetch(u).then(r=>{if(!r.ok)throw new Error('open-meteo '+r.status);return r.json()}).then(j=>{
+    const arr=Array.isArray(j)?j:[j];
+    if(arr.length<L.length||!arr[0]||!arr[0].current)throw new Error('open-meteo shape');
+    const e2=$('#mcl'),x2=$('#mxs');if(!e2)return;
+    if(home)nowFill(arr[0]);
+    e2.innerHTML=arr.slice(h0,h0+Wd.length).map((x,i)=>row(x,i+h0,i)).join('');
+    if(x2)x2.innerHTML=arr.slice(h0+Wd.length,L.length).map((x,i)=>xk(x,i+h0+Wd.length)).join('');
     e2.onclick=go;if(x2)x2.onclick=go;
-  }).catch(()=>{const e2=$('#mcl');if(e2)e2.innerHTML=`<p class="m-err">${T2('World conditions are unavailable right now. Search for a city above.','Condições do mundo indisponíveis de momento. Pesquisa uma cidade acima.')}</p>`});
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{const a=$('#mcl');if(a)a.classList.add('on')}));
+  }).catch(()=>{
+    const e2=$('#mcl'),x2=$('#mxs'),xt2=$('#mXt'),b=$('#mNow');if(!e2)return;
+    if(b){b.classList.remove('sk');b.classList.add('off')}
+    if(x2)x2.innerHTML='';if(xt2)xt2.style.display='none';
+    e2.innerHTML=`<div class="m-err"><p>${T2('World conditions are unavailable right now. Check your connection and try again.','Condições do mundo indisponíveis de momento. Verifica a ligação e tenta outra vez.')}</p><button type="button" class="m-retry">${T2('Try again','Tentar outra vez')}</button></div>`;
+    e2.onclick=ev=>{if(ev.target.closest('.m-retry'))cities()};
+  });
   }
 
  /* ---------- arranque ---------- */
@@ -338,6 +394,8 @@ ${k==='uv'?`<div class="m-uvbar" style="margin:14px 0 8px" aria-hidden="true"><i
   const q=$('#q');if(q){q.addEventListener('focus',()=>root.classList.add('m-typing'));q.addEventListener('blur',()=>setTimeout(()=>root.classList.remove('m-typing'),150))}
   avatarSync()}
  document.addEventListener('click',e=>{
+  if(e.target.closest('.m-tile')&&navigator.vibrate&&!(typeof still!=='undefined'&&still))try{navigator.vibrate(10)}catch(x){}
+  const nw=e.target.closest('#mNow');if(nw){const h=homeCity();if(h&&isFinite(h.lat)&&isFinite(h.lon))show(+h.lat,+h.lon,h.name,h.sub||'');return}
   const s=e.target.closest('[data-sci]');if(s){sciOpen(s.dataset.sci);return}
   const hc=e.target.closest('.m-hc');if(hc){const tr=$('#tr');if(tr){tr.value=hc.dataset.v;if(tr.oninput)tr.oninput();hoursSync()}return}
   const sg=e.target.closest('[data-sg]');if(sg){setTab(sg.dataset.sg);return}
