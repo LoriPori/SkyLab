@@ -2548,3 +2548,127 @@ html.is-mobile main.lnd.m-enter .land .scene .gwrap{animation:mHorUp .95s var(--
   html.is-mobile .m-lr .rg .p{opacity:1;transition:none}
 }
 
+
+/* ═══════════ LANDING v3 — céu em WebGL (globe.js) + scroll · só afeta main#main.lnx ═══════════ */
+#glsky{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block;pointer-events:none;opacity:0;transition:opacity 1.2s ease}
+#glsky.on{opacity:1}
+body:not(:has(#main.lnx)) #glsky,body:not(:has(#main.lnx)) #lxMeter{display:none}
+body:has(#main.lnx) footer{display:none!important}                 /* fontes e privacidade passam a viver no fim da landing */
+#main.lnx{display:block;padding:0;max-width:none;gap:0}
+#main.lnx.enter>*{animation:none}
+
+.lx{position:relative;color:#fff;text-shadow:0 2px 22px rgba(6,24,56,.28)}
+.lx-s{position:relative;display:flex;flex-direction:column;justify-content:center;padding:clamp(48px,10vh,110px) 0}
+.lx-hero{min-height:calc(100vh - 84px);padding-top:2vh;padding-bottom:12vh}
+@supports(height:100svh){.lx-hero{min-height:calc(100svh - 84px)}}
+
+/* entrada ao rolar: cada [data-rv] ganha .in (IntersectionObserver); títulos entram palavra a palavra */
+.lx [data-rv]{opacity:0;transform:translate3d(0,28px,0);transition:opacity .9s cubic-bezier(.2,.7,.2,1) var(--d,0s),transform .9s cubic-bezier(.2,.7,.2,1) var(--d,0s)}
+.lx [data-rv].in{opacity:1;transform:none}
+.lx .lx-h1[data-rv],.lx .lx-h2[data-rv]{opacity:1;transform:none}
+.lx .w{display:inline-block;overflow:hidden;vertical-align:top;padding:.05em .03em .18em;margin:-.05em -.03em -.18em}
+.lx .w>i{display:inline-block;font-style:normal;transform:translate3d(0,115%,0) rotate(5deg);transform-origin:0 100%;transition:transform 1.05s cubic-bezier(.2,.85,.2,1) calc(var(--i)*85ms + .1s)}
+.lx .in .w>i,.lx .w.in>i{transform:none}
+.lx .lx-box.in .w>i{transform:none}
+
+/* hero */
+.lx-hin{opacity:calc(1 - var(--hp,0)*1.15);translate:0 calc(var(--hp,0)*-70px)}
+.lx-eye{display:inline-flex;align-items:center;gap:10px;width:fit-content;max-width:100%;padding:8px 16px 8px 12px;border-radius:999px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.45);font-size:13px;font-weight:600;letter-spacing:.02em}
+.lx-h1{font-family:var(--serif);font-weight:400;font-size:clamp(60px,12.5vw,168px);line-height:.9;letter-spacing:-.03em;margin:22px 0 0;max-width:9.5em;text-wrap:balance;text-shadow:0 6px 50px rgba(6,24,56,.3)}
+.lx-lead{font-size:clamp(17px,2.1vw,23px);line-height:1.5;max-width:38ch;margin:24px 0 30px}
+.lx-cta{display:flex;gap:12px;flex-wrap:wrap}
+.lx-cta .pill{display:inline-flex;align-items:center;gap:10px}
+.lx-cta .pill svg,.lx-bt .pill svg{width:19px;height:19px;flex:none}
+.lx-home{display:inline-flex;align-items:center;gap:12px;margin-top:20px;padding:9px 18px 9px 14px;border-radius:999px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.5);color:#fff;text-align:left;opacity:0;transform:translateY(10px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1),background .25s}
+.lx-home[hidden]{display:none}
+.lx-home.in{opacity:1;transform:none}
+.lx-home:hover{background:rgba(255,255,255,.32)}
+.lx-hd{width:11px;height:11px;border-radius:50%;background:#ff5246;box-shadow:0 0 0 0 rgba(255,82,70,.7);animation:lxping 2s infinite;flex:none}
+@keyframes lxping{70%{box-shadow:0 0 0 12px rgba(255,82,70,0)}100%{box-shadow:0 0 0 0 rgba(255,82,70,0)}}
+.lx-home small{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;opacity:.9}
+.lx-home b{font-family:var(--serif);font-weight:400;font-size:22px;line-height:1.1}
+.lx-cue{position:absolute;left:0;bottom:3vh;display:flex;align-items:center;gap:14px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.lx-cue i{width:1px;height:46px;background:linear-gradient(#fff,transparent);transform-origin:top;animation:lxcue 2.4s ease-in-out infinite}
+@keyframes lxcue{0%{transform:scaleY(0)}50%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
+
+/* secções */
+.lx-k{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.lx-k b{font-family:var(--serif);font-weight:400;font-size:24px;letter-spacing:0;opacity:.85}
+.lx-k::after{content:"";height:1px;width:clamp(30px,8vw,90px);background:rgba(255,255,255,.55)}
+.lx-k em{font-style:normal;font-weight:600;letter-spacing:.04em;opacity:.8;text-transform:none}
+.lx-h2{font-family:var(--serif);font-weight:400;font-size:clamp(42px,6.6vw,92px);line-height:.96;letter-spacing:-.022em;max-width:13ch;margin:14px 0 20px;text-wrap:balance}
+.lx-p{font-size:clamp(16px,1.7vw,20px);line-height:1.6;max-width:50ch}
+.lx-note{font-size:14px;opacity:.9;margin-top:16px}
+
+.lx-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:clamp(30px,6vh,60px)}
+.lx-card{padding:clamp(22px,2.6vw,32px);border-radius:28px;background:rgba(255,255,255,.17);border:1px solid rgba(255,255,255,.42);backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2);box-shadow:0 24px 60px -28px rgba(6,24,56,.5)}
+.lx-ico{display:grid;place-items:center;width:50px;height:50px;margin-bottom:22px;border-radius:50%;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.5);font-size:26px}
+.lx .ic{color:#fff;animation:none;stroke-width:1.6}
+.lx-card h3{font-family:var(--serif);font-weight:400;text-transform:none;letter-spacing:-.01em;color:#fff;font-size:clamp(26px,2.6vw,34px);line-height:1.05;margin-bottom:10px}
+.lx-card p{font-size:15px;line-height:1.6;color:rgba(255,255,255,.94)}
+
+/* faixa de palavras: anda com o scroll */
+.lx-rib{width:100vw;margin-left:calc(50% - 50vw);overflow:hidden;padding:clamp(14px,3vh,34px) 0;pointer-events:none}
+.lx-rt{display:flex;align-items:center;gap:.5em;width:max-content;will-change:transform;font-family:var(--serif);font-size:clamp(46px,9vw,128px);line-height:1;white-space:nowrap}
+.lx-rw.o{color:transparent;-webkit-text-stroke:1.4px rgba(255,255,255,.9);text-shadow:none}
+.lx-rd{width:.22em;height:.22em;border-radius:50%;background:#fff3b0;box-shadow:0 0 .5em rgba(255,243,176,.7);flex:none}
+
+/* localizar */
+.lx-box{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(20px,4vw,56px);align-items:center;padding:clamp(26px,5vw,64px);border-radius:clamp(28px,4vw,44px);background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.42);backdrop-filter:blur(20px) saturate(1.2);-webkit-backdrop-filter:blur(20px) saturate(1.2);box-shadow:0 40px 90px -40px rgba(6,24,56,.55);scale:calc(.94 + min(var(--sp,.5),calc(1 - var(--sp,.5)))*.12)}
+.lx-bt .lx-h2{font-size:clamp(38px,5vw,70px);max-width:11ch}
+.lx-bt .pill{display:inline-flex;align-items:center;gap:10px;margin-top:26px}
+.lx-rings{position:relative;display:grid;place-items:center;aspect-ratio:1;width:min(100%,320px);margin:0 auto}
+.lx-rings i{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(255,255,255,.6);opacity:0;animation:lxring 3.9s cubic-bezier(.2,.6,.3,1) infinite;animation-delay:calc(var(--n)*1.3s)}
+@keyframes lxring{0%{transform:scale(.22);opacity:.95}100%{transform:scale(1);opacity:0}}
+.lx-pin{display:grid;place-items:center;width:30%;aspect-ratio:1;border-radius:50%;background:#fff;color:var(--acc);box-shadow:0 18px 44px rgba(5,25,55,.32),0 0 0 12px rgba(255,255,255,.18);text-shadow:none}
+.lx-pin svg{width:46%;height:46%}
+
+/* facto do dia: o markup é o do dailyHTML() de sempre, só muda o estilo */
+.lx-fcard{margin-top:22px}
+.lx-fcard .dayf{margin:0;padding:clamp(28px,5.4vw,72px);border-radius:clamp(28px,4vw,48px);background:rgba(7,26,58,.3);border:1px solid rgba(255,255,255,.32);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 40px 90px -40px rgba(3,14,36,.6);animation:none;overflow:hidden;scale:calc(.94 + min(var(--sp,.5),calc(1 - var(--sp,.5)))*.12)}
+.lx-fcard .dayf::before{content:"”";position:absolute;inset:auto;right:.12em;top:-.1em;bottom:auto;left:auto;width:auto;height:auto;background:none;font:400 clamp(180px,30vw,380px)/1 var(--serif);color:rgba(255,255,255,.09);pointer-events:none}
+.lx-fcard .dtag{position:relative;justify-content:flex-start;gap:14px;flex-wrap:wrap;font-size:12px;letter-spacing:.16em;color:#fff3b0}
+.lx-fcard .dtag em{color:rgba(255,255,255,.85)}
+.lx-fcard .dayf h3{position:relative;text-transform:none;font-weight:400;font-family:var(--serif);font-size:clamp(32px,5vw,64px);line-height:1.04;letter-spacing:-.015em;color:#fff;max-width:19ch;margin:20px 0 18px;text-shadow:0 2px 20px rgba(3,14,36,.35)}
+.lx-fcard .dayf p{position:relative;font-size:clamp(15px,1.7vw,20px);line-height:1.65;color:rgba(255,255,255,.94);max-width:58ch}
+.lx-fcard .dayf a{color:#fff3b0}
+
+/* fontes e privacidade (no espaço, com a curva da Terra por baixo) */
+.lx-end{min-height:80vh;justify-content:flex-end;padding-bottom:calc(22vh + env(safe-area-inset-bottom,0px))}
+@supports(height:100svh){.lx-end{min-height:80svh;padding-bottom:calc(22svh + env(safe-area-inset-bottom,0px))}}
+.lx-src{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px;list-style:none;padding:0;margin:20px 0 0}
+.lx-src a{display:block;height:100%;padding:14px 18px;border-radius:18px;background:rgba(7,26,58,.34);border:1px solid rgba(255,255,255,.3);color:#fff;text-decoration:none;transition:transform .25s,background .25s,border-color .25s}
+.lx-src a:hover{transform:translateY(-3px);background:rgba(7,26,58,.5);border-color:rgba(255,255,255,.6)}
+.lx-src b{display:block;font-size:15px;font-weight:700}
+.lx-src small{display:block;margin-top:2px;font-size:12.5px;line-height:1.4;opacity:.85}
+.lx-priv{display:inline-flex;align-items:center;gap:10px;width:fit-content;margin-top:24px;padding:13px 22px;border-radius:999px;background:#fff;color:var(--acc);font-weight:700;font-size:15px;text-decoration:none;text-shadow:none;box-shadow:0 10px 26px rgba(5,25,55,.25);transition:transform .2s,box-shadow .2s}
+.lx-priv:hover{transform:translateY(-2px);box-shadow:0 14px 32px rgba(5,25,55,.32)}
+.lx-priv svg{width:17px;height:17px}
+
+/* medidor de altitude (sobe com o scroll) */
+#lxMeter{position:fixed;right:clamp(12px,2.2vw,30px);top:50%;height:min(44vh,360px);translate:0 -50%;width:2px;z-index:5;pointer-events:none;color:#fff;text-shadow:0 1px 10px rgba(6,24,56,.4)}
+.lx-mt{position:absolute;inset:0;border-radius:2px;background:linear-gradient(rgba(255,255,255,.75),rgba(255,255,255,.14))}
+.lx-md{position:absolute;left:50%;top:calc(var(--m,0)*100%);width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#fff;box-shadow:0 0 0 5px rgba(255,255,255,.25),0 0 18px #fff}
+.lx-ml{position:absolute;right:20px;top:calc(var(--m,0)*100%);translate:0 -50%;text-align:right;white-space:nowrap;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.lx-ml b{display:block;font-family:var(--serif);font-weight:400;font-size:24px;letter-spacing:0;line-height:1}
+.lx-ml small{display:block;margin-top:2px;opacity:.9}
+
+@media(max-width:860px){
+ .lx-cards{grid-template-columns:1fr}
+ .lx-box{grid-template-columns:1fr;text-align:left}
+ .lx-rings{width:min(54%,210px)}
+ .lx-cue{display:none}
+}
+@media(max-width:720px){
+ .lx-hero{padding-bottom:8vh}
+ .lx-cta .pill{flex:1 1 100%;justify-content:center}
+ .lx-ml{display:none}
+ .lx-k::after{display:none}
+ #lxMeter{right:8px;height:34vh}
+}
+/* telemóvel: o fundo muda a cada frame, por isso nada de backdrop-filter (pesado) — vidro mais opaco */
+html.is-mobile .lx-card,html.is-mobile .lx-box,html.is-mobile .lx-fcard .dayf{backdrop-filter:none;-webkit-backdrop-filter:none}
+html.is-mobile .lx-card{background:rgba(20,52,96,.34)}
+html.is-mobile .lx-box{background:rgba(20,52,96,.34)}
+html.is-mobile .lx-fcard .dayf{background:rgba(7,26,58,.52)}
+@media(prefers-reduced-motion:reduce){.lx-h1,.lx-h2{text-shadow:none}.lx-hin{translate:none}}
