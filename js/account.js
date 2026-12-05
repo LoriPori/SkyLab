@@ -28,6 +28,7 @@ function authLoadThirdParty(){
 /* ============ Cloudflare Turnstile (anti-robôs) ============ */
 let tsWidgetId = null;        // widget do formulário email/password
 let tsGoogleId = null;        // widget invisível do botão Google
+let tsGoogleResolve = null;   // callback do desafio Google, configurado no render do widget
 
 function tsActive(){ return !!AUTH_CONFIG.turnstileSiteKey && AUTH_CONFIG.turnstileSiteKey !== 'COLA_AQUI_A_SITE_KEY'; }
 function tsEnsure(tries){
@@ -56,7 +57,12 @@ function tsEnsure(tries){
         size: 'flexible',
         appearance: 'execute',          // fica escondido até chamarmos turnstile.execute()
         execution: 'execute',           // só corre quando pedimos o token
-        'refresh-expired': 'auto'
+        'refresh-expired': 'auto',
+        action: 'google_signin',
+        callback: token => { if(tsGoogleResolve) tsGoogleResolve(token || ''); },
+        'error-callback': () => { if(tsGoogleResolve) tsGoogleResolve(''); },
+        'expired-callback': () => { if(tsGoogleResolve) tsGoogleResolve(''); },
+        'timeout-callback': () => { if(tsGoogleResolve) tsGoogleResolve(''); }
       });
     }
   }
@@ -75,21 +81,18 @@ function tsGoogleToken(){
     if(tsGoogleId === null) return resolve('');
 
     let done = false;
-    const finish = t => { if(!done){ done = true; resolve(t || ''); } };
+    const finish = t => { if(!done){ done = true; clearTimeout(timer); tsGoogleResolve = null; resolve(t || ''); } };
+    tsGoogleResolve = finish;
+    const timer = setTimeout(() => finish(''), 15000);
 
     try{
-      window.turnstile.execute(tsGoogleId, {
-        action: 'google_signin',
-        callback: token => finish(token)
-      });
+      // Turnstile receives callbacks at render(); execute() only starts the challenge.
+      window.turnstile.execute(tsGoogleId);
     }catch(e){ finish(''); return; }
-
-    // Rede de segurança: se o callback nunca disparar (raro), resolve vazio após 15 s.
-    setTimeout(() => finish(''), 15000);
   });
 }
 function tsReset(){ try{ if(tsWidgetId !== null) window.turnstile.reset(tsWidgetId); }catch(e){} }   // cada token só serve uma vez
-function tsResetGoogle(){ try{ if(tsGoogleId !== null) window.turnstile.reset(tsGoogleId); }catch(e){} }
+function tsResetGoogle(){ tsGoogleResolve = null; try{ if(tsGoogleId !== null) window.turnstile.reset(tsGoogleId); }catch(e){} }
 
 /* Sessão revogada no servidor (ex.: lockdown ou sessão expirada): sai localmente, sem apagar favoritos/preferências */
 function authSessionDead(){
