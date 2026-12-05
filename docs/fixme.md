@@ -109,6 +109,9 @@ causes false "missing asset" reports — those are excluded here.
 
 ## Resolved
 
+- **Landing PT ↔ EN / °C ↔ °F switch left `T2()` copy in the previous language** — `setLang` (js/i18n.js) and `setUnit` (js/interactions.js) only re-ran `landing()` when `#hero.land` existed (removed with the 2D globe), and `trText` cannot reverse `T2()` strings rendered in PT back to EN. Fix: re-run `landing()` when `main.classList.contains('lnd')`; `globeStart()` now seeds `altS`/tour position from current scroll so mid-page re-renders don't flash back to 0 km. All landing strings added to `PT`.
+- **Landing geolocation denial destroyed the landing page** — `locate()` (js/data.js) replaces `main.innerHTML` before asking GPS, leaving a dead-end error screen on denial. Fix: landing CTAs, `#loc` and the `l` shortcut use `lxLocate()` (js/landing.js) on `#lnx`, showing `aria-busy` inline and a recovery toast + search focus while keeping the page intact.
+
 - **GFS temp/pressure fell back to Open-Meteo (wind OK)** — the client judged tile freshness by the manifest's nominal run time (	s, 00/06/12/18Z), which lags the actual upload by ~3.5-5 h, so Date.now()-ts exceeded the 14 h limit and rejected fresh tiles ([Tiles] desatualizado). Fix: judge by the manifest's issued (actual upload ms) with a 24 h window (js/radar.js 	lFresh). Tiles (wind/temp/pmsl) then load directly; /pressure is no longer hit. Verified: manifest issued ~08:57Z, fields 200 (wind 2.3 MB, temp 1.0 MB, pmsl 0.9 MB).
 - **Mobile temperature radar scale unreadable (stacked numbers)** — 	empLegend() now renders only the scale min/max on mobile (.mn/.mx end-aligned), full ticks on desktop.
 

@@ -184,6 +184,40 @@ Object.assign(PT,{ 'Fact of the day':'Facto do dia','See result':'Ver resultado'
  'Rain for the next 2 hours':'Chuva nas próximas 2 horas','Light rain expected':'Chuva fraca prevista',
  'Moderate rain expected':'Chuva moderada prevista','Heavy rain expected':'Chuva forte prevista',
  'Wind speed (colours) and direction (moving particles) · OpenWeatherMap + Open-Meteo':'Velocidade do vento (cores) e direção (partículas em movimento) · OpenWeatherMap + Open-Meteo',});
+/* landing v4 (céu WebGL + tour lateral) */
+Object.assign(PT,{
+ 'Weather & atmospheric science':'Meteorologia e ciência da atmosfera',
+ 'Live weather for anywhere on Earth — with the science behind what you’re looking at.':'Meteorologia em direto para qualquer ponto da Terra — com a ciência por detrás do que estás a ver.',
+ 'Location is only requested when you press the button.':'A tua localização só é pedida quando carregas no botão.',
+ 'Live right now':'Em direto agora','open forecast':'abrir previsão','Scroll to ascend':'Desce para subir',
+ 'Inside Skylab':'Dentro do Skylab','One sky. Every layer.':'Um céu. Todas as camadas.',
+ 'Previous feature':'Funcionalidade anterior','Next feature':'Próxima funcionalidade','Skylab features':'Funcionalidades do Skylab',
+ 'Example':'Exemplo','Mean sea-level pressure':'Pressão ao nível do mar','Low pressure':'Baixa pressão','High pressure':'Alta pressão',
+ 'Forecasts & maps':'Previsões e mapas','Live, everywhere.':'Em direto, em todo o lado.',
+ 'Hourly and 7-day forecasts, global rain radar, wind streamlines and 0.25° pressure isobars — from your street to the whole planet.':'Previsões por hora e a 7 dias, radar de chuva global, linhas de vento e isóbaras de pressão a 0,25° — da tua rua ao planeta inteiro.',
+ 'Rain radar':'Radar de chuva','Hourly & 7-day':'Por hora e 7 dias',
+ 'Sky Explained':'Céu Explicado','Explained, not just shown.':'Explicado, não só mostrado.',
+ 'Pressure, fronts, jet streams and sea breezes translated into plain language — why it’s warm, why it will rain, and what comes next.':'Pressão, frentes, correntes de jato e brisas marítimas traduzidas em palavras simples — porque está calor, porque vai chover e o que aí vem.',
+ 'Synoptic patterns':'Padrões sinóticos','Plain language':'Linguagem simples','Why it feels like this':'Porque se sente assim',
+ 'Mild Atlantic air arrives ahead of a warm front, while falling pressure brings cloud in from the west by late afternoon.':'Ar ameno do Atlântico chega à frente de uma frente quente, enquanto a descida da pressão traz nuvens de oeste ao fim da tarde.',
+ 'Pressure':'Pressão','3 h trend':'Tendência 3 h','Front':'Frente','Warm · W':'Quente · O',
+ 'Your day':'O teu dia','Made for your day.':'Feito para o teu dia.',
+ 'Air quality and pollen, UV, sea and surf, official warnings — and a SkyScore for the best hours to run, shoot photos or stargaze.':'Qualidade do ar e pólen, UV, mar e surf, avisos oficiais — e um SkyScore com as melhores horas para correr, fotografar ou observar as estrelas.',
+ 'UV & surf':'UV e surf','Warnings':'Avisos','Best window':'Melhor janela','Running':'Corrida','Photography':'Fotografia','Stargazing':'Observação de estrelas',
+ 'Terminal & lab':'Terminal e laboratório','For the curious.':'Para os curiosos.',
+ 'Compare Earth’s extremes, simulate atmospheric physics, or query raw telemetry in the built-in Skylab Terminal.':'Compara os extremos da Terra, simula física da atmosfera ou consulta dados brutos no Terminal Skylab integrado.',
+ 'CLI terminal':'Terminal CLI','Physics lab':'Laboratório de física','CSV export':'Exportação CSV','Jump somewhere unexpected':'Salta para um sítio inesperado',
+ 'Science, daily':'Ciência, todos os dias','A new one every midnight.':'Um novo todas as meias-noites.',
+ 'Kármán line':'Linha de Kármán','Now, look up at your own sky.':'Agora, olha para o teu céu.',
+ 'Free, privacy-first, and built on open data. Choose a place to begin.':'Gratuito, focado na privacidade e feito com dados abertos. Escolhe um sítio para começar.',
+ 'Built on open science':'Feito com ciência aberta',
+ 'Forecasts, sea and climate history':'Previsões, mar e histórico climático','Wind, temperature and pressure maps':'Mapas de vento, temperatura e pressão',
+ 'Global rain radar':'Radar de chuva global','Rain radar tiles':'Radar de chuva','Weather warnings for Portugal':'Avisos meteorológicos de Portugal','Pollen data':'Dados de pólen',
+ 'Privacy':'Privacidade','Contact':'Contacto',
+ 'Troposphere':'Troposfera','Stratosphere':'Estratosfera','Mesosphere':'Mesosfera','Thermosphere':'Termosfera',
+ 'Location access is blocked. Search for a city instead.':'Acesso à localização bloqueado. Pesquisa antes uma cidade.',
+ 'Couldn’t get your location. Try again or search a city.':'Não foi possível obter a tua localização. Tenta outra vez ou pesquisa uma cidade.'
+});
 const LOW={};Object.values(LABEL).forEach(en=>{if(PT[en])LOW[en.toLowerCase()]=PT[en].toLowerCase()});
 const TW={Freezing:'Gelado',Cold:'Frio',Cool:'Fresco',Mild:'Ameno',Warm:'Quente',Hot:'Muito quente'};
 const WW={'calm':'calmo','a light breeze':'com brisa ligeira','breezy':'com vento moderado','windy':'ventoso','gusty':'com rajadas'};
@@ -313,7 +347,7 @@ function setLang(l){
   setUnit(l=='pt'?'c':'f',true,true);   // o idioma define as unidades (o botão °C/°F continua a poder mudá-las)
  trTree(document.body);paintLang(true);
  if(typeof updateAuthUI === 'function') updateAuthUI(); // <-- ADICIONAR ESTA LINHA
- if(data)render();else if(!place&&$('#hero')&&$('#hero').classList.contains('land'))landing();
+ if(data)render();else if(!place&&main.classList.contains('lnd'))landing();   // relê T2()/tr() na landing WebGL ao mudar PT ↔ EN
 }
 $('#lng').onclick=()=>setLang(LANG=='pt'?'en':'pt');
 paintLang();trTree(document.body);

@@ -106,13 +106,13 @@ function sharedPlace(){
 const clearHash=()=>{try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}};
 addEventListener('hashchange',()=>{const p=sharedPlace();if(p){clearHash();show(p.lat,p.lon,p.name,p.sub)}});
 document.addEventListener('click',e=>{const r=e.target.closest('.msg [data-act="retry"]');if(r&&lastTry)show(lastTry.lat,lastTry.lon,lastTry.name,lastTry.sub)});
-$('#loc').onclick=locate;$('#sur').onclick=surprise;
+$('#loc').onclick=()=>{if($('#lnx')&&typeof lxLocate==='function')lxLocate($('#lc'));else locate()};$('#sur').onclick=surprise;
 function setUnit(u,manual,skipRender){
  unit=u;if(manual)lsSet('unitPick',u);
  $$('.seg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.u==unit));
  if(skipRender)return;
  if(data)render();
- else if(!place&&$('#hero')&&$('#hero').classList.contains('land'))landing();   // landing: cidades/ticker usam T() — refaz com as novas unidades
+ else if(!place&&main.classList.contains('lnd'))landing();   // landing: mundo em direto usa T() — refaz com as novas unidades
 }
 $$('.seg button').forEach(b=>{
  b.setAttribute('aria-pressed',b.dataset.u==unit);
@@ -152,7 +152,7 @@ document.addEventListener('keydown',e=>{
  if(e.key=='/'){e.preventDefault();q.focus()}
   if(e.key=='u'){const b=$(`.seg button[data-u="${unit=='c'?'f':'c'}"]`);if(b)b.click();toast('Units: '+deg())}
  if(e.key=='r'&&place){toast('Refreshing…');show(place.lat,place.lon,place.name,place.sub)}
- if(e.key=='l')locate();
+ if(e.key=='l'){if($('#lnx')&&typeof lxLocate==='function')lxLocate($('#lc'));else locate()}
  if(e.key=='h'){lsSet('place',null);landing()}
  if(data&&'1234567'.includes(e.key)&&e.key)setTab(TABS[+e.key-1][0]);
 });

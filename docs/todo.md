@@ -25,6 +25,7 @@ verify with `node --check js/<file>` before committing.
 - [ ] **L32** index.html static strings (Tools & Preferences, Locate Me, Surprise Location,
       Hurricane tracker, Terminal View, Clear, Install App).
 - [x] **L2** i18n.js:298 language-toggle label built from current `LANG`.
+- [x] **Landing i18n/units** `setLang`/`setUnit` now re-render `main.lnd` (WebGL landing PT ↔ EN works); landing GPS denial keeps the page (`lxLocate`).
 
 ## P2 — security
 - [x] **M10** index.html CSP — add `https://www.gstatic.com`.

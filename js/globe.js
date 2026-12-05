@@ -94,8 +94,9 @@ void main(){
  float ds=length(p-sc);
  vec3 sunC=mix(vec3(1.,.93,.72),vec3(.82,.88,1.),night);
  float rad=mix(.052,.034,night);
- col+=sunC*(mix(.5,.2,night)*exp(-ds*5.5)+mix(.32,.1,night)*exp(-ds*1.7))*(1.-.6*sp);
- col=mix(col,sunC,smoothstep(rad,rad*.82,ds)*(1.-.35*sp));
+ float sunVis=1.-smoothstep(.26,.56,alt);             // acima da estratosfera o disco dissolve-se: só estrelas e o limbo da Terra
+ col+=sunC*(mix(.5,.2,night)*exp(-ds*5.5)+mix(.32,.1,night)*exp(-ds*1.7))*(1.-.6*sp)*sunVis;
+ col=mix(col,sunC,smoothstep(rad,rad*.82,ds)*sunVis);
 
  /* nuvens: três camadas em paralaxe que ficam para trás à medida que subimos */
  float cm1=1.-smoothstep(.24,.46,alt);
@@ -270,7 +271,7 @@ function lnxHome(root,h){                                  // "Estás aqui · ci
  const b=$('#lxHome',root);if(!b)return;
  $('small',b).textContent=h.approx?T2('Near you','Perto de ti'):T2('You’re here','Estás aqui');
  $('b',b).textContent=h.name;
- b.title=h.approx?T2('Approximate, from your time zone. Use “Use my location” for the exact spot.','Aproximado, pelo teu fuso horário. Usa “Usar a minha localização” para o sítio exato.'):T2('Open the forecast for '+h.name,'Abrir a previsão de '+h.name);
+ b.title=h.approx?T2('Approximate, from your time zone. Use “Use my location” for the exact spot.','Aproximado, a partir do teu fuso horário. Usa “Usar a minha localização” para o ponto exato.'):T2('Open the forecast for '+h.name,'Abrir a previsão de '+h.name);
  b.hidden=false;b.onclick=()=>show(h.lat,h.lon,h.name,h.sub);
  requestAnimationFrame(()=>requestAnimationFrame(()=>b.classList.add('in')));
 }
@@ -284,14 +285,65 @@ async function globeStart(){
  if(oldMt&&!root.contains(oldMt))oldMt.remove();
  guessHome().then(h=>{if(h&&root.isConnected){lnxHome(root,h);ipmaUpdate(h)}}).catch(()=>{});
 
- const st={alt:0,altS:0,ptr:[0,0],ptrS:[0,0],pulse:[.5,.5,-1],day:lxDay()};
+ const p0=Math.min(1,Math.max(0,scrollY/Math.max(1,html.scrollHeight-innerHeight)));   // re-render a meio (idioma/unidades) não faz o céu voltar a 0 km
+ const st={alt:p0,altS:p0,ptr:[0,0],ptrS:[0,0],pulse:[.5,.5,-1],day:lxDay()};
  LNX=st;
- const meter=$('#lxMeter',root),kmEl=$('#lxKm',root),lyEl=$('#lxLy',root),rib=$('#lxRib',root);
+ const meter=$('#lxMeter',root),kmEl=$('#lxKm',root),lyEl=$('#lxLy',root);
  if(meter)document.body.appendChild(meter);               // fora do <main>: position:fixed sem surpresas de ancestrais
  const px=$$('[data-px]',root).map(el=>({el,k:parseFloat(el.dataset.px)||0,top:0,h:0,y:NaN}));
  const secs=$$('[data-sec]',root).map(el=>({el,top:0,h:0,p:-1}));
  const hero=$('.lx-hin',root);
- let maxS=1,vh=innerHeight,half=0,lastKm=-1,lastLy='',hp=-1,raf=0,GL=null,lastT=performance.now(),frames=0,acc=0,dead=false;
+ let maxS=1,vh=innerHeight,lastKm=-1,hp=-1,raf=0,GL=null,lastT=performance.now(),frames=0,acc=0,dead=false;
+
+ /* tour lateral: desktop largo = secção fixa conduzida pelo scroll vertical; telemóvel/estreito/reduced-motion = swipe nativo com snap */
+ const tour=$('#lxTour',root),tview=$('#lxTView',root),track=$('#lxTrack',root),slides=$$('.lx-slide',root),ttabs=$$('.lx-ttab',root),tiEl=$('#lxTi',root),tprog=$('#lxTProg',root),prevB=$('#lxPrev',root),nextB=$('#lxNext',root);
+ const N=slides.length;
+ let nativeT=null,tourTop=0,tourLen=1,maxX=0,tx=NaN,lastTi=-1,tProg=-1,tourPin=null;
+ function syncTour(idx,prog){
+  if(idx!==lastTi){
+   lastTi=idx;
+   if(tiEl)tiEl.textContent=String(idx+1).padStart(2,'0');
+   ttabs.forEach((b,j)=>b.setAttribute('aria-current',j===idx?'true':'false'));
+   if(nativeT&&ttabs[idx]&&ttabs[idx].parentElement){const bar=ttabs[idx].parentElement,b=ttabs[idx];if(bar.scrollTo)bar.scrollTo({left:b.offsetLeft-bar.offsetLeft-(bar.clientWidth-b.offsetWidth)/2,behavior:still?'instant':'smooth'})}
+   if(prevB)prevB.disabled=idx<=0;
+   if(nextB)nextB.disabled=idx>=N-1;
+   slides.forEach((s,j)=>{
+    const off=!nativeT&&j!==idx;s.classList.toggle('on',j===idx);
+    if(nativeT)s.removeAttribute('aria-hidden');else s.setAttribute('aria-hidden',off?'true':'false');
+    $$('a,button',s).forEach(el=>{el.tabIndex=off?-1:0});
+   });
+  }
+  if(Math.abs(prog-tProg)>.002){tProg=prog;if(tprog)tprog.style.transform='scaleX('+prog.toFixed(4)+')'}
+ }
+ function goSlide(i){
+  if(!N)return;i=Math.max(0,Math.min(N-1,i));
+  if(nativeT){const x=slides[i].offsetLeft-slides[0].offsetLeft;if(tview.scrollTo)tview.scrollTo({left:x,behavior:still?'instant':'smooth'});else tview.scrollLeft=x}
+  else window.scrollTo({top:tourTop+(N>1?i/(N-1):0)*tourLen,behavior:still?'instant':'smooth'});
+ }
+ function onTScroll(){
+  if(!nativeT||!N)return;
+  const x=tview.scrollLeft,offs=slides.map(s=>s.offsetLeft-slides[0].offsetLeft);
+  let best=0,bd=Infinity;
+  for(let j=0;j<N;j++){const d=Math.abs(offs[j]-x);if(d<bd){bd=d;best=j}}
+  let pr=0;                                                // progresso por índice de slide (0 no 1.º, 1 no último, mesmo com scrollLeft limitado no fim)
+  if(N>1&&x>0){
+   if(x>=offs[N-1])pr=1;
+   else for(let j=0;j<N-1;j++){if(x>=offs[j]&&x<=offs[j+1]){pr=(j+(x-offs[j])/Math.max(1,offs[j+1]-offs[j]))/(N-1);break}}
+  }
+  syncTour(best,Math.min(1,Math.max(0,pr)));
+ }
+ function onTKey(e){
+  if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.nodeName))return;
+  e.preventDefault();goSlide(Math.max(0,lastTi)+(e.key==='ArrowRight'?1:-1));
+ }
+ if(tour&&N){
+  if(prevB)prevB.onclick=()=>goSlide(Math.max(0,lastTi)-1);
+  if(nextB)nextB.onclick=()=>goSlide(Math.max(0,lastTi)+1);
+  ttabs.forEach((b,j)=>{b.onclick=()=>goSlide(j)});
+  tview.addEventListener('scroll',onTScroll,{passive:true});
+  tour.addEventListener('keydown',onTKey);
+ }
 
  /* reveals: cada [data-rv] ganha .in quando entra no ecrã */
  const rv=$$('[data-rv]',root);let io=null;
@@ -307,17 +359,44 @@ async function globeStart(){
 
  function measure(){
   const sy=scrollY;vh=innerHeight;
+  if(tour&&N){
+   const nat=still||IS_MOBILE||innerWidth<900;
+   if(nat!==nativeT){
+    const cur=Math.max(0,lastTi);
+    nativeT=nat;root.classList.toggle('lx-native',nat);tx=NaN;lastTi=-1;
+    if(nat){if(track)track.style.transform='';if(tview&&slides[cur])tview.scrollLeft=slides[cur].offsetLeft-slides[0].offsetLeft}
+    else if(tview)tview.scrollLeft=0;
+   }
+  }
   maxS=Math.max(1,document.documentElement.scrollHeight-vh);
   for(const o of px){const r=o.el.getBoundingClientRect();o.top=r.top+sy-(isNaN(o.y)?0:o.y);o.h=r.height}
   for(const s of secs){const r=s.el.getBoundingClientRect();s.top=r.top+sy;s.h=r.height}
-  if(rib)half=rib.scrollWidth/2;
+  if(tour&&N){
+   tourTop=tour.getBoundingClientRect().top+sy;
+   if(!nativeT){tourLen=Math.max(1,tour.offsetHeight-vh);maxX=Math.max(0,slides[N-1].offsetLeft-slides[0].offsetLeft||track.scrollWidth-tview.clientWidth)}
+  }
+  if(nativeT)onTScroll();
  }
+ function scrollAlt(sy){
+  const p=Math.min(1,Math.max(0,sy/maxS));
+  if(!nativeT||!tour||N<2)return p;
+  // em swipe nativo o tour não tem pista vertical: o swipe horizontal entre slides conduz a subida do céu,
+  // ligado de forma contínua ao scroll vertical antes e depois da secção
+  const yIn=Math.max(1,tourTop-vh*.55),yOut=Math.max(yIn+1,tourTop+tour.offsetHeight-vh*.45);
+  const a0=Math.min(.5,yIn/maxS),a1=Math.min(.86,Math.max(a0+.38,yOut/maxS));
+  if(sy<=yIn)return (sy/yIn)*a0;
+  if(sy<yOut)return a0+(a1-a0)*Math.max(0,tProg);
+  return a1+(1-a1)*Math.min(1,(sy-yOut)/Math.max(1,maxS-yOut));
+ }
+ let firstTick=true;
  function update(dt,t){
-  const sy=scrollY,p=Math.min(1,Math.max(0,sy/maxS)),k=still?1:1-Math.exp(-dt/160);
-  st.alt=p;st.altS+=(p-st.altS)*k;if(Math.abs(p-st.altS)<1e-4)st.altS=p;
+  const sy=scrollY,p=scrollAlt(sy),k=still?1:1-Math.exp(-dt/160);
+  st.alt=p;
+  if(firstTick){st.altS=p;firstTick=false}else{st.altS+=(p-st.altS)*k;if(Math.abs(p-st.altS)<1e-4)st.altS=p}
   if(!still){st.ptrS[0]+=(st.ptr[0]-st.ptrS[0])*k*.5;st.ptrS[1]+=(st.ptr[1]-st.ptrS[1])*k*.5}
   if(st.pulse[2]>=0){st.pulse[2]+=dt/1000;if(st.pulse[2]>3)st.pulse[2]=-1}
   if(meter){                                               // medidor de altitude
+   meter.classList.toggle('up',sy>24);
    const km=st.altS>.985?100:Math.round(100*Math.pow(st.altS,1.6));
    meter.style.setProperty('--m',st.altS.toFixed(4));
    if(km!==lastKm){
@@ -333,7 +412,15 @@ async function globeStart(){
    if(Math.abs(sp-s.p)>.003){s.p=sp;s.el.style.setProperty('--sp',sp.toFixed(3))}
   }
   if(hero&&secs[0]){const h=Math.min(1,sy/Math.max(1,secs[0].h*.7));if(Math.abs(h-hp)>.003){hp=h;root.style.setProperty('--hp',h.toFixed(3))}}
-  if(rib&&half>0)rib.style.transform='translate3d('+(-((sy*.45+t*18)%half)).toFixed(1)+'px,0,0)';
+  if(tour&&N&&!nativeT){
+   const tp=Math.min(1,Math.max(0,(sy-tourTop)/tourLen)),target=-tp*maxX,kt=1-Math.exp(-dt/80);
+   if(isNaN(tx))tx=target;else{tx+=(target-tx)*kt;if(Math.abs(target-tx)<.15)tx=target}
+   track.style.transform='translate3d('+tx.toFixed(1)+'px,0,0)';
+   const pr=Math.min(1,Math.max(0,-tx/Math.max(1,maxX)));
+   syncTour(Math.round(pr*(N-1)),pr);
+   const pin=sy>=tourTop-2&&sy<=tourTop+tourLen+2;
+   if(pin!==tourPin){tourPin=pin;tour.classList.toggle('pin',pin)}
+  }
   if(GL){
    if(GL.render(st,still?8:t)&&!cv.classList.contains('on'))requestAnimationFrame(()=>cv.classList.add('on'));
   }
@@ -343,6 +430,8 @@ async function globeStart(){
   removeEventListener('scroll',kick);removeEventListener('resize',onResize);removeEventListener('pointermove',onPtr);
   document.removeEventListener('visibilitychange',kick);
   if(io)io.disconnect();if(ro)ro.disconnect();
+  if(tview)tview.removeEventListener('scroll',onTScroll);
+  if(tour)tour.removeEventListener('keydown',onTKey);
   if(GL)GL.dispose();
   cv.remove();if(meter)meter.remove();
   if(LNX===st)LNX=null;
@@ -372,6 +461,6 @@ async function globeStart(){
  let ro=null;
  if('ResizeObserver'in window){ro=new ResizeObserver(()=>{measure();kick()});ro.observe(root)}
  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(!dead){measure();kick()}}).catch(()=>{});
- measure();
- requestAnimationFrame(()=>{measure();kick()});
+ measure();onTScroll();
+ requestAnimationFrame(()=>{measure();onTScroll();kick()});
 }
