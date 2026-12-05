@@ -1,218 +1,64 @@
-/* Skylab · landing.js — landing "Um dia, um céu" (WebGL + scroll) · load order 14/28 (classic script, shared global scope) */
-/* A página é um dia inteiro: ao fazer scroll o sol percorre o céu do amanhecer à madrugada. O céu é WebGL (globe.js)
-   e usa as cores do tema (--a/--b/--acc). Sem cartões: tipografia sobre o céu + o produto em direto (previsão real, escala de 24 h). */
-const CITIES=[['Tokyo','Japan',35.68,139.69],['New York','United States',40.71,-74.01],['Sydney','Australia',-33.87,151.21],['Reykjavík','Iceland',64.15,-21.94],['Dubai','United Arab Emirates',25.2,55.27],['Rio de Janeiro','Brazil',-22.91,-43.17],['Cape Town','South Africa',-33.92,18.42],['Mumbai','India',19.08,72.88],
-// extremos da Terra (5.º elemento = etiqueta EN/PT)
-["Oymyakon","Sakha, Russia",63.46,142.79,["Coldest permanent village","A aldeia mais fria"]],
-["Verkhoyansk","Sakha, Russia",67.55,133.39,["Biggest yearly swing","Maior amplitude anual"]],
-["Vostok Station","Antarctica",-78.46,106.84,["Coldest ever measured","O mais frio alguma vez medido"]],
-["Furnace Creek","California, United States",36.46,-116.87,["Hottest air on record","O ar mais quente registado"]],
-["Dallol","Afar, Ethiopia",14.24,40.3,["Hottest on average","A mais quente em média"]],
-["Mawsynram","Meghalaya, India",25.3,91.58,["Rainiest on average","A mais chuvosa em média"]],
-["Arica","Chile",-18.48,-70.31,["Among the driest","Entre as mais secas"]],
-["La Rinconada","Peru",-14.63,-69.45,["Highest town","A vila mais alta"]],
-["Longyearbyen","Svalbard, Norway",78.22,15.65,["Northernmost town","A cidade mais a norte"]],
-["Ushuaia","Argentina",-54.8,-68.3,["Southernmost city","A cidade mais a sul"]],
-["Tristan da Cunha","Tristan da Cunha",-37.11,-12.28,["Most remote island","A ilha mais remota"]]];
-
-const LX_PIN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/></svg>';
-const LX_SHUF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>';
-const LX_ARROW='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+/* Skylab · landing.js — photographic science landing, no WebGL or scroll-tied scene */
+const CITIES=[['Tokyo','Japan',35.68,139.69],['New York','United States',40.71,-74.01],['Sydney','Australia',-33.87,151.21],['Reykjavík','Iceland',64.15,-21.94],['Dubai','United Arab Emirates',25.2,55.27],['Lisbon','Portugal',38.72,-9.14]];
+const LX_WORLD=[0,1,2,3,4,5].map(i=>CITIES[i]);
 const LX_SOURCES=[
- ['Open-Meteo','https://open-meteo.com/',['Forecasts, sea and climate history','Previsões, mar e histórico climático']],
- ['NOAA GFS','https://www.ncei.noaa.gov/products/weather-climate-models/global-forecast',['Wind, temperature and pressure maps','Mapas de vento, temperatura e pressão']],
- ['NASA GIBS · IMERG','https://earthdata.nasa.gov/gibs',['Global rain radar','Radar de chuva global']],
- ['RainViewer','https://www.rainviewer.com/',['Rain radar tiles','Radar de chuva']],
- ['IPMA','https://www.ipma.pt/',['Weather warnings for Portugal','Avisos meteorológicos de Portugal']],
- ['Atmospore','https://atmospore.com/',['Pollen data','Dados de pólen']]];
-const LX_WORLD=[0,2,3,4,8].map(i=>CITIES[i]);                 // Tokyo · Sydney · Reykjavík · Dubai · Oymyakon
-
-/* ---------- helpers de texto ---------- */
-const slWords=t=>t.split(' ').map((w,i)=>`<span class="sl-wd"><i style="--i:${i}">${escH(w)}</i></span>`).join(' ');
-function slRv(txt,cls=''){                                     // revelação palavra a palavra ligada ao scroll; *palavras* = destaque
- let n=0;const out=[];
- txt.split('*').forEach((s,j)=>s.split(/\s+/).filter(Boolean).forEach(w=>out.push(`<span class="w${j%2?' k':''}" style="--i:${n++}">${escH(w)}</span>`)));
- return`<p class="sl-rv ${cls}" style="--n:${n}">${out.join(' ')}</p>`;
-}
-
-/* ---------- facto do dia (reutiliza DAILY / dailyFact) ---------- */
+ ['Open-Meteo','https://open-meteo.com/',['Forecasts, marine data and climate history','Previsões, dados marítimos e histórico climático']],
+ ['NOAA / NCEP GFS','https://www.ncei.noaa.gov/products/weather-climate-models/global-forecast',['Global forecast model and atmospheric fields','Modelo global de previsão e campos atmosféricos']],
+ ['NASA GIBS','https://earthdata.nasa.gov/gibs',['Satellite imagery and precipitation products','Imagens de satélite e produtos de precipitação']],
+ ['RainViewer','https://www.rainviewer.com/',['Rain radar tiles and nowcasting','Camadas de radar de chuva e previsão imediata']],
+ ['IPMA','https://www.ipma.pt/',['Official Portuguese forecasts and warnings','Previsões e avisos oficiais de Portugal']],
+ ['Atmospore','https://atmospore.ai/',['Pollen information','Informação sobre pólen']],
+ ['Copernicus Climate Change Service','https://climate.copernicus.eu/climate-reanalysis',['ERA5 climate reanalysis','Reanálise climática ERA5']]
+];
+const LX_PIN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/></svg>';
+const LX_ARROW='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+const LX_DOWN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+const LX_SHUFFLE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4M20 7H4m4 14-4-4 4-4m-4 4h16"/></svg>';
 const lxFacts=()=>typeof DAILY!=='undefined'&&Array.isArray(DAILY)&&DAILY.length&&Array.isArray(DAILY[0])?DAILY:null;
-function lxFactIdx(){const F=lxFacts();return F?((dayN()%F.length)+F.length)%F.length:-1}
-function lxFactHTML(idx){
- try{
-  if(typeof dailyFact==='function'){
-   const F=lxFacts(),f=idx==null||!F?dailyFact():F[((idx%F.length)+F.length)%F.length],dt=new Date().toLocaleDateString(LOC(),{day:'numeric',month:'long'});
-   const title=LANG==='pt'&&f[3]?f[3][0]:f[1],text=LANG==='pt'&&f[3]?f[3][1]:f[2];
-   return`<div class="dayf sl-df" id="dayf" data-d="${dayN()}"><h3>${escH(title)}</h3><p>${escH(text)}</p><p class="sl-fcat">${escH(tr(f[0]))} · ${dt}</p></div>`;
-  }
-  if(typeof dailyHTML==='function')return dailyHTML()||'';
- }catch(e){console.warn('[landing] facto do dia',e.message)}
- return'';
+function lxFactHTML(){
+ try{if(typeof dailyFact==='function'){const f=dailyFact(),pt=LANG==='pt',title=pt&&f[3]?f[3][0]:f[1],body=pt&&f[3]?f[3][1]:f[2];return`<article class="lx-fact-copy"><p class="lx-fact-tag">${escH(tr(f[0]))} · ${new Date().toLocaleDateString(LOC(),{day:'numeric',month:'long'})}</p><h3>${escH(title)}</h3><p>${escH(body)}</p></article>`}}catch(e){console.warn('[landing] daily fact',e.message)}
+ return`<article class="lx-fact-copy"><p class="lx-fact-tag">${T2('Atmospheric science · Daily','Ciência atmosférica · Diário')}</p><h3>${T2('Look closer at the clouds.','Olha com atenção para as nuvens.')}</h3><p>${T2('The daily science note could not be loaded. Your forecast is still ready to explore.','Não foi possível carregar a nota científica de hoje. A tua previsão continua disponível.')}</p></article>`;
 }
-let lxFactCur=null;
-function lxFactNext(btn){
- const body=$('.lx-fbody'),cnt=$('#lxFi'),F=lxFacts();if(!body||!F)return;
- if(lxFactCur==null)lxFactCur=lxFactIdx();
- lxFactCur=(lxFactCur+1)%F.length;
- body.classList.remove('sl-swap');void body.offsetWidth;body.classList.add('sl-swap');
- body.innerHTML=lxFactHTML(lxFactCur);
- if(cnt)cnt.textContent=String(lxFactCur+1).padStart(2,'0');
-}
-function lxFactReset(){
- const body=$('.lx-fbody');if(!body)return false;
- lxFactCur=null;const idx=lxFactIdx(),cnt=$('#lxFi');
- body.innerHTML=lxFactHTML();
- if(cnt&&idx>=0)cnt.textContent=String(idx+1).padStart(2,'0');
- return true;
-}
-
-/* ---------- markup ---------- */
 function lxHTML(){
- lxFactCur=null;
- const fIdx=lxFactIdx(),fTot=lxFacts()?lxFacts().length:0;
- const cta=`<div class="sl-cta"><button type="button" class="sl-btn" data-locate>${LX_PIN}<span>${T2('Use my location','Usar a minha localização')}</span></button><button type="button" class="sl-link" data-surprise>${LX_SHUF}<span>${T2('Surprise me','Surpreende-me')}</span></button></div>`;
- const world=LX_WORLD.map((c,i)=>`<button type="button" class="sl-wi" data-wi="${i}" aria-label="${escH(tr(c[0]))} — ${T2('open forecast','abrir previsão')}"><span>${escH(tr(c[0]))}</span><b>—°</b></button>`).join('');
- const layers=[
-  [T2('Rain radar','Radar de chuva'),T2('Global, from NASA IMERG and RainViewer — and a 60-minute nowcast extrapolated with optical flow.','Global, da NASA IMERG e do RainViewer — e uma previsão a 60 minutos extrapolada com fluxo ótico.')],
-  [T2('Wind, streamline by streamline','O vento, linha a linha'),T2('NOAA GFS at 0.25°, drawn as particles that follow the real flow.','NOAA GFS a 0,25°, desenhado em partículas que seguem o fluxo real.')],
-  [T2('Pressure and fronts','Pressão e frentes'),T2('Isobars, highs and lows, so you can see the weather being made.','Isóbaras, altas e baixas — para veres o tempo a nascer.')],
-  [T2('Air, pollen, UV, sea','Ar, pólen, UV, mar'),T2('Surf and tides, air quality, pollen and official warnings.','Ondulação e marés, qualidade do ar, pólen e avisos oficiais.')]
- ].map((l,i)=>`<li class="sl-rise" style="--d:${i}"><h3>${l[0]}</h3><p>${l[1]}</p></li>`).join('');
- const spans=[['',7/24,2/24],['b',18.17/24,.83/24],['c',23/24,1/24],['c',0,2/24]].map(s=>`<i class="${s[0]}" style="--l:${(s[1]*100).toFixed(2)}%;--w:${(s[2]*100).toFixed(2)}%"></i>`).join('');
- const wins=[['',T2('Running','Corrida'),'07:00–09:00','9.0'],['b',T2('Golden-hour photos','Fotografia ao pôr do sol'),'18:10–19:00','7.8'],['c',T2('Stargazing','Observação de estrelas'),'23:00–02:00','8.4']]
-  .map(w=>`<li class="sl-rise"><span class="dot ${w[0]}"></span><h3>${w[1]}</h3><small>${w[2]}</small><b>${w[3]}</b></li>`).join('');
- const src=LX_SOURCES.map(s=>`<li><a href="${s[1]}" target="_blank" rel="noopener noreferrer" title="${T2(s[2][0],s[2][1])}">${s[0]}</a></li>`).join('');
- return`<div class="sl" id="lnx">
-<div class="sl-clock" aria-hidden="true"><b id="slClk">06:00</b><span id="slPh"></span></div>
-<section class="sl-s sl-hero" aria-labelledby="slTitle">
- <div class="sl-hl">
-  <h1 class="sl-h1" id="slTitle">${slWords(T2('The sky, explained.','O céu, explicado.'))}</h1>
-  <p class="sl-lead sl-rise" style="--d:3">${T2('Live weather for anywhere on Earth — with the science behind what you’re looking at.','Meteorologia em direto para qualquer ponto da Terra — com a ciência por detrás do que estás a ver.')}</p>
-  <div class="sl-rise" style="--d:4">${cta}
-   <button type="button" class="sl-home" id="lxHome" hidden>${LX_PIN}<span><small></small><b></b></span>${LX_ARROW}</button>
-   <p class="sl-note">${T2('Location is only requested when you press the button.','A tua localização só é pedida quando carregas no botão.')}</p></div>
- </div>
- <div class="sl-now sl-rise" id="slNow" style="--d:5" hidden>
-  <p class="sl-place" id="slPl"></p>
-  <div class="sl-t"><span id="slTn">—</span><sup>°</sup></div>
-  <p class="sl-c" id="slCn"></p>
-  <input type="range" id="slTr" min="0" max="24" value="0" aria-label="${T2('Travel through the next 24 hours','Viajar pelas próximas 24 horas')}">
-  <p class="sl-tl" id="slTl" aria-live="polite">${T2('Drag to travel through the next 24 hours','Arrasta para viajar pelas próximas 24 horas')}</p>
- </div>
- <div class="sl-world sl-rise" id="lxWorldList" style="--d:6" aria-label="${T2('Live right now','Em direto agora')}">${world}</div>
-</section>
-
-<section class="sl-s sl-layers" data-sec="layers" aria-labelledby="slLy">
- <div class="sl-lt"><h2 class="sl-h2 sl-rise" id="slLy">${T2('Every layer of the atmosphere, live.','Todas as camadas da atmosfera, em direto.')}</h2></div>
- <ul class="sl-list">${layers}</ul>
-</section>
-
-<section class="sl-pin" data-pin aria-labelledby="slEx"><div class="sl-pin-in">
- <h2 class="sl-vh" id="slEx">${T2('Explained, not just shown.','Explicado, não só mostrado.')}</h2>
- ${slRv(T2('It’s mild because Atlantic air is arriving ahead of a *warm front*, while *falling pressure* brings cloud in from the west by late afternoon.','Está ameno porque o ar do Atlântico chega à frente de uma *frente quente*, enquanto a *descida da pressão* traz nuvens de oeste ao fim da tarde.'),'sl-big')}
- <p class="sl-read sl-rise"><span>${T2('Sample · Sky Explained','Exemplo · Céu Explicado')}</span><span>${pf(1008)}</span><span>${pdS(-2.4)} / 3 h</span><span>${T2('Warm front · W','Frente quente · O')}</span></p>
-</div></section>
-
-<section class="sl-s sl-day" aria-labelledby="slDy">
- <h2 class="sl-h2 sl-rise" id="slDy">${T2('Made for your day.','Feito para o teu dia.')}</h2>
- <p class="sl-lead sl-rise" style="--d:1">${T2('SkyScore finds the best hours to run, shoot the sunset or look at the stars. The line below follows the sun as you scroll.','O SkyScore encontra as melhores horas para correr, fotografar o pôr do sol ou ver as estrelas. A linha abaixo segue o sol enquanto fazes scroll.')}</p>
- <div class="sl-ruler sl-rise" style="--d:2" aria-hidden="true">${spans}<u class="sl-ph"></u></div>
- <div class="sl-ticks" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
- <ul class="sl-wins" aria-label="SkyScore · ${T2('Sample','Exemplo')}">${wins}</ul>
-</section>
-
-<section class="sl-s sl-fact" aria-labelledby="slFt">
- <h2 class="sl-h2 sl-rise" id="slFt">${T2('For the curious.','Para os curiosos.')}</h2>
- <div class="lx-fbody sl-fbody sl-rise" style="--d:1">${lxFactHTML()}</div>
- ${fTot?`<div class="sl-fnav sl-rise" style="--d:2">${fIdx>=0?`<span class="sl-fc"><b id="lxFi">${String(fIdx+1).padStart(2,'0')}</b> / ${String(fTot).padStart(2,'0')}</span>`:''}<button type="button" class="sl-link" data-fact-next>${LX_SHUF}<span>${T2('Another fact','Outro facto')}</span></button></div>`:''}
- <p class="sl-term sl-rise" style="--d:3"><span>$</span> compare -loc1 Lisbon -loc2 Oymyakon<br><em>ΔT 41.2 °C · Δp +${pdS(13)}</em> <small>${T2('Skylab Terminal · sample','Terminal Skylab · exemplo')}</small></p>
-</section>
-
-<section class="sl-s sl-close" aria-labelledby="slEnd">
- <h2 class="sl-h2 sl-rise" id="slEnd">${T2('Now, look up at your own sky.','Agora, olha para o teu céu.')}</h2>
- <p class="sl-lead sl-rise" style="--d:1">${T2('Free, privacy-first, and built on open data.','Gratuito, focado na privacidade e feito com dados abertos.')}</p>
- <div class="sl-rise" style="--d:2">${cta}</div>
- <div class="sl-foot"><ul class="sl-src">${src}</ul><p><button type="button" data-priv>${T2('Privacy','Privacidade')}</button><span aria-hidden="true">·</span><a href="mailto:skylab.support@gmail.com">${T2('Contact','Contacto')}</a></p></div>
-</section>
-</div>`;
+ const image=lxChristmas()?'imgs/landing/winter-landing-image.png':'imgs/landing/landing-image.jpg';
+ const worlds=LX_WORLD.map((c,i)=>`<button class="lx-city" type="button" data-lx-city="${i}"><span>${escH(tr(c[0]))}</span><b data-temp="${i}">—°</b></button>`).join('');
+ const sources=LX_SOURCES.map(s=>`<li><a href="${s[1]}" target="_blank" rel="noopener noreferrer"><span>${s[0]}</span><small>${T2(s[2][0],s[2][1])}</small>${LX_ARROW}</a></li>`).join('');
+ const fact=lxFactHTML();
+ const christmas=document.documentElement.classList.contains('xmas')?`<section class="lx-santa" aria-labelledby="lxSantaTitle"><div class="lx-santa-copy"><h2 id="lxSantaTitle">${T2('The sky is busy on Christmas Eve.','Na noite de Natal, o céu fica movimentado.')}</h2><p>${T2('Before the sleigh sets off, check the wind, cloud and chance of snow. Then follow Santa’s festive route in our playful seasonal tracker.','Antes de o trenó partir, confirma o vento, as nuvens e a possibilidade de neve. Depois acompanha a rota festiva do Pai Natal na nossa simulação.')}</p><button class="lx-santa-button" type="button" data-lx-santa>${T2('Meet Santa','Acompanhar o Pai Natal')} ${LX_ARROW}</button><small>${T2('A Skylab holiday simulation · real tracking by NORAD','Uma simulação festiva do Skylab · rastreio real pelo NORAD')}</small></div><div class="lx-santa-mark" aria-hidden="true"><span>✦</span><i>Ho<br>Ho<br>Ho</i></div></section>`:'';
+ return`<div class="lx-landing" id="lnx">
+  <section class="lx-hero" style="--lx-hero-image:url('${image}')" aria-labelledby="lxTitle">
+  <div class="lx-hero-brand"><span class="lx-mark" aria-hidden="true"><svg viewBox="0 0 36 36"><ellipse cx="18" cy="18" rx="15" ry="6.5" transform="rotate(-34 18 18)" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="18" cy="18" r="2.3" fill="currentColor"/><path d="m9 8 1.2 2.4L13 11l-2.8.8L9 14l-1.1-2.2L5 11l2.9-.6z" fill="currentColor"/></svg></span><span>SkyLab</span></div>
+   <div class="lx-hero-content"><h1 id="lxTitle">${T2('The sky,','O céu,')}<br><em>${T2('explained.','explicado.')}</em></h1><p>${T2('Weather is the story. Science is the why.','O tempo é a história. A ciência explica porquê.')}</p><div class="lx-hero-actions"><button class="lx-primary" type="button" data-lx-scroll>${T2('Explore your sky','Explora o teu céu')} ${LX_ARROW}</button><button class="lx-ghost" type="button" data-locate>${LX_PIN}<span>${T2('Use my location','Usar a minha localização')}</span></button></div><small>${T2('Live forecasts · open science · anywhere on Earth','Previsões em direto · ciência aberta · em qualquer ponto da Terra')}</small></div>
+   <button class="lx-scroll" type="button" data-lx-scroll aria-label="${T2('Scroll to discover','Desce para descobrir')}">${LX_DOWN}</button><div class="lx-hero-caption">${T2('A changing sky, observed from the ground up.','Um céu em mudança, observado a partir da Terra.')}</div>
+  </section>
+  <section class="lx-intro lx-section" id="lxScience"><div class="lx-intro-index">SKYLAB / WEATHER & SCIENCE</div><div><h2>${T2('A forecast tells you what. We show you why.','A previsão diz-te o que acontece. Nós explicamos porquê.')}</h2><p>${T2('Follow pressure as it falls, watch a front cross the map, and see Atlantic air shape the day ahead. Skylab brings real forecast fields together with clear explanations of the forces moving overhead.','Segue a descida da pressão, vê uma frente atravessar o mapa e descobre como o ar do Atlântico molda o dia. O Skylab junta campos meteorológicos reais a explicações claras sobre os fenómenos que acontecem no céu.')}</p><button class="lx-text-link" type="button" data-lx-find>${T2('Start with a place','Começa por escolher um lugar')} ${LX_ARROW}</button></div></section>
+  <section class="lx-telemetry lx-section" aria-labelledby="lxTelemetryTitle"><div class="lx-section-heading"><div><p class="lx-overline">${T2('OBSERVATION · LISBON SAMPLE','OBSERVAÇÃO · EXEMPLO DE LISBOA')}</p><h2 id="lxTelemetryTitle">${T2('Telemetry','Telemetria')}</h2></div><p>${T2('A live reading from Lisbon, fetched from Open-Meteo. It is a city sample, not your device location.','Leitura em direto para Lisboa, obtida no Open-Meteo. É um exemplo de cidade, não a localização do teu dispositivo.')}</p></div><div class="lx-instruments" aria-live="polite">
+   <article class="lx-instrument lx-thermo"><div class="lx-instrument-head"><span>${T2('Air temperature','Temperatura do ar')}</span><b>01</b></div><div class="lx-temp-read"><div class="lx-thermo-graphic" role="img" aria-label="${T2('Thermometer','Termómetro')}"><span class="lx-thermo-track"><i id="lxTempFill"></i></span><i class="lx-thermo-bulb"></i><span class="lx-thermo-ticks"><i>30°</i><i>20°</i><i>10°</i><i>0°</i></span></div><div><strong id="lxTemp">—<sup>°</sup></strong><small id="lxCondition">${T2('Connecting to live data…','A ligar aos dados em direto…')}</small></div></div><div class="lx-instrument-foot"><span>${T2('2 m above ground','2 m acima do solo')}</span><span id="lxTime">—</span></div></article>
+   <article class="lx-instrument lx-pressure"><div class="lx-instrument-head"><span>${T2('Sea-level pressure','Pressão ao nível do mar')}</span><b>02</b></div><div class="lx-dial-wrap"><svg class="lx-dial" viewBox="0 0 180 110" role="img" aria-label="${T2('Barometer dial','Mostrador do barómetro')}"><path d="M24 92a66 66 0 0 1 132 0" fill="none" stroke="#d5d9d4" stroke-width="8" stroke-linecap="round"/><path id="lxPressureArc" d="M24 92a66 66 0 0 1 132 0" fill="none" stroke="#df8a3c" stroke-width="8" stroke-linecap="round" stroke-dasharray="207" stroke-dashoffset="105"/><path id="lxPressureNeedle" d="M90 88 122 42" stroke="#203b38" stroke-width="2.5" stroke-linecap="round"/><circle cx="90" cy="88" r="5" fill="#203b38"/><text x="19" y="108">960</text><text x="77" y="22">1013</text><text x="145" y="108">1060</text></svg><strong id="lxPressure">—<small> hPa</small></strong></div><div class="lx-instrument-foot"><span>${T2('Highs · lows · isobars','Altas · baixas · isóbaras')}</span><span>Open-Meteo</span></div></article>
+   <article class="lx-instrument lx-wind"><div class="lx-instrument-head"><span>${T2('Wind speed','Velocidade do vento')}</span><b>03</b></div><div class="lx-wind-display"><svg viewBox="0 0 240 86" role="img" aria-label="${T2('Anemometer wind-speed display','Indicador de velocidade do vento')}"><path d="M20 56h92M62 36h118M100 72h120" fill="none" stroke="#cfd5cc" stroke-width="2" stroke-linecap="round"/><path class="lx-wind-line" d="M20 56h92M62 36h118M100 72h120" fill="none" stroke="#367d72" stroke-width="2" stroke-linecap="round"/><circle cx="206" cy="56" r="10" fill="none" stroke="#367d72" stroke-width="2"/><path d="m206 46 3 10-3 10-3-10z" fill="#367d72"/></svg><strong id="lxWind">—<small> km/h</small></strong><span id="lxWindDir">${T2('Wind direction pending','Direção do vento a carregar')}</span></div><div class="lx-instrument-foot"><span>${T2('10 m above ground','10 m acima do solo')}</span><span>Open-Meteo</span></div></article>
+   <article class="lx-instrument lx-humidity"><div class="lx-instrument-head"><span>${T2('Relative humidity','Humidade relativa')}</span><b>04</b></div><div class="lx-humidity-display"><div class="lx-humidity-vessel"><i id="lxHumidityFill"></i><span>H₂O</span></div><strong id="lxHumidity">—<small>%</small></strong></div><div class="lx-instrument-foot"><span>${T2('Moisture in the near-surface air','Humidade no ar junto à superfície')}</span><span>Open-Meteo</span></div></article>
+  </div><p class="lx-data-status" id="lxDataStatus" role="status">${T2('Loading current conditions for Lisbon…','A carregar as condições atuais de Lisboa…')}</p></section>
+  <section class="lx-score lx-section" aria-labelledby="lxScoreTitle"><div class="lx-score-copy"><p class="lx-overline">${T2('A BETTER WAY TO PLAN OUTSIDE','UMA FORMA MELHOR DE PLANEAR LÁ FORA')}</p><h2 id="lxScoreTitle">${T2('Good skies have good timing.','O melhor céu também é uma questão de horas.')}</h2><p>${T2('SkyScore compares changing sky conditions to find useful windows for the things you love doing outside — from a calm run to a clear night for stargazing.','O SkyScore compara as condições do céu ao longo do dia e encontra boas janelas para as atividades de que gostas — de uma corrida sem chuva a uma noite limpa para observar as estrelas.')}</p><button class="lx-text-link" type="button" data-lx-find>${T2('Find your local forecast','Vê a previsão para a tua zona')} ${LX_ARROW}</button></div><div class="lx-score-art"><div class="lx-score-sun" aria-hidden="true"></div><p>${T2('A DAY, IN WINDOWS','UM DIA, POR JANELAS')}</p><div class="lx-score-line"><span>06</span><i></i><span>12</span><i></i><span>18</span><i></i><span>24</span></div><div class="lx-score-window"><b>08:00 — 10:00</b><span>${T2('Running · clearer skies','Corrida · abertas de céu limpo')}</span><strong>8.6 <small>/ 10</small></strong></div><div class="lx-score-window"><b>16:30 — 18:00</b><span>${T2('Golden hour · broken cloud','Hora dourada · nuvens dispersas')}</span><strong>9.2 <small>/ 10</small></strong></div><small class="lx-example-note">${T2('Illustrative example · scores vary with the live forecast','Exemplo ilustrativo · as pontuações variam com a previsão em direto')}</small></div></section>
+  <section class="lx-layers lx-section" aria-labelledby="lxLayersTitle"><div class="lx-layer-heading"><p class="lx-overline">${T2('ONE SKY · MANY SIGNALS','UM CÉU · MUITOS SINAIS')}</p><h2 id="lxLayersTitle">${T2('Look beneath the forecast.','Vê para lá da previsão.')}</h2></div><div class="lx-layer-list"><button class="lx-layer active" type="button" data-layer="radar"><span class="lx-layer-symbol lx-radar-symbol"><i></i></span><span><b>${T2('Rain radar & nowcast','Radar de chuva e previsão imediata')}</b><small>${T2('See rain moving now, then follow a 60-minute optical-flow estimate.','Vê a chuva em movimento e acompanha uma estimativa de 60 minutos por fluxo ótico.')}</small></span><span class="lx-layer-source">NASA · RAINVIEWER</span>${LX_ARROW}</button><button class="lx-layer" type="button" data-layer="wind"><span class="lx-layer-symbol lx-wind-symbol" aria-hidden="true"><i></i><i></i><i></i></span><span><b>${T2('Wind & air masses','Vento e massas de ar')}</b><small>${T2('Trace the flow and see where the air arriving over you began.','Segue o fluxo e descobre de onde vem o ar que está a chegar.')}</small></span><span class="lx-layer-source">NOAA / GFS</span>${LX_ARROW}</button><button class="lx-layer" type="button" data-layer="pressure"><span class="lx-layer-symbol lx-pressure-symbol">1013</span><span><b>${T2('Pressure, fronts & isobars','Pressão, frentes e isóbaras')}</b><small>${T2('Read the highs and lows shaping tomorrow’s weather.','Lê as altas e baixas pressões que moldam o tempo de amanhã.')}</small></span><span class="lx-layer-source">GFS 0.25°</span>${LX_ARROW}</button><button class="lx-layer" type="button" data-layer="more"><span class="lx-layer-symbol lx-more-symbol">+</span><span><b>${T2('Air, pollen, UV & sea','Ar, pólen, UV e mar')}</b><small>${T2('Explore air quality, pollen, sunshine, swell and official warnings.','Explora a qualidade do ar, pólen, radiação UV, ondulação e avisos oficiais.')}</small></span><span class="lx-layer-source">OPEN DATA</span>${LX_ARROW}</button></div><div class="lx-cities"><div class="lx-cities-head"><span>${T2('A planet in the same moment','O planeta neste mesmo instante')}</span><span>OPEN-METEO · LIVE</span></div><div class="lx-city-row" id="lxWorld">${worlds}</div></div></section>
+  <section class="lx-fact-section lx-section" aria-labelledby="lxFactTitle"><div class="lx-fact-date"><span id="lxFactTitle">${T2('THE DAILY SKY NOTE','NOTA DIÁRIA DO CÉU')}</span><i aria-hidden="true"></i><small>${new Date().toLocaleDateString(LOC(),{day:'2-digit',month:'short'}).toUpperCase()}</small></div><div class="lx-fact-body" id="lxFactBody" data-fact="${typeof dayN==='function'&&lxFacts()?Math.abs(dayN()%lxFacts().length):0}">${fact}</div><button class="lx-fact-next" type="button" data-fact-next>${LX_SHUFFLE}${T2('Another sky fact','Outro facto sobre o céu')}</button></section>
+  <section class="lx-terminal lx-section" aria-labelledby="lxTermTitle"><div class="lx-terminal-copy"><p class="lx-overline">${T2('FOR THE CURIOUS & THE COMMAND LINE','PARA CURIOSOS E FÃS DA LINHA DE COMANDOS')}</p><h2 id="lxTermTitle">${T2('The sky has a command line.','O céu também tem uma linha de comandos.')}</h2><p>${T2('Compare places, inspect atmospheric fields and experiment with a hands-on weather lab.','Compara lugares, consulta campos atmosféricos e experimenta um laboratório meteorológico interativo.')}</p><button class="lx-terminal-launch" type="button" data-lx-terminal><span>$_</span> ${T2('Open the Terminal','Abrir o Terminal')} ${LX_ARROW}</button></div><div class="lx-terminal-window" aria-label="${T2('Example Skylab Terminal session','Sessão de exemplo do Terminal Skylab')}"><div class="lx-term-top"><span><i></i><i></i><i></i></span><b>SKYLAB TERMINAL</b><small>SESSION / EXAMPLE</small></div><div class="lx-term-code"><p><b>skylab</b> <i>~</i> compare -loc1 Lisbon -loc2 Reykjavik</p><p class="lx-term-muted">${T2('ILLUSTRATIVE VALUES · NOT A LIVE REQUEST','VALORES ILUSTRATIVOS · NÃO SÃO UMA CONSULTA EM DIRETO')}</p><p><span>Lisbon</span> <b>+18.4°C</b> <i>p 1015.2 hPa · wind 12 km/h</i></p><p><span>Reykjavík</span> <b>+7.1°C</b> <i>p 1008.7 hPa · wind 23 km/h</i></p><p class="lx-term-output">ΔT <b>+11.3°C</b> &nbsp; Δp <b>+6.5 hPa</b></p><p class="lx-terminal-prompt">skylab <i>~</i> <span>_</span></p></div><div class="lx-term-foot">${T2('EXAMPLE OUTPUT · OPEN THE TERMINAL FOR CURRENT DATA','SAÍDA DE EXEMPLO · ABRE O TERMINAL PARA DADOS ATUAIS')}</div></div></section>
+  <section class="lx-sources lx-section" aria-labelledby="lxSourcesTitle"><div class="lx-sources-head"><p class="lx-overline">${T2('OPEN DATA · OPEN SCIENCE','DADOS ABERTOS · CIÊNCIA ABERTA')}</p><h2 id="lxSourcesTitle">${T2('Good science has good sources.','Boa ciência começa em boas fontes.')}</h2><p>${T2('Our thanks to the public agencies, researchers and open-data teams that make a closer look at the atmosphere possible.','Agradecemos às entidades públicas, investigadores e equipas de dados abertos que nos permitem observar a atmosfera com mais detalhe.')}</p></div><ul class="lx-source-list">${sources}</ul><div class="lx-live-world">${LX_PIN}<button type="button" data-locate>${T2('Find the forecast where you are','Encontra a previsão para onde estás')} ${LX_ARROW}</button></div></section>
+  <div class="lx-bottomline"><span>SkyLab — Weather & Science</span><span>${T2('Explore · Understand · Look up','Explora · Compreende · Olha para o céu')}</span></div>
+  ${christmas}
+ </div>`;
 }
 
-/* ---------- ações: pesquisa, geolocalização, cidades em direto ---------- */
-function lxFocusSearch(){
- if(!q)return;
- const go=()=>{q.focus({preventScroll:true});const box=q.closest('.search');if(box&&!still){box.classList.remove('lx-flash');void box.offsetWidth;box.classList.add('lx-flash')}};
- if(scrollY>10){window.scrollTo({top:0,behavior:still?'instant':'smooth'});setTimeout(go,still?0:320)}else go();
-}
-let lxLocBusy=false;
-function lxLocate(btn){
- if(lxLocBusy)return;
- if(!navigator.geolocation){toast(T2('This browser can’t share your location. Search for a city instead.','Este navegador não consegue partilhar a tua localização. Pesquisa antes uma cidade.'));lxFocusSearch();return}
- if(typeof skyPulse==='function'&&btn)skyPulse(btn);
- lxLocBusy=true;
- const btns=$$('[data-locate]');
- btns.forEach(b=>{const s=$('span',b);if(s&&!b.dataset.lbl)b.dataset.lbl=s.textContent;b.classList.add('busy');b.setAttribute('aria-busy','true');if(s)s.textContent=T2('Finding you…','A localizar-te…')});
- const reset=()=>{lxLocBusy=false;$$('[data-locate]').forEach(b=>{b.classList.remove('busy');b.removeAttribute('aria-busy');const s=$('span',b);if(s&&b.dataset.lbl){s.textContent=b.dataset.lbl;delete b.dataset.lbl}})};
- try{
-  navigator.geolocation.getCurrentPosition(
-   p=>{reset();show(+p.coords.latitude.toFixed(3),+p.coords.longitude.toFixed(3))},
-   e=>{reset();if(!$('#lnx'))return;
-    toast(e.code===1?T2('Location access is blocked. Search for a city instead.','Acesso à localização bloqueado. Pesquisa antes uma cidade.'):T2('Couldn’t get your location. Try again or search a city.','Não foi possível obter a tua localização. Tenta outra vez ou pesquisa uma cidade.'));
-    if(e.code===1)lxFocusSearch();
-   },
-   {enableHighAccuracy:false,timeout:12000,maximumAge:600000});
- }catch(e){reset();locate()}
-}
-let lxWorldTok=0;
-async function lxWorldLoad(root){
- const list=$('#lxWorldList',root);if(!list)return;
- list.onclick=e=>{const b=e.target.closest('[data-wi]');if(!b)return;const c=LX_WORLD[+b.dataset.wi];if(c)show(c[2],c[3],c[0],c[1])};
- if(!navigator.onLine||(navigator.connection&&navigator.connection.saveData))return;
- const tok=++lxWorldTok;
- const u=`https://api.open-meteo.com/v1/forecast?latitude=${LX_WORLD.map(c=>c[2].toFixed(2)).join(',')}&longitude=${LX_WORLD.map(c=>c[3].toFixed(2)).join(',')}&current=temperature_2m,weather_code,is_day&timezone=auto`;
- try{
-  const r=await fetch(u);if(!r.ok)throw new Error('open-meteo '+r.status);
-  const j=await r.json(),arr=Array.isArray(j)?j:[j];
-  if(tok!==lxWorldTok||!root.isConnected||arr.length<LX_WORLD.length||!arr[0]||!arr[0].current)return;
-  list.innerHTML=LX_WORLD.map((c,i)=>{const cu=arr[i].current,t=T(cu.temperature_2m),nm=tr(c[0]);
-   return`<button type="button" class="sl-wi" data-wi="${i}" aria-label="${escH(nm)}, ${t}° — ${T2('open forecast','abrir previsão')}"><span>${escH(nm)}</span><b>${t}°</b></button>`}).join('');
- }catch(e){/* silencioso */}
-}
-
-/* o produto a funcionar: previsão real do sítio aproximado do visitante + escala de 24 h que recolore o céu */
-let slFcTok=0;
-async function slForecast(root,h){
- const box=$('#slNow',root);if(!box||!h||!navigator.onLine)return;
- const tok=++slFcTok;
- try{
-  const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${(+h.lat).toFixed(2)}&longitude=${(+h.lon).toFixed(2)}&current=temperature_2m,weather_code,is_day&hourly=temperature_2m,weather_code,is_day&forecast_days=2&timezone=auto`);
-  if(!r.ok)throw new Error('open-meteo '+r.status);
-  const j=await r.json();if(tok!==slFcTok||!root.isConnected||!j.current||!j.hourly)return;
-  const c=j.current,H=j.hourly,i0=Math.max(0,H.time.findIndex(t=>t>=c.time.slice(0,13))),tr_=$('#slTr',root),lab=$('#slTl',root);
-  const stops=H.temperature_2m.slice(i0,i0+25).map((t,i,a)=>`${tempColor(t)} ${(i/(a.length-1)*100).toFixed(1)}%`).join(',');
-  tr_.style.background=`linear-gradient(90deg,${stops})`;
-  $('#slPl',root).textContent=h.name||'';
-  const paint=v=>{
-   const k=i0+v,t=v?H.temperature_2m[k]:c.temperature_2m,code=v?H.weather_code[k]:c.weather_code,day=v?H.is_day[k]:c.is_day;
-   $('#slTn',root).textContent=T(t);$('#slCn',root).innerHTML=`${emoji(code,day)} ${LABEL[code]||''}`;
-   lab.textContent=v?new Date(H.time[k]).toLocaleString(LOC(),{weekday:'short',hour:'numeric'}):T2('Now','Agora');
-   theme(t,cat(code,day));
-  };
-  tr_.oninput=()=>paint(+tr_.value);paint(0);box.hidden=false;
- }catch(e){/* silencioso: a escala fica escondida */}
-}
-
-function landing(){
- clearInterval(tickT);lastKey='';data=null;place=null;ipmaUpdate(null);
- const hr=new Date().getHours(),night=hr<6||hr>=20;
- theme(16,night?'night':'clear');                           // paleta da app (temperatura → cor); a previsão real refina-a
- document.title=tr('Skylab — Weather & Science');
- main.className='lnd lnx sl';
- main.innerHTML=lxHTML();
- $$('[data-locate]',main).forEach(b=>{b.onclick=()=>lxLocate(b)});
- $$('[data-surprise]',main).forEach(b=>{b.onclick=surprise});
- $$('[data-fact-next]',main).forEach(b=>{b.onclick=()=>lxFactNext(b)});
- const root=$('#lnx');if(root)lxWorldLoad(root);
- globeStart();
-}
+let lxLocBusy=false,lxWorldToken=0,lxTelemetryToken=0,lxRouteObserver=null,lxScrollTick=null,lxRevealObserver=null;
+function lxChristmas(){const d=new Date();return document.documentElement.classList.contains('xmas')||d.getMonth()===11||(d.getMonth()===0&&d.getDate()===1)}
+function lxSeasonalAssets(){if(!lxChristmas())return;document.documentElement.classList.add('xmas');if(!document.querySelector('[data-lx-xmas-css]')){const link=document.createElement('link');link.rel='stylesheet';link.href='xmas.css';link.dataset.lxXmasCss='';document.head.appendChild(link)}if(!window.SkyXmas&&!document.querySelector('[data-lx-xmas-js]')){const script=document.createElement('script');script.src='js/xmas.js';script.dataset.lxXmasJs='';document.body.appendChild(script)}}
+function lxFocusSearch(){if(!q)return;const go=()=>{q.focus({preventScroll:true});const box=q.closest('.search');if(box){box.classList.remove('lx-flash');void box.offsetWidth;box.classList.add('lx-flash')}};if(scrollY>10){window.scrollTo({top:0,behavior:'smooth'});setTimeout(go,350)}else go()}
+function lxLocate(btn){if(lxLocBusy)return;if(!navigator.geolocation){toast(T2('This browser can’t share your location. Search for a city instead.','Este navegador não consegue partilhar a tua localização. Pesquisa antes uma cidade.'));lxFocusSearch();return}if(typeof skyPulse==='function'&&btn)skyPulse(btn);lxLocBusy=true;$$('[data-locate]').forEach(b=>{b.disabled=true;b.dataset.old=b.innerHTML;b.classList.add('busy');b.textContent=T2('Finding you…','A localizar-te…')});const reset=()=>{lxLocBusy=false;$$('[data-locate]').forEach(b=>{b.disabled=false;b.classList.remove('busy');if(b.dataset.old)b.innerHTML=b.dataset.old;delete b.dataset.old})};try{navigator.geolocation.getCurrentPosition(p=>{reset();show(+p.coords.latitude.toFixed(3),+p.coords.longitude.toFixed(3))},e=>{reset();toast(e.code===1?T2('Location access is blocked. Search for a city instead.','O acesso à localização está bloqueado. Pesquisa uma cidade.'):T2('Couldn’t get your location. Try again or search for a city.','Não foi possível obter a localização. Tenta novamente ou pesquisa uma cidade.'))},{enableHighAccuracy:false,timeout:12000,maximumAge:600000})}catch(e){reset();locate()}}
+async function lxWorldLoad(root){const list=$('#lxWorld',root);if(!list||!navigator.onLine)return;const token=++lxWorldToken,url=`https://api.open-meteo.com/v1/forecast?latitude=${LX_WORLD.map(c=>c[2].toFixed(2)).join(',')}&longitude=${LX_WORLD.map(c=>c[3].toFixed(2)).join(',')}&current=temperature_2m&timezone=auto`;try{const r=await fetch(url);if(!r.ok)throw Error('Open-Meteo '+r.status);const j=await r.json(),arr=Array.isArray(j)?j:[j];if(token!==lxWorldToken||!root.isConnected)return;arr.forEach((v,i)=>{const el=$(`[data-temp="${i}"]`,list);if(el&&v.current)el.textContent=`${T(v.current.temperature_2m)}°`})}catch(e){const status=$('.lx-cities-head span:last-child',root);if(status)status.textContent=T2('LIVE DATA UNAVAILABLE','DADOS EM DIRETO INDISPONÍVEIS')}}
+async function lxTelemetry(root){const status=$('#lxDataStatus',root);if(!status||!navigator.onLine){if(status)status.textContent=T2('Live readings are unavailable offline.','As leituras em direto não estão disponíveis sem ligação.');return}const token=++lxTelemetryToken;try{const url='https://api.open-meteo.com/v1/forecast?latitude=38.7223&longitude=-9.1393&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,pressure_msl,wind_speed_10m,wind_direction_10m&timezone=Europe%2FLisbon';const r=await fetch(url);if(!r.ok)throw Error('Open-Meteo '+r.status);const j=await r.json();if(token!==lxTelemetryToken||!root.isConnected||!j.current)throw Error('No current reading');const c=j.current,t=c.temperature_2m,p=c.pressure_msl,w=c.wind_speed_10m,h=c.relative_humidity_2m,when=new Date(c.time);$('#lxTemp',root).innerHTML=`${T(t)}<sup>°</sup>`;$('#lxCondition',root).textContent=typeof LABEL!=='undefined'?(LABEL[c.weather_code]||T2('Current conditions','Condições atuais')):T2('Current conditions','Condições atuais');$('#lxPressure',root).innerHTML=`${Math.round(p)}<small> hPa</small>`;$('#lxWind',root).innerHTML=`${Math.round(w)}<small> km/h</small>`;$('#lxHumidity',root).innerHTML=`${Math.round(h)}<small>%</small>`;$('#lxWindDir',root).textContent=`${lxDirection(c.wind_direction_10m)} · ${T2('from the','de')} ${Math.round(c.wind_direction_10m)}°`;$('#lxTime',root).textContent=when.toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'});$('#lxTempFill',root).style.height=`${Math.max(4,Math.min(96,(t+10)/50*100))}%`;$('#lxHumidityFill',root).style.height=`${Math.max(4,Math.min(96,h))}%`;const offset=207-Math.max(0,Math.min(207,(p-960)/100*207));$('#lxPressureArc',root).setAttribute('stroke-dashoffset',offset);const angle=-90+Math.max(0,Math.min(1,(p-960)/100))*180,rad=angle*Math.PI/180,nx=90+47*Math.cos(rad),ny=88+47*Math.sin(rad);$('#lxPressureNeedle',root).setAttribute('d',`M90 88 ${nx.toFixed(1)} ${ny.toFixed(1)}`);status.textContent=`${T2('Latest available reading','Última leitura disponível')} · ${when.toLocaleString(LOC(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · Open-Meteo`;status.classList.add('loaded')}catch(e){if(!root.isConnected)return;status.textContent=T2('Live readings could not be loaded. Check your connection and try again.','Não foi possível carregar as leituras em direto. Verifica a ligação e tenta novamente.');status.classList.add('error')}}
+function lxDirection(d){const dirs=[T2('N','N'),T2('NE','NE'),T2('E','E'),T2('SE','SE'),T2('S','S'),T2('SW','SO'),T2('W','O'),T2('NW','NO')];return dirs[Math.round((d%360)/45)%8]}
+function lxFactNext(){const F=lxFacts();if(!F)return;const el=$('#lxFactBody');if(!el)return;let idx=Number(el.dataset.fact);if(!Number.isFinite(idx))idx=typeof dayN==='function'?dayN()%F.length:0;idx=(idx+1)%F.length;const f=F[idx];el.dataset.fact=String(idx);const pt=LANG==='pt';el.innerHTML=`<article class="lx-fact-copy"><p class="lx-fact-tag">${escH(tr(f[0]))} · ${new Date().toLocaleDateString(LOC(),{day:'numeric',month:'long'})}</p><h3>${escH(pt&&f[3]?f[3][0]:f[1])}</h3><p>${escH(pt&&f[3]?f[3][1]:f[2])}</p></article>`;el.classList.remove('changing');void el.offsetWidth;el.classList.add('changing')}
+function lxScrollReveal(root){document.body.classList.add('landing-shell');const footer=document.querySelector('footer');if(footer)footer.hidden=true;let navHasArrived=false;lxScrollTick=()=>{if(scrollY>120)navHasArrived=true;document.body.classList.toggle('lx-scrolled',navHasArrived)};window.removeEventListener('scroll',lxScrollTick);window.addEventListener('scroll',lxScrollTick,{passive:true});lxScrollTick();if(lxRouteObserver)lxRouteObserver.disconnect();lxRouteObserver=new MutationObserver(()=>{if(!main.classList.contains('lnd')){document.body.classList.remove('landing-shell','lx-scrolled');if(footer)footer.hidden=false;window.removeEventListener('scroll',lxScrollTick);if(lxRevealObserver)lxRevealObserver.disconnect();lxRouteObserver.disconnect();lxRouteObserver=null}});lxRouteObserver.observe(main,{attributes:true,attributeFilter:['class']});root.querySelectorAll('.lx-section').forEach(x=>x.classList.add('lx-watch'));if('IntersectionObserver'in window){if(lxRevealObserver)lxRevealObserver.disconnect();lxRevealObserver=new IntersectionObserver(items=>items.forEach(item=>{if(item.isIntersecting){item.target.classList.add('is-in');lxRevealObserver.unobserve(item.target)}}),{threshold:.12});root.querySelectorAll('.lx-watch').forEach(x=>lxRevealObserver.observe(x))}}
+function landing(){clearInterval(tickT);lastKey='';data=null;place=null;ipmaUpdate(null);lxSeasonalAssets();const hr=new Date().getHours(),night=hr<6||hr>=20;if(typeof landTheme==='function')landTheme(16,night?'night':'clear');document.title=tr('Skylab — Weather & Science');main.className='lnd lx';main.innerHTML=lxHTML();const root=$('#lnx');lxScrollReveal(root);lxWorldLoad(root);lxTelemetry(root);main.removeEventListener('click',lxClick);main.addEventListener('click',lxClick);}
+function lxClick(e){const b=e.target.closest('button');if(!b)return;if(b.matches('[data-locate]'))lxLocate(b);else if(b.matches('[data-lx-find]'))lxFocusSearch();else if(b.matches('[data-lx-scroll]'))$('#lxScience')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});else if(b.matches('[data-lx-city]')){const c=LX_WORLD[+b.dataset.lxCity];if(c)show(c[2],c[3],c[0],c[1])}else if(b.matches('[data-fact-next]'))lxFactNext();else if(b.matches('[data-lx-terminal]')){if(typeof termOpen==='function')termOpen();else if($('#termBtn'))$('#termBtn').click()}else if(b.matches('[data-lx-santa]')){if(window.SkyXmas&&typeof SkyXmas.open==='function')SkyXmas.open()}else if(b.matches('.lx-layer')){const list=$$('.lx-layer',main),idx=list.indexOf(b);list.forEach((x,i)=>{x.classList.toggle('active',i===idx);x.setAttribute('aria-pressed',String(i===idx))});const label=$('.lx-layer-source',b);if(label){const names=[['NASA · RAINVIEWER','NASA · RAINVIEWER'],['NOAA / GFS','NOAA / GFS'],['GFS 0.25°','GFS 0,25°'],['OPEN DATA','DADOS ABERTOS']];label.textContent=LANG==='pt'?names[idx][1]:names[idx][0]}}}
+function surprise(){const c=EXTREMES[Math.floor(Math.random()*EXTREMES.length)];show(c[2],c[3],c[0],c[1])}
 const EXTREMES=[['Oymyakon','Sakha, Russia',63.46,142.79],['Cherrapunji','Meghalaya, India',25.27,91.72],['Ushuaia','Tierra del Fuego, Argentina',-54.8,-68.3],['Singapore','Singapore',1.35,103.82],['Reykjavík','Iceland',64.15,-21.94],['Dubai','United Arab Emirates',25.2,55.27],['Quito','Ecuador',-.18,-78.47],['Cairo','Egypt',30.04,31.24],['Vancouver','Canada',49.28,-123.12],['Nairobi','Kenya',-1.29,36.82]];
-function surprise(){const p=EXTREMES[Math.floor(Math.random()*EXTREMES.length)];show(p[2],p[3],p[0],p[1])}
