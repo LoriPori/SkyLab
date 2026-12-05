@@ -218,8 +218,13 @@ Object.assign(PT,{
  'Location access is blocked. Search for a city instead.':'Acesso à localização bloqueado. Pesquisa antes uma cidade.',
  'Couldn’t get your location. Try again or search a city.':'Não foi possível obter a tua localização. Tenta outra vez ou pesquisa uma cidade.',
  'Fronts':'Frentes','Best today':'Melhor hoje','Warm front':'Frente quente','Atlantic air':'Ar do Atlântico','PM cloud':'Nuvens à tarde',
- 'Show another fact':'Mostrar outro facto','Another fact':'Outro facto','Above the atmosphere':'Acima da atmosfera',
- 'NASA Blue Marble · live day/night terminator':'NASA Blue Marble · terminador dia/noite em direto'
+ 'Show another fact':'Mostrar outro facto','Another fact':'Outro facto',
+ 'Daily atmospheric science':'Ciência da atmosfera, todos os dias',
+ 'Sample':'Exemplo','outdoor windows':'janelas exteriores','Warm Front':'Frente Quente',
+ 'Telemetry sample':'Amostra de telemetria',
+ 'Tools & Preferences':'Ferramentas e preferências','Tools':'Ferramentas','Language':'Idioma',
+ 'Locate Me':'Localizar-me','Surprise Location':'Local surpresa','Install App':'Instalar app',
+ 'Hurricane tracker':'Monitor de furacões','Terminal View':'Vista de Terminal','Clear':'Limpar','Sign In':'Iniciar sessão'
 });
 const LOW={};Object.values(LABEL).forEach(en=>{if(PT[en])LOW[en.toLowerCase()]=PT[en].toLowerCase()});
 const TW={Freezing:'Gelado',Cold:'Frio',Cool:'Fresco',Mild:'Ameno',Warm:'Quente',Hot:'Muito quente'};

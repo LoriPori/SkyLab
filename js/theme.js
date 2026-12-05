@@ -25,12 +25,12 @@ function theme(tC,k){
  s.setProperty('--acc',mix(base,'#0c2a52',.52));
  themeMeta(base,b2);
 }
-function landTheme(night,k){                       // página inicial: cor própria, não depende da temperatura
- if(night){theme(10,k);return}                     // noite: igual ao que já tinhas
- const base='#2b8fd6',s=document.documentElement.style;
- s.setProperty('--a',base);
- s.setProperty('--b',mix(base,'#0c2a52',.30));     // o fim do degradê escurece em vez de clarear
- s.setProperty('--acc',mix(base,'#0c2a52',.52));
- themeMeta(base,mix(base,'#0c2a52',.30));
+function landTheme(night,k){                       // página inicial: fundo mineral claro (Comp 3), salvo modo Natal
+ if(document.documentElement.classList.contains('xmas')){if(night){theme(10,k);return}}
+ const s=document.documentElement.style;
+ s.setProperty('--a','#ebf1f6');
+ s.setProperty('--b','#dfe8f0');
+ s.setProperty('--acc','#15549a');
+ themeMeta('#ebf1f6','#dfe8f0');
 }
 function tempColor(c){const t=Math.max(-10,Math.min(38,c)),hue=208-((t+10)/48)*182;return`hsl(${hue.toFixed(0)},72%,58%)`}
