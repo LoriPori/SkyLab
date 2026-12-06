@@ -1842,7 +1842,7 @@ html.is-mobile .ringw{display:flex;align-items:center;gap:14px;text-align:left}
 html.is-mobile .ringw small{display:block;margin:0;font-size:15px;font-weight:650;color:var(--m-ink)}
 html.is-mobile .ticker{margin:0;padding:14px 16px;min-height:56px;border-radius:var(--m-r);background:var(--m-card);color:var(--m-ink);text-shadow:none;font-size:14.5px;align-items:center;box-shadow:0 10px 30px -14px rgba(5,25,55,.42);border:1px solid rgba(255,255,255,.9)}
 html.is-mobile .ticker .spark{color:var(--acc)}
-html.is-mobile .ticker .tkb{opacity:1;color:#35506f;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+html.is-mobile .ticker .tkb{opacity:1;color:#35506f;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical}
 html.is-mobile footer{margin:var(--m-gap) 0 calc(var(--m-bar) + 4px);padding:14px 16px;border-radius:20px;background:var(--m-card);color:var(--m-mut);text-shadow:none;font-size:12.5px;line-height:1.6;text-align:center}
 html.is-mobile footer a{color:var(--acc);font-weight:600}
 html.is-mobile body:has(main.lnd) footer{margin-bottom:calc(22px + env(safe-area-inset-bottom,0px));background:rgba(9,30,60,.4);color:#fff}
@@ -2842,3 +2842,283 @@ html.is-mobile .sl-wins{grid-template-columns:1fr}
 html.is-mobile .sl-fact,html.is-mobile .sl-close{min-height:90svh}
 html.is-mobile .sl-close{padding-bottom:calc(var(--m-bar,0px) + 28px + env(safe-area-inset-bottom,0px))}
 html.is-mobile .sl-clock{right:auto;left:var(--sl-pad);bottom:calc(var(--m-bar,0px) + 12px + env(safe-area-inset-bottom,0px))}
+
+/* Skylab landing redesign · expressive panels, exact instrument geometry, live interactions */
+body.landing-shell header {
+  z-index: 1000;
+  background: rgba(12, 31, 44, .78);
+  color: #f7f5ef;
+  box-shadow: 0 16px 38px rgba(4, 17, 25, .2);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+body.landing-shell header .search {
+  flex: 2 1 260px;
+  min-height: 46px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(245, 248, 246, .16);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.1);
+}
+body.landing-shell header .search input {
+  height: 46px;
+  border: 0 !important;
+  border-radius: inherit !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #fff;
+}
+body.landing-shell header .search input:focus { outline: none; }
+body.landing-shell header .search input::placeholder { color: #e4ebeb; opacity: 1; }
+body.landing-shell header .search kbd { border: 0; background: rgba(255,255,255,.12); color: #eff5f5; }
+body.landing-shell header .pill { border: 0; border-radius: 999px; background: rgba(255,255,255,.1); color: #fff; }
+body.landing-shell header .pill:hover { background: rgba(255,255,255,.2); }
+body.landing-shell.lx-scrolled header { transform: translate(-50%,0); opacity: 1; pointer-events: auto; }
+
+.lx-intro { grid-template-columns: minmax(0, .92fr) minmax(340px, 1fr); align-items: center; gap: clamp(42px, 7vw, 110px); }
+.lx-intro>div:last-child { padding: clamp(4px, 2vw, 28px) 0; }
+.lx-intro .lx-overline { margin-bottom: 22px; color: #4a7569; }
+.lx-desert-feature {
+  position: relative; min-height: clamp(360px, 44vw, 570px); margin: 0;
+  overflow: hidden; border-radius: 28px; isolation: isolate; background: #111a1d;
+  box-shadow: 0 32px 72px rgba(20,34,32,.17);
+}
+.lx-desert-feature::after {
+  content: ""; position: absolute; inset: 36% 0 0; z-index: 0; pointer-events: none;
+  background: linear-gradient(180deg,transparent,rgba(8,15,19,.78));
+}
+.lx-desert-feature>img {
+  position: absolute; inset: -2%; width: 104%; height: 104%; object-fit: cover; object-position: center 54%;
+  transform: scale(1.055) translate3d(0,var(--lx-photo-shift,0px),0);
+  transition: filter .7s ease, transform .2s linear; will-change: transform;
+}
+.lx-desert-feature:hover>img { filter: saturate(1.12) brightness(1.06); }
+.lx-desert-feature figcaption {
+  position: absolute; z-index: 1; right: 0; bottom: 0; left: 0;
+  display: grid; gap: 9px; padding: 27px 30px 28px; color: #fffaf0;
+}
+.lx-desert-feature figcaption>span { color: #edc87e; font: 9px "Fira Code",monospace; letter-spacing: .15em; }
+.lx-desert-feature figcaption>b { max-width: 440px; font: 400 clamp(27px,3vw,40px)/1 var(--serif); }
+.lx-desert-feature figcaption>small { color: rgba(255,250,240,.76); font-size: 11px; }
+.lx-photo-orbit { position: absolute; z-index: 1; top: 28px; right: 28px; width: 72px; height: 72px; border: 1px solid rgba(255,255,255,.48); border-radius: 50%; }
+.lx-photo-orbit::before,.lx-photo-orbit::after { content:""; position:absolute; border:1px solid rgba(255,255,255,.58); border-radius:50%; }
+.lx-photo-orbit::before { inset:12px; }
+.lx-photo-orbit::after { width:5px;height:5px;top:15px;right:9px;background:#f4c66b;box-shadow:0 0 14px #f4c66b; }
+
+.lx-instruments { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; align-items:stretch; }
+.lx-instrument {
+  min-width:0; padding:21px 20px 17px !important; border:0!important; border-radius:20px;
+  background:linear-gradient(155deg,#fffefa,#ecefe7)!important;
+  box-shadow:0 18px 36px rgba(23,42,39,.08)!important;
+  transition:transform .35s cubic-bezier(.16,1,.3,1),box-shadow .35s ease,background .35s ease;
+}
+.lx-instrument:hover { transform:translateY(-5px);box-shadow:0 24px 44px rgba(23,42,39,.13)!important; }
+.lx-instrument-head { display:flex;align-items:center;justify-content:space-between;gap:12px;color:#234039;font-size:12px;font-weight:650; }
+.lx-instrument-head>small { color:#718078;font:8px "Fira Code",monospace;letter-spacing:.04em;text-align:right; }
+.lx-instrument-stage { min-height:190px;display:flex;align-items:center;justify-content:center;gap:12px;margin:12px 0 8px; }
+.lx-temp-stage { justify-content:center; }
+.lx-thermo-svg { width:132px;height:170px;overflow:visible;flex:none; }
+.lx-thermo-shell { fill:url(#lxTempGlass);stroke:#667c6c;stroke-width:3; }
+.lx-thermo-liquid { fill:none;stroke:url(#lxTempFluid);stroke-width:9;stroke-linecap:round;transition:d .8s cubic-bezier(.16,1,.3,1); }
+.lx-thermo-bulb { fill:#e38250;stroke:#714c3b;stroke-width:2;transition:fill .5s ease; }
+.lx-thermo-scale line { stroke:#647970;stroke-width:1.5; }
+.lx-thermo-scale text { fill:#556a60;font:8px "Fira Code",monospace; }
+.lx-reading-stack { display:grid;gap:8px;min-width:0; }
+.lx-reading-stack strong { color:#193a34;font:500 clamp(31px,3vw,46px)/.95 "Fira Code",monospace;letter-spacing:-.08em;white-space:nowrap; }
+.lx-reading-stack strong sup { font-size:.45em;vertical-align:top; }
+.lx-reading-stack>span { max-width:110px;color:#587067;font-size:10px;line-height:1.4; }
+.lx-pressure-stage { flex-direction:column;gap:-4px; }
+.lx-pressure-dial { width:min(100%,202px);height:auto;overflow:visible; }
+.lx-gauge-base { fill:none;stroke:#d9ded5;stroke-width:7;stroke-linecap:round; }
+.lx-gauge-progress { fill:none;stroke:#dc8b48;stroke-width:7;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset .9s cubic-bezier(.16,1,.3,1); }
+.lx-gauge-ticks line { stroke:#506b60;stroke-width:1.1; }
+.lx-gauge-ticks line.major { stroke:#253f37;stroke-width:1.8; }
+.lx-gauge-label { fill:#40584f;font:7px "Fira Code",monospace; }
+.lx-gauge-needle { fill:none;stroke:#203a35;stroke-width:3;stroke-linecap:round;transition:d .85s cubic-bezier(.16,1,.3,1); }
+.lx-gauge-hub { fill:#e0a34e;stroke:#203a35;stroke-width:2; }
+.lx-gauge-unit { fill:#84938a;font:6px "Fira Code",monospace;letter-spacing:.14em; }
+.lx-pressure-stage>strong,.lx-humidity-stage>strong { display:block;margin-top:-3px;color:#193a34;font:20px "Fira Code",monospace; }
+.lx-pressure-stage>strong small,.lx-humidity-stage>strong small { color:#64766c;font-size:10px; }
+.lx-wind-stage { position:relative;display:grid;grid-template-rows:132px auto;gap:0; }
+.lx-windsock { width:100%;height:130px;overflow:visible; }
+.lx-sock-mast { fill:none;stroke:#314c43;stroke-width:6;stroke-linecap:round; }
+.lx-sock-bearing { fill:#e4b45c;stroke:#314c43;stroke-width:3; }
+.lx-sock-body { fill:url(#lxSockFabric);stroke:#344e45;stroke-width:2.4;stroke-linejoin:round; }
+.lx-sock-stripe { fill:#bf4040; }
+.lx-sock-seam { fill:none;stroke:rgba(70,80,70,.23);stroke-width:1; }
+.lx-sock-assembly { transform-box:view-box;transition:transform .8s cubic-bezier(.16,1,.3,1); }
+.lx-wind-lines { fill:none;stroke:#539b92;stroke-width:2.7;stroke-linecap:round;stroke-dasharray:12 9;animation:lxBreeze 1.3s linear infinite; }
+@keyframes lxBreeze { to { stroke-dashoffset:-42; } }
+.lx-windsock text { fill:#66796f;font:8px "Fira Code",monospace;letter-spacing:.07em; }
+.lx-wind-meter-base,.lx-wind-meter-fill { fill:none;stroke:#d1dad1;stroke-width:4;stroke-linecap:round; }
+.lx-wind-meter-fill { stroke:#4a8f83;stroke-dasharray:3 7;transition:d .7s cubic-bezier(.16,1,.3,1); }
+.lx-wind-reading { position:absolute;right:4px;bottom:2px;display:flex;align-items:end;justify-content:space-between;width:calc(100% - 8px); }
+.lx-wind-reading strong { font-size:24px; }
+.lx-wind-reading strong small { font-size:9px;letter-spacing:0; }
+.lx-wind-reading>span { max-width:78px;text-align:right;font-size:8px; }
+.lx-humidity-stage { min-height:190px;flex-direction:column;gap:0; }
+.lx-hygrometer { width:166px;height:auto;overflow:visible; }
+.lx-hygro-case { fill:#d6ded1;stroke:#31483f;stroke-width:3; }
+.lx-hygro-inset { fill:url(#lxHygroFace);stroke:#c0cbc0;stroke-width:1; }
+.lx-hygro-arc-base { fill:none;stroke:#d1d9cf;stroke-width:5;stroke-linecap:round; }
+.lx-hygro-arc { fill:none;stroke:#468b85;stroke-width:5;stroke-linecap:round;stroke-dasharray:0 100;transition:stroke-dasharray .8s cubic-bezier(.16,1,.3,1); }
+.lx-hygro-ticks line { stroke:#687d70;stroke-width:1; }
+.lx-hygro-ticks line.major { stroke:#31483f;stroke-width:1.8; }
+.lx-hygro-labels text { fill:#4e655a;font:8px "Fira Code",monospace;text-anchor:middle; }
+.lx-hygro-title { fill:#718178;font:5.5px "Fira Code",monospace;letter-spacing:.16em;text-anchor:middle; }
+.lx-hygro-needle { fill:none;stroke:#263e39;stroke-width:2.5;stroke-linecap:round;transition:d .85s cubic-bezier(.16,1,.3,1); }
+.lx-hygro-hub { fill:#e5ad56;stroke:#263e39;stroke-width:1.7; }
+.lx-humidity-stage>strong { font:18px "Fira Code",monospace; }
+.lx-instrument-foot { display:flex;justify-content:space-between;gap:8px;padding-top:13px;border-top:1px solid rgba(40,64,58,.12);color:#78847c;font:8px/1.35 "Fira Code",monospace; }
+.lx-instrument-foot>span:last-child { text-align:right; }
+
+.lx-score-art { position:relative;overflow:hidden;padding:32px!important;border-radius:26px;background:linear-gradient(140deg,#163d42,#1a4949 65%,#285c57)!important;box-shadow:0 25px 60px rgba(13,36,32,.22);color:#f7f5eb; }
+.lx-score-live-label { display:flex;align-items:center;justify-content:space-between;gap:12px;color:#fff4d7!important;font:10px "Fira Code",monospace;letter-spacing:.1em; }
+.lx-score-live-label>span { display:inline-flex;align-items:center;gap:8px;color:#c5ded1;font-size:8px; }
+.lx-score-live-label i,.lx-cities-head .lx-live-dot { width:7px;height:7px;border-radius:50%;background:#79d3a0;box-shadow:0 0 0 5px rgba(121,211,160,.12);animation:lxLivePulse 1.8s ease-out infinite; }
+@keyframes lxLivePulse { 70% { box-shadow:0 0 0 10px rgba(121,211,160,0); } 100% { box-shadow:0 0 0 5px rgba(121,211,160,0); } }
+.lx-score-timeline { display:grid;grid-auto-flow:column;grid-auto-columns:1fr;align-items:end;gap:4px;height:62px;margin:23px 0 21px;padding:0 0 7px;border-bottom:1px solid rgba(245,243,231,.24); }
+.lx-score-timeline i { display:block;align-self:end;height:var(--score-height,20px);border-radius:4px 4px 1px 1px;background:#b8c5a5;opacity:.76; }
+.lx-score-timeline i.good { background:#e9bc62;opacity:1; }
+.lx-score-timeline i.fair { background:#91b5a2; }
+.lx-score-timeline i.low { background:#748a83;opacity:.62; }
+.lx-score-window { grid-template-columns:1fr auto;gap:7px 16px;padding:17px 0;border-top:1px solid rgba(244,243,238,.18); }
+.lx-score-window>b { color:#fff9ed;font-size:11px; }
+.lx-score-window>span { color:#d5e0d9;font-size:11px; }
+.lx-score-window>strong { color:#ffd27a;font-size:23px; }
+.lx-score-window>strong i { font-style:normal; }
+.lx-score-window>strong small { color:#c8d8d0;font-size:9px; }
+.lx-score-method { display:block;margin-top:12px;color:#c4d2cb;font-size:9px;line-height:1.6; }
+
+.lx-cities { margin-top:76px; }
+.lx-cities-head { align-items:center;padding-bottom:17px; }
+.lx-cities-head>span:first-child { font:400 25px/1 var(--serif); }
+.lx-cities-head>span:last-child { color:#bcd3c7;font-size:9px; }
+.lx-city-row { grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding-top:14px; }
+.lx-city {
+  min-height:88px;display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:11px;
+  padding:12px 14px!important;border:0!important;border-radius:14px;background:rgba(246,247,237,.075);
+  transition:background .25s ease,transform .28s cubic-bezier(.16,1,.3,1),box-shadow .25s ease;
+}
+.lx-city:hover { transform:translateY(-3px);background:rgba(246,247,237,.13);box-shadow:0 12px 25px rgba(0,0,0,.12); }
+.lx-city-icon { display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:rgba(214,227,211,.1);color:#e6c576; }
+.lx-city-icon svg { width:33px;height:30px;fill:none;stroke:currentColor;stroke-width:2.7;stroke-linecap:round;stroke-linejoin:round; }
+.lx-city-copy { display:grid;gap:5px;min-width:0; }
+.lx-city-copy>span { overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f4f3ee;font-size:12px; }
+.lx-city-copy>small { overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#bdc9c0;font-size:9px; }
+.lx-city>b { color:#f0c46b;font:15px "Fira Code",monospace;white-space:nowrap; }
+
+.lx-fact-section { position:relative;grid-template-columns:.75fr 1.8fr;gap:6vw; }
+.lx-fact-today { color:#748078;font-size:9px;letter-spacing:.04em; }
+.lx-fact-copy h3 { max-width:760px; }
+.lx-fact-copy>p:last-child { max-width:680px; }
+.lx-fact-next { display:none!important; }
+
+.lx-terminal { align-items:start;gap:clamp(38px,7vw,100px); }
+.lx-terminal-copy { position:sticky;top:14vh;align-self:start;padding:32px 0; }
+.lx-terminal-window.lx-inline-terminal {
+  display:flex;flex-direction:column;width:auto;height:auto;min-height:450px;max-height:680px;
+  padding:0;border:0;border-radius:18px;background:#0d1718;color:#d9e7df;
+  box-shadow:0 30px 70px rgba(7,20,18,.24);font:12px/1.6 "Fira Code","SF Mono",monospace;
+}
+.lx-inline-terminal::before { opacity:.32;background-image:radial-gradient(rgba(180,210,192,.1) 1px,transparent 1px); }
+.lx-term-top { position:relative;z-index:1;min-height:48px;padding:0 19px;border:0;background:#142121;color:#dfe9df; }
+.lx-term-top>b { color:#e7f0e5; }
+.lx-term-top>small { color:#90a59a; }
+.lx-term-session { position:relative;z-index:1;display:flex;justify-content:space-between;gap:10px;padding:11px 20px;border-top:1px solid rgba(194,215,202,.08);border-bottom:1px solid rgba(194,215,202,.1);color:#8fa89a;font-size:9px; }
+.lx-term-session>span:last-child { color:#a5c9ad;text-align:right; }
+.lx-inline-terminal .term-body.cli { display:flex;flex:1;flex-direction:column;min-height:250px;max-height:420px;overflow:auto;padding:17px 20px;background:#0d1718;color:#d9e7df;font-size:11px; }
+.lx-inline-terminal .cli-out { flex:1; }
+.lx-inline-terminal .cli-echo { color:#c8dbcf; }
+.lx-inline-terminal .cli-res { padding:8px 11px;border:0;border-left:2px solid rgba(121,168,139,.55);border-radius:0;background:rgba(240,245,237,.035);color:#d5e3d8; }
+.lx-inline-terminal .c-dim { color:#8ca296; }
+.lx-inline-terminal .c-ok { color:#9bd1a5; }
+.lx-inline-terminal .c-acc { color:#e8c67d; }
+.lx-inline-terminal .c-err { color:#ff968a; }
+.lx-inline-terminal .cli-ps1 { color:#a6d8b8; }
+.lx-inline-terminal .lx-term-input {
+  display:block;width:100%;padding:4px 0;border:0;outline:0;background:none;color:transparent;
+  font:inherit;caret-color:#aad9b5;-webkit-text-fill-color:transparent;
+}
+.lx-inline-terminal .lx-term-input::selection { background:rgba(159,205,172,.3);-webkit-text-fill-color:transparent; }
+.lx-term-quick { position:relative;z-index:1;display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:11px 17px;border-top:1px solid rgba(194,215,202,.1); }
+.lx-term-quick>span { margin-right:4px;color:#84988e;font-size:8px;letter-spacing:.1em; }
+.lx-term-quick button { padding:5px 9px;border:0;border-radius:999px;background:rgba(184,210,191,.1);color:#d0dfd4;font:9px "Fira Code",monospace;transition:background .2s ease,color .2s ease,transform .2s ease; }
+.lx-term-quick button:hover { transform:translateY(-1px);background:rgba(184,210,191,.19);color:#fff; }
+.lx-inline-terminal .lx-term-foot { position:relative;z-index:1;color:#83988c;font-size:8px; }
+
+.lx-seasonal-note { display:flex;align-items:center;justify-content:center;gap:16px;margin:0;padding:27px 20px 18px;color:#28443d; }
+.lx-seasonal-note>span { display:grid;gap:4px; }
+.lx-seasonal-note b { font:400 22px/1.1 var(--serif); }
+.lx-seasonal-note small { color:#64776c;font-size:11px; }
+.lx-hat-trigger { display:grid;place-items:center;width:67px;height:53px;padding:0;border:0;border-radius:0;background:transparent;cursor:pointer;transition:transform .35s cubic-bezier(.16,1,.3,1); }
+.lx-hat-trigger:hover { transform:rotate(-8deg) translateY(-4px) scale(1.08); }
+.lx-hat-trigger svg { width:64px;height:48px;overflow:visible;filter:drop-shadow(0 5px 5px rgba(22,39,34,.15));animation:lxHatFloat 4.8s ease-in-out infinite; }
+.lx-hat-trigger:focus-visible { outline:2px solid #357b6d;outline-offset:3px;border-radius:8px; }
+
+.lx-watch { opacity:0;filter:blur(3px);transition:opacity .85s ease,filter .85s ease,transform .9s cubic-bezier(.16,1,.3,1); }
+.lx-watch[data-motion="left"] { transform:translate3d(-44px,12px,0); }
+.lx-watch[data-motion="right"] { transform:translate3d(44px,12px,0); }
+.lx-watch[data-motion="rise"] { transform:translate3d(0,42px,0); }
+.lx-watch[data-motion="scale"] { transform:scale(.97) translateY(20px); }
+.lx-watch.is-in { opacity:1;filter:none;transform:none;animation:none; }
+.lx-telemetry .lx-instrument { opacity:0;transform:translateY(25px) rotate(-.8deg);transition:opacity .7s ease,transform .8s cubic-bezier(.16,1,.3,1); }
+.lx-telemetry.is-in .lx-instrument { opacity:1;transform:none; }
+.lx-telemetry.is-in .lx-instrument:nth-child(2) { transition-delay:.08s; }
+.lx-telemetry.is-in .lx-instrument:nth-child(3) { transition-delay:.16s; }
+.lx-telemetry.is-in .lx-instrument:nth-child(4) { transition-delay:.24s; }
+.lx-layer-list .lx-layer { transform:translateX(-8px);opacity:.72; }
+.lx-layer-list .lx-layer:hover,.lx-layer-list .lx-layer.active { transform:translateX(6px);opacity:1; }
+@media(max-width:1050px) {
+  .lx-instruments { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .lx-instrument { padding:19px 16px 15px!important; }
+  .lx-terminal-copy { position:static; }
+}
+@media(max-width:700px) {
+  body.landing-shell header { padding:10px 12px; }
+  body.landing-shell header .search { min-height:44px; }
+  body.landing-shell header .search input { height:44px; }
+  .lx-intro { grid-template-columns:1fr;gap:32px; }
+  .lx-desert-feature { min-height:clamp(300px,92vw,460px);border-radius:20px; }
+  .lx-desert-feature figcaption { padding:22px 20px; }
+  .lx-photo-orbit { top:18px;right:18px;width:55px;height:55px; }
+  .lx-instruments { gap:10px; }
+  .lx-instrument { min-height:310px;padding:16px 12px 13px!important;border-radius:16px; }
+  .lx-instrument-head { align-items:flex-start;font-size:10px; }
+  .lx-instrument-head>small { max-width:77px;font-size:7px; }
+  .lx-instrument-stage { min-height:177px; }
+  .lx-thermo-svg { width:100px;height:150px; }
+  .lx-reading-stack strong { font-size:27px; }
+  .lx-reading-stack>span { max-width:76px;font-size:8px; }
+  .lx-pressure-dial { width:100%; }
+  .lx-gauge-label { font-size:7.3px; }
+  .lx-wind-stage { grid-template-rows:112px auto; }
+  .lx-windsock { height:112px; }
+  .lx-hygrometer { width:138px; }
+  .lx-instrument-foot { font-size:7px; }
+  .lx-score-art { margin-top:32px;padding:23px 18px!important; }
+  .lx-score-live-label { font-size:8px; }
+  .lx-score-live-label>span { font-size:7px; }
+  .lx-score-timeline { gap:2px;height:50px; }
+  .lx-city-row { grid-template-columns:repeat(2,minmax(0,1fr));gap:8px; }
+  .lx-city { grid-template-columns:34px minmax(0,1fr);min-height:75px;gap:7px;padding:10px!important; }
+  .lx-city-icon { width:32px;height:32px; }
+  .lx-city-icon svg { width:27px;height:25px; }
+  .lx-city>b { grid-column:2;grid-row:2;font-size:11px; }
+  .lx-city-copy { grid-column:2;grid-row:1; }
+  .lx-city-copy>span { font-size:10px; }
+  .lx-city-copy>small { font-size:8px; }
+  .lx-terminal { grid-template-columns:1fr; }
+  .lx-terminal-window.lx-inline-terminal { min-height:430px;margin:0; }
+  .lx-inline-terminal .term-body.cli { padding:14px 12px;font-size:9px; }
+  .lx-term-session { padding:9px 12px;font-size:8px; }
+  .lx-term-quick { gap:5px;padding:10px; }
+  .lx-term-quick button { font-size:8px; }
+  .lx-seasonal-note { justify-content:flex-start;padding:24px 22px 14px; }
+  .lx-seasonal-note b { font-size:19px; }
+  .lx-seasonal-note small { font-size:9px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .lx-watch,.lx-telemetry .lx-instrument,.lx-desert-feature>img,.lx-layer-list .lx-layer { opacity:1!important;filter:none!important;transform:none!important;transition:none!important;animation:none!important; }
+  .lx-wind-lines,.lx-score-live-label i,.lx-hat-trigger svg { animation:none!important; }
+}
