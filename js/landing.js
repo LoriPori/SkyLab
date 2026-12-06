@@ -1,450 +1,1033 @@
-/* Skylab · landing.js — photographic science landing, no WebGL or scroll-tied scene */
-const CITIES=[['Tokyo','Japan',35.68,139.69],['New York','United States',40.71,-74.01],['Sydney','Australia',-33.87,151.21],['Reykjavík','Iceland',64.15,-21.94],['Dubai','United Arab Emirates',25.2,55.27],['Lisbon','Portugal',38.72,-9.14]];
-const LX_WORLD=[0,1,2,3,4,5].map(i=>CITIES[i]);
-const LX_SOURCES=[
- ['Open-Meteo','https://open-meteo.com/',['Forecasts, marine data and climate history','Previsões, dados marítimos e histórico climático']],
- ['NOAA / NCEP GFS','https://www.ncei.noaa.gov/products/weather-climate-models/global-forecast',['Global forecast model and atmospheric fields','Modelo global de previsão e campos atmosféricos']],
- ['NASA GIBS','https://earthdata.nasa.gov/gibs',['Satellite imagery and precipitation products','Imagens de satélite e produtos de precipitação']],
- ['RainViewer','https://www.rainviewer.com/',['Rain radar tiles and nowcasting','Camadas de radar de chuva e previsão imediata']],
- ['IPMA','https://www.ipma.pt/',['Official Portuguese forecasts and warnings','Previsões e avisos oficiais de Portugal']],
- ['Atmospore','https://atmospore.com/',['Pollen information','Informação sobre pólen']],
- ['Copernicus Climate Change Service','https://climate.copernicus.eu/climate-reanalysis',['ERA5 climate reanalysis','Reanálise climática ERA5']]
+/* Skylab · landing.js — "Horizon" landing.
+   A field almanac on warm paper: two photographs of the same field in two seasons, a live
+   forecast that moves sideways under a pinned viewport, printed telemetry, the real CLI,
+   and a winter-only Santa card. GSAP + ScrollTrigger + Lenis; every value comes from Open-Meteo.
+   Globals kept for the rest of the app: landing(), lxLocate(), lxChristmas(). */
+
+/* City pool shared with search.js, mobile.js and Surprise Location */
+const CITIES = [['Tokyo', 'Japan', 35.68, 139.69], ['New York', 'United States', 40.71, -74.01], ['Sydney', 'Australia', -33.87, 151.21], ['Reykjavík', 'Iceland', 64.15, -21.94], ['Dubai', 'United Arab Emirates', 25.2, 55.27], ['Lisbon', 'Portugal', 38.72, -9.14]];
+const EXTREMES = [['Oymyakon', 'Sakha, Russia', 63.46, 142.79], ['Cherrapunji', 'Meghalaya, India', 25.27, 91.72], ['Ushuaia', 'Tierra del Fuego, Argentina', -54.8, -68.3], ['Singapore', 'Singapore', 1.35, 103.82], ['Reykjavík', 'Iceland', 64.15, -21.94], ['Dubai', 'United Arab Emirates', 25.2, 55.27], ['Quito', 'Ecuador', -.18, -78.47], ['Cairo', 'Egypt', 30.04, 31.24], ['Vancouver', 'Canada', 49.28, -123.12], ['Nairobi', 'Kenya', -1.29, 36.82]];
+function surprise() {
+  const c = EXTREMES[Math.floor(Math.random() * EXTREMES.length)];
+  show(c[2], c[3], c[0], c[1]);
+}
+
+/* ── Sources & field notes ───────────────────────────────────────────────── */
+const SKL_SOURCES = [
+  ['Open-Meteo', 'https://open-meteo.com/', ['Forecasts, marine data and climate history', 'Previsões, dados marítimos e histórico climático']],
+  ['NOAA / NCEP GFS', 'https://www.ncei.noaa.gov/products/weather-climate-models/global-forecast', ['Global forecast model and atmospheric fields', 'Modelo global de previsão e campos atmosféricos']],
+  ['NASA GIBS', 'https://earthdata.nasa.gov/gibs', ['Satellite imagery and precipitation products', 'Imagens de satélite e produtos de precipitação']],
+  ['RainViewer', 'https://www.rainviewer.com/', ['Rain radar tiles and nowcasting', 'Camadas de radar de chuva e previsão imediata']],
+  ['IPMA', 'https://www.ipma.pt/', ['Official Portuguese forecasts and warnings', 'Previsões e avisos oficiais de Portugal']],
+  ['Copernicus C3S', 'https://climate.copernicus.eu/climate-reanalysis', ['ERA5 climate reanalysis', 'Reanálise climática ERA5']],
+  ['Atmospore', 'https://atmospore.com/', ['Pollen information', 'Informação sobre pólen']],
+  ['BigDataCloud', 'https://www.bigdatacloud.com/', ['Place names and reverse geocoding', 'Nomes de lugares e geocodificação inversa']]
 ];
-const LX_PIN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/></svg>';
-const LX_ARROW='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
-const LX_DOWN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
-const LX_SHUFFLE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4M20 7H4m4 14-4-4 4-4m-4 4h16"/></svg>';
-const lxFacts=()=>typeof DAILY!=='undefined'&&Array.isArray(DAILY)&&DAILY.length&&Array.isArray(DAILY[0])?DAILY:null;
-function lxHumidityMarks(){return Array.from({length:11},(_,i)=>{const a=(140+i*26)*Math.PI/180,major=i%2===0,r1=major?52:56,r2=major?64:61,x1=90+Math.cos(a)*r1,y1=78+Math.sin(a)*r1,x2=90+Math.cos(a)*r2,y2=78+Math.sin(a)*r2;return`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" class="${major?'major':'minor'}"/>`}).join('')}
-function lxFactHTML(){
- try{if(typeof dailyFact==='function'){const f=dailyFact(),pt=LANG==='pt',title=pt&&f[3]?f[3][0]:f[1],body=pt&&f[3]?f[3][1]:f[2];return`<article class="lx-fact-copy"><p class="lx-fact-tag">${escH(tr(f[0]))} · ${new Date().toLocaleDateString(LOC(),{day:'numeric',month:'long'})}</p><h3>${escH(title)}</h3><p>${escH(body)}</p></article>`}}catch(e){console.warn('[landing] daily fact',e.message)}
- return`<article class="lx-fact-copy"><p class="lx-fact-tag">${T2('Atmospheric science · Daily','Ciência atmosférica · Diário')}</p><h3>${T2('Look closer at the clouds.','Olha com atenção para as nuvens.')}</h3><p>${T2('The daily science note could not be loaded. Your forecast is still ready to explore.','Não foi possível carregar a nota científica de hoje. A tua previsão continua disponível.')}</p></article>`;
-}
-function lxHTML(){
- const image=lxChristmas()?'imgs/landing/winter-landing-image.png':'imgs/landing/landing-image.jpg';
- const worlds=LX_WORLD.map((c,i)=>`<button class="lx-city" type="button" data-lx-city="${i}"><span>${escH(tr(c[0]))}</span><b data-temp="${i}">—°</b></button>`).join('');
- const sources=LX_SOURCES.map(s=>`<li><a href="${s[1]}" target="_blank" rel="noopener noreferrer"><span>${s[0]}</span><small>${T2(s[2][0],s[2][1])}</small>${LX_ARROW}</a></li>`).join('');
- const fact=lxFactHTML();
- const christmas='';
- return`<div class="lx-landing" id="lnx">
-  <section class="lx-hero" aria-labelledby="lxTitle"><img class="lx-hero-photo" src="${image}" alt="" fetchpriority="high" decoding="async">
-  <div class="lx-hero-brand"><span class="lx-mark" aria-hidden="true"><svg viewBox="0 0 36 36"><ellipse cx="18" cy="18" rx="15" ry="6.5" transform="rotate(-34 18 18)" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="18" cy="18" r="2.3" fill="currentColor"/><path d="m9 8 1.2 2.4L13 11l-2.8.8L9 14l-1.1-2.2L5 11l2.9-.6z" fill="currentColor"/></svg></span><span>SkyLab</span></div>
-   <div class="lx-hero-content"><h1 id="lxTitle">${T2('The sky,','O céu,')}<br><em>${T2('explained.','explicado.')}</em></h1><p>${T2('Weather is the story. Science is the why.','O tempo é a história. A ciência explica porquê.')}</p><div class="lx-hero-actions"><button class="lx-primary" type="button" data-lx-scroll>${T2('Explore your sky','Explora o teu céu')} ${LX_ARROW}</button><button class="lx-ghost" type="button" data-locate>${LX_PIN}<span>${T2('Use my location','Usar a minha localização')}</span></button></div><small>${T2('Live forecasts · open science · anywhere on Earth','Previsões em direto · ciência aberta · em qualquer ponto da Terra')}</small></div>
-   <button class="lx-scroll" type="button" data-lx-scroll aria-label="${T2('Scroll to discover','Desce para descobrir')}">${LX_DOWN}</button><div class="lx-hero-caption">${T2('A changing sky, observed from the ground up.','Um céu em mudança, observado a partir da Terra.')}</div>
-  </section>
-  <section class="lx-intro lx-section" id="lxScience"><div class="lx-atmosphere"></div><div><h2>${T2('A forecast tells you what. We show you why.','A previsão diz-te o que acontece. Nós explicamos porquê.')}</h2><p>${T2('Follow pressure as it falls, watch a front cross the map, and see Atlantic air shape the day ahead. Skylab brings real forecast fields together with clear explanations of the forces moving overhead.','Segue a descida da pressão, vê uma frente atravessar o mapa e descobre como o ar do Atlântico molda o dia. O Skylab junta campos meteorológicos reais a explicações claras sobre os fenómenos que acontecem no céu.')}</p><button class="lx-text-link" type="button" data-lx-find>${T2('Start with a place','Começa por escolher um lugar')} ${LX_ARROW}</button></div></section>
-  <section class="lx-telemetry lx-section" aria-labelledby="lxTelemetryTitle"><div class="lx-section-heading"><div><p class="lx-overline">${T2('OBSERVATION · LISBON SAMPLE','OBSERVAÇÃO · EXEMPLO DE LISBOA')}</p><h2 id="lxTelemetryTitle">${T2('Telemetry','Telemetria')}</h2></div><p>${T2('A live reading from Lisbon, fetched from Open-Meteo. It is a city sample, not your device location.','Leitura em direto para Lisboa, obtida no Open-Meteo. É um exemplo de cidade, não a localização do teu dispositivo.')}</p></div><div class="lx-instruments" aria-live="polite"></div><p class="lx-data-status" id="lxDataStatus" role="status">${T2('Loading current conditions for Lisbon…','A carregar as condições atuais de Lisboa…')}</p></section>
-  <section class="lx-score lx-section" aria-labelledby="lxScoreTitle"><div class="lx-score-copy"><p class="lx-overline">${T2('A BETTER WAY TO PLAN OUTSIDE','UMA FORMA MELHOR DE PLANEAR LÁ FORA')}</p><h2 id="lxScoreTitle">${T2('Good skies have good timing.','O melhor céu também é uma questão de horas.')}</h2><p>${T2('SkyScore compares changing sky conditions to find useful windows for the things you love doing outside — from a calm run to a clear night for stargazing.','O SkyScore compara as condições do céu ao longo do dia e encontra boas janelas para as atividades de que gostas — de uma corrida sem chuva a uma noite limpa para observar as estrelas.')}</p><button class="lx-text-link" type="button" data-lx-find>${T2('Find your local forecast','Vê a previsão para a tua zona')} ${LX_ARROW}</button></div><div class="lx-score-art"></div></section>
-  <section class="lx-layers lx-section" aria-labelledby="lxLayersTitle"><div class="lx-layer-heading"><p class="lx-overline">${T2('ONE SKY · MANY SIGNALS','UM CÉU · MUITOS SINAIS')}</p><h2 id="lxLayersTitle">${T2('Look beneath the forecast.','Vê para lá da previsão.')}</h2></div><div class="lx-layer-list"><button class="lx-layer active" type="button" data-layer="radar"><span class="lx-layer-symbol lx-radar-symbol"><i></i></span><span><b>${T2('Rain radar & nowcast','Radar de chuva e previsão imediata')}</b><small>${T2('See rain moving now, then follow a 60-minute optical-flow estimate.','Vê a chuva em movimento e acompanha uma estimativa de 60 minutos por fluxo ótico.')}</small></span><span class="lx-layer-source">NASA · RAINVIEWER</span>${LX_ARROW}</button><button class="lx-layer" type="button" data-layer="wind"><span class="lx-layer-symbol lx-wind-symbol" aria-hidden="true"><i></i><i></i><i></i></span><span><b>${T2('Wind & air masses','Vento e massas de ar')}</b><small>${T2('Trace the flow and see where the air arriving over you began.','Segue o fluxo e descobre de onde vem o ar que está a chegar.')}</small></span><span class="lx-layer-source">NOAA / GFS</span>${LX_ARROW}</button><button class="lx-layer" type="button" data-layer="pressure"><span class="lx-layer-symbol lx-pressure-symbol">1013</span><span><b>${T2('Pressure, fronts & isobars','Pressão, frentes e isóbaras')}</b><small>${T2('Read the highs and lows shaping tomorrow’s weather.','Lê as altas e baixas pressões que moldam o tempo de amanhã.')}</small></span><span class="lx-layer-source">GFS 0.25°</span>${LX_ARROW}</button><button class="lx-layer" type="button" data-layer="more"><span class="lx-layer-symbol lx-more-symbol">+</span><span><b>${T2('Air, pollen, UV & sea','Ar, pólen, UV e mar')}</b><small>${T2('Explore air quality, pollen, sunshine, swell and official warnings.','Explora a qualidade do ar, pólen, radiação UV, ondulação e avisos oficiais.')}</small></span><span class="lx-layer-source">OPEN DATA</span>${LX_ARROW}</button></div><div class="lx-cities"><div class="lx-cities-head"><span>${T2('A planet in the same moment','O planeta neste mesmo instante')}</span><span>OPEN-METEO · LIVE</span></div><div class="lx-city-row" id="lxWorld">${worlds}</div></div></section>
-  <section class="lx-fact-section lx-section" aria-labelledby="lxFactTitle"><div class="lx-fact-date"><span id="lxFactTitle">${T2('THE DAILY SKY NOTE','NOTA DIÁRIA DO CÉU')}</span><i aria-hidden="true"></i><small>${new Date().toLocaleDateString(LOC(),{day:'2-digit',month:'short'}).toUpperCase()}</small></div><div class="lx-fact-body" id="lxFactBody" data-fact="${typeof dayN==='function'&&lxFacts()?Math.abs(dayN()%lxFacts().length):0}">${fact}</div></section>
-  <section class="lx-terminal lx-section" aria-labelledby="lxTermTitle"><div class="lx-terminal-copy"><p class="lx-overline">${T2('FOR THE CURIOUS & THE COMMAND LINE','PARA CURIOSOS E FÃS DA LINHA DE COMANDOS')}</p><h2 id="lxTermTitle">${T2('The sky has a command line.','O céu também tem uma linha de comandos.')}</h2><p>${T2('Compare places, inspect atmospheric fields and experiment with a hands-on weather lab.','Compara lugares, consulta campos atmosféricos e experimenta um laboratório meteorológico interativo.')}</p><button class="lx-terminal-launch" type="button" data-lx-terminal><span>$_</span> ${T2('Open the full Terminal','Abrir o Terminal completo')} ${LX_ARROW}</button></div><div class="lx-terminal-window"></div></section>
-  <section class="lx-sources lx-section" aria-labelledby="lxSourcesTitle"><div class="lx-sources-head"><p class="lx-overline">${T2('OPEN DATA · OPEN SCIENCE','DADOS ABERTOS · CIÊNCIA ABERTA')}</p><h2 id="lxSourcesTitle">${T2('Good science has good sources.','Boa ciência começa em boas fontes.')}</h2><p>${T2('Our thanks to the public agencies, researchers and open-data teams that make a closer look at the atmosphere possible.','Agradecemos às entidades públicas, investigadores e equipas de dados abertos que nos permitem observar a atmosfera com mais detalhe.')}</p></div><ul class="lx-source-list">${sources}</ul><div class="lx-live-world">${LX_PIN}<button type="button" data-locate>${T2('Find the forecast where you are','Encontra a previsão para onde estás')} ${LX_ARROW}</button></div></section>
-  <div class="lx-bottomline"><span>SkyLab — Weather & Science</span><span>${T2('Explore · Understand · Look up','Explora · Compreende · Olha para o céu')}</span></div>
-  ${christmas}
- </div>`;
-}
-
-let lxLocBusy=false,lxWorldToken=0,lxTelemetryToken=0,lxRouteObserver=null,lxScrollTick=null,lxRevealObserver=null;
-function lxChristmas(){const d=new Date(),choice=new URLSearchParams(location.search).get('xmas');if(choice!==null)return !/^(0|false|off|no)$/i.test(choice);return document.documentElement.classList.contains('xmas')||d.getMonth()===11||(d.getMonth()===0&&d.getDate()===1)}
-function lxSeasonalAssets(){if(!lxChristmas()){document.documentElement.classList.remove('xmas');return}document.documentElement.classList.add('xmas');if(!document.querySelector('[data-lx-xmas-css]')){const link=document.createElement('link');link.rel='stylesheet';link.href='xmas.css';link.dataset.lxXmasCss='';document.head.appendChild(link)}if(!window.SkyXmas&&!document.querySelector('[data-lx-xmas-js]')){const script=document.createElement('script');script.src='js/xmas.js';script.dataset.lxXmasJs='';document.body.appendChild(script)}}
-function lxFocusSearch(){if(!q)return;const go=()=>{q.focus({preventScroll:true});const box=q.closest('.search');if(box){box.classList.remove('lx-flash');void box.offsetWidth;box.classList.add('lx-flash')}};if(scrollY>10){window.scrollTo({top:0,behavior:'smooth'});setTimeout(go,350)}else go()}
-function lxLocate(btn){if(lxLocBusy)return;if(!navigator.geolocation){toast(T2('This browser can’t share your location. Search for a city instead.','Este navegador não consegue partilhar a tua localização. Pesquisa antes uma cidade.'));lxFocusSearch();return}if(typeof skyPulse==='function'&&btn)skyPulse(btn);lxLocBusy=true;$$('[data-locate]').forEach(b=>{b.disabled=true;b.dataset.old=b.innerHTML;b.classList.add('busy');b.textContent=T2('Finding you…','A localizar-te…')});const reset=()=>{lxLocBusy=false;$$('[data-locate]').forEach(b=>{b.disabled=false;b.classList.remove('busy');if(b.dataset.old)b.innerHTML=b.dataset.old;delete b.dataset.old})};try{navigator.geolocation.getCurrentPosition(p=>{reset();show(+p.coords.latitude.toFixed(3),+p.coords.longitude.toFixed(3))},e=>{reset();toast(e.code===1?T2('Location access is blocked. Search for a city instead.','O acesso à localização está bloqueado. Pesquisa uma cidade.'):T2('Couldn’t get your location. Try again or search for a city.','Não foi possível obter a localização. Tenta novamente ou pesquisa uma cidade.'))},{enableHighAccuracy:false,timeout:12000,maximumAge:600000})}catch(e){reset();locate()}}
-async function lxWorldLoad(root){const list=$('#lxWorld',root);if(!list||!navigator.onLine)return;const token=++lxWorldToken,url=`https://api.open-meteo.com/v1/forecast?latitude=${LX_WORLD.map(c=>c[2].toFixed(2)).join(',')}&longitude=${LX_WORLD.map(c=>c[3].toFixed(2)).join(',')}&current=temperature_2m&timezone=auto`;try{const r=await fetch(url);if(!r.ok)throw Error('Open-Meteo '+r.status);const j=await r.json(),arr=Array.isArray(j)?j:[j];if(token!==lxWorldToken||!root.isConnected)return;arr.forEach((v,i)=>{const el=$(`[data-temp="${i}"]`,list);if(el&&v.current)el.textContent=`${T(v.current.temperature_2m)}°`})}catch(e){const status=$('.lx-cities-head span:last-child',root);if(status)status.textContent=T2('LIVE DATA UNAVAILABLE','DADOS EM DIRETO INDISPONÍVEIS')}}
-async function lxTelemetry(root){const status=$('#lxDataStatus',root);if(!status||!navigator.onLine){if(status)status.textContent=T2('Live readings are unavailable offline.','As leituras em direto não estão disponíveis sem ligação.');return}const token=++lxTelemetryToken;try{const url='https://api.open-meteo.com/v1/forecast?latitude=38.7223&longitude=-9.1393&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,pressure_msl,wind_speed_10m,wind_direction_10m&timezone=Europe%2FLisbon';const r=await fetch(url);if(!r.ok)throw Error('Open-Meteo '+r.status);const j=await r.json();if(token!==lxTelemetryToken||!root.isConnected||!j.current)throw Error('No current reading');const c=j.current,t=c.temperature_2m,p=c.pressure_msl,w=c.wind_speed_10m,h=c.relative_humidity_2m,when=new Date(c.time),windCardinal=lxDirection(c.wind_direction_10m);$('#lxTemp',root).innerHTML=`${T(t)}<sup>°</sup>`;$('#lxCondition',root).textContent=typeof LABEL!=='undefined'?(LABEL[c.weather_code]||T2('Current conditions','Condições atuais')):T2('Current conditions','Condições atuais');$('#lxPressure',root).innerHTML=`${Math.round(p)}<small> hPa</small>`;$('#lxWind',root).innerHTML=`${Math.round(w)}<small> km/h</small>`;$('#lxHumidity',root).innerHTML=`${Math.round(h)}<small>%</small>`;$('#lxWindCardinal',root).textContent=windCardinal;$('#lxWindDir',root).textContent=`${windCardinal} · ${T2('from','de')} ${Math.round(c.wind_direction_10m)}°`;$('#lxTime',root).textContent=when.toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'});$('#lxTempFill',root).style.height=`${Math.max(4,Math.min(96,(t+10)/50*100))}%`;const offset=207-Math.max(0,Math.min(207,(p-960)/100*207));$('#lxPressureArc',root).setAttribute('stroke-dashoffset',offset);const angle=-90+Math.max(0,Math.min(1,(p-960)/100))*180,rad=angle*Math.PI/180,nx=90+47*Math.cos(rad),ny=88+47*Math.sin(rad);$('#lxPressureNeedle',root).setAttribute('d',`M90 88 ${nx.toFixed(1)} ${ny.toFixed(1)}`);const humidityAngle=Math.max(0,Math.min(100,h))*2.6;$('#lxHumidityNeedle',root).setAttribute('transform',`rotate(${humidityAngle.toFixed(1)} 90 77)`);$('#lxHumidityArc',root).setAttribute('stroke-dasharray',`${Math.max(1,Math.min(100,h))} 100`);status.textContent=`${T2('Latest available reading','Última leitura disponível')} · ${when.toLocaleString(LOC(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · Open-Meteo`;status.classList.add('loaded')}catch(e){if(!root.isConnected)return;status.textContent=T2('Live readings could not be loaded. Check your connection and try again.','Não foi possível carregar as leituras em direto. Verifica a ligação e tenta novamente.');status.classList.add('error')}}
-function lxDirection(d){const dirs=[T2('N','N'),T2('NE','NE'),T2('E','E'),T2('SE','SE'),T2('S','S'),T2('SW','SO'),T2('W','O'),T2('NW','NO')];return dirs[Math.round((d%360)/45)%8]}
-function lxFactNext(){const F=lxFacts();if(!F)return;const el=$('#lxFactBody');if(!el)return;let idx=Number(el.dataset.fact);if(!Number.isFinite(idx))idx=typeof dayN==='function'?dayN()%F.length:0;idx=(idx+1)%F.length;const f=F[idx];el.dataset.fact=String(idx);const pt=LANG==='pt';el.innerHTML=`<article class="lx-fact-copy"><p class="lx-fact-tag">${escH(tr(f[0]))} · ${new Date().toLocaleDateString(LOC(),{day:'numeric',month:'long'})}</p><h3>${escH(pt&&f[3]?f[3][0]:f[1])}</h3><p>${escH(pt&&f[3]?f[3][1]:f[2])}</p></article>`;el.classList.remove('changing');void el.offsetWidth;el.classList.add('changing')}
-function lxScrollReveal(root){document.body.classList.add('landing-shell');const footer=document.querySelector('footer');if(footer)footer.hidden=false;let navHasArrived=false;lxScrollTick=()=>{if(scrollY>120)navHasArrived=true;document.body.classList.toggle('lx-scrolled',navHasArrived)};window.removeEventListener('scroll',lxScrollTick);window.addEventListener('scroll',lxScrollTick,{passive:true});lxScrollTick();if(lxRouteObserver)lxRouteObserver.disconnect();lxRouteObserver=new MutationObserver(()=>{if(!main.classList.contains('lnd')){document.body.classList.remove('landing-shell','lx-scrolled');if(footer)footer.hidden=false;window.removeEventListener('scroll',lxScrollTick);if(lxRevealObserver)lxRevealObserver.disconnect();lxRouteObserver.disconnect();lxRouteObserver=null}});lxRouteObserver.observe(main,{attributes:true,attributeFilter:['class']});root.querySelectorAll('.lx-section').forEach(x=>x.classList.add('lx-watch'));if('IntersectionObserver'in window){if(lxRevealObserver)lxRevealObserver.disconnect();lxRevealObserver=new IntersectionObserver(items=>items.forEach(item=>{if(item.isIntersecting){item.target.classList.add('is-in');lxRevealObserver.unobserve(item.target)}}),{threshold:.12});root.querySelectorAll('.lx-watch').forEach(x=>lxRevealObserver.observe(x))}}
-function landing(){clearInterval(tickT);lastKey='';data=null;place=null;ipmaUpdate(null);lxSeasonalAssets();const hr=new Date().getHours(),night=hr<6||hr>=20;if(typeof landTheme==='function')landTheme(16,night?'night':'clear');document.title=tr('Skylab — Weather & Science');main.className='lnd lx';main.innerHTML=lxHTML();const root=$('#lnx');lxScrollReveal(root);lxWorldLoad(root);lxTelemetry(root);main.removeEventListener('click',lxClick);main.addEventListener('click',lxClick);}
-function lxClick(e){const b=e.target.closest('button');if(!b)return;if(b.matches('[data-locate]'))lxLocate(b);else if(b.matches('[data-lx-find]'))lxFocusSearch();else if(b.matches('[data-lx-scroll]'))$('#lxScience')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});else if(b.matches('[data-lx-city]')){const c=LX_WORLD[+b.dataset.lxCity];if(c)show(c[2],c[3],c[0],c[1])}else if(b.matches('[data-fact-next]'))lxFactNext();else if(b.matches('[data-lx-terminal]')){if(typeof termOpen==='function')termOpen();else if($('#termBtn'))$('#termBtn').click()}else if(b.matches('[data-lx-santa]')){if(window.SkyXmas&&typeof SkyXmas.open==='function')SkyXmas.open()}else if(b.matches('.lx-layer')){const list=$$('.lx-layer',main),idx=list.indexOf(b);list.forEach((x,i)=>{x.classList.toggle('active',i===idx);x.setAttribute('aria-pressed',String(i===idx))});const label=$('.lx-layer-source',b);if(label){const names=[['NASA · RAINVIEWER','NASA · RAINVIEWER'],['NOAA / GFS','NOAA / GFS'],['GFS 0.25°','GFS 0,25°'],['OPEN DATA','DADOS ABERTOS']];label.textContent=LANG==='pt'?names[idx][1]:names[idx][0]}}}
-function surprise(){const c=EXTREMES[Math.floor(Math.random()*EXTREMES.length)];show(c[2],c[3],c[0],c[1])}
-const EXTREMES=[['Oymyakon','Sakha, Russia',63.46,142.79],['Cherrapunji','Meghalaya, India',25.27,91.72],['Ushuaia','Tierra del Fuego, Argentina',-54.8,-68.3],['Singapore','Singapore',1.35,103.82],['Reykjavík','Iceland',64.15,-21.94],['Dubai','United Arab Emirates',25.2,55.27],['Quito','Ecuador',-.18,-78.47],['Cairo','Egypt',30.04,31.24],['Vancouver','Canada',49.28,-123.12],['Nairobi','Kenya',-1.29,36.82]];
-
-// Landing redesign pass: real instrument readouts, working terminal, and slower arrival.
-let lxLandingTerminal = null;
-let lxWorldInterval = null;
-let lxTelemetryInterval = null;
-let lxPendingScrollFrame = 0;
-
-function lxGaugeMarks() {
-  return Array.from({ length: 21 }, function (_, i) {
-    const a = (180 - i * 9) * Math.PI / 180;
-    const major = i % 4 === 0;
-    const r1 = major ? 54 : 57;
-    const r2 = 63;
-    const x1 = 90 + Math.cos(a) * r1, y1 = 92 - Math.sin(a) * r1;
-    const x2 = 90 + Math.cos(a) * r2, y2 = 92 - Math.sin(a) * r2;
-    let label = '';
-    if (major) {
-      const value = 960 + i * 5;
-      const lx = 90 + Math.cos(a) * 75, ly = 92 - Math.sin(a) * 75;
-      label = '<text class="lx-gauge-label" x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" text-anchor="middle" dominant-baseline="middle">' + value + '</text>';
-    }
-    return '<line class="' + (major ? 'major' : 'minor') + '" x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '"/>' + label;
-  }).join('');
-}
-function lxHygroMarks() {
-  return Array.from({ length: 21 }, function (_, i) {
-    const a = (140 + i * 13) * Math.PI / 180;
-    const major = i % 4 === 0;
-    const r1 = major ? 51 : 56, r2 = 63;
-    const x1 = 90 + Math.cos(a) * r1, y1 = 77 + Math.sin(a) * r1;
-    const x2 = 90 + Math.cos(a) * r2, y2 = 77 + Math.sin(a) * r2;
-    return '<line class="' + (major ? 'major' : 'minor') + '" x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '"/>';
-  }).join('');
-}
-function lxWxIcon(code) {
-  let mark = '<path d="M22 48h39a17 17 0 0 0 0-34 24 24 0 0 0-46 6A15 15 0 0 0 22 48Z"/>';
-  if (code === 0 || code === 1) mark += '<circle cx="49" cy="18" r="13"/><path d="M49 0v5m0 26v5M31 18h5m26 0h5m-38-12 4 4m30 16 4 4m0-24-4 4m-30 16-4 4"/>';
-  else if (code >= 71 && code <= 86) mark += '<path d="m27 58-3 6m18-6-3 6m18-6-3 6"/>';
-  else if (code >= 95) mark += '<path d="m43 52-7 11h8l-4 9 14-15h-9l4-5"/>';
-  else if (code >= 51 || code >= 61) mark += '<path d="m28 56-3 8m19-8-3 8m19-8-3 8"/>';
-  else mark += '<path d="M22 58h42m-48 9h30"/>';
-  return '<svg viewBox="0 0 82 76" aria-hidden="true" focusable="false">' + mark + '</svg>';
-}
-function lxInstrumentsMarkup() {
-  return '<article class="lx-instrument lx-thermo"><div class="lx-instrument-head"><span>' + T2('Air temperature', 'Temperatura do ar') + '</span><small>' + T2('2 m above ground', '2 m acima do solo') + '</small></div><div class="lx-instrument-stage lx-temp-stage"><svg class="lx-thermo-svg" viewBox="0 0 180 190" role="img" aria-label="' + T2('A live thermometer with a scaled fluid column', 'Um termómetro em direto com escala de temperatura') + '"><defs><linearGradient id="lxTempGlass" x1="0" x2="1"><stop offset="0" stop-color="#f8eee0"/><stop offset=".55" stop-color="#fffaf0"/><stop offset="1" stop-color="#d8dfd8"/></linearGradient><linearGradient id="lxTempFluid" x1="0" x2="0" y1="1" y2="0"><stop offset="0" stop-color="#e27a4d"/><stop offset="1" stop-color="#f0b858"/></linearGradient></defs><path class="lx-thermo-shell" d="M76 137V46a14 14 0 0 1 28 0v91a24 24 0 1 1-28 0Z"/><path class="lx-thermo-liquid" id="lxTempMercury" d="M90 138V69"/><circle class="lx-thermo-bulb" cx="90" cy="150" r="16"/><g class="lx-thermo-scale"><line x1="108" y1="50" x2="119" y2="50"/><line x1="108" y1="77" x2="119" y2="77"/><line x1="108" y1="104" x2="119" y2="104"/><line x1="108" y1="131" x2="119" y2="131"/><text x="126" y="53">40°</text><text x="126" y="80">20°</text><text x="126" y="107">0°</text><text x="126" y="134">−20°</text></g><circle cx="90" cy="150" r="6" fill="#fff3d4" opacity=".8"/></svg><div class="lx-reading-stack"><strong id="lxTemp">—<sup>°</sup></strong><span id="lxCondition">' + T2('Connecting to live data…', 'A ligar aos dados em direto…') + '</span></div></div><div class="lx-instrument-foot"><span>' + T2('Air at screen height', 'Ar à altura do observador') + '</span><span id="lxTime">—</span></div></article>' +
-  '<article class="lx-instrument lx-pressure"><div class="lx-instrument-head"><span>' + T2('Sea-level pressure', 'Pressão ao nível do mar') + '</span><small>hPa</small></div><div class="lx-instrument-stage lx-pressure-stage"><svg class="lx-pressure-dial" viewBox="0 0 180 136" role="img" aria-label="' + T2('Pressure dial from 960 to 1060 hectopascals', 'Mostrador de 960 a 1060 hectopascais') + '"><path class="lx-gauge-base" d="M27 92a63 63 0 0 1 126 0"/><path class="lx-gauge-progress" id="lxPressureArc" pathLength="100" d="M27 92a63 63 0 0 1 126 0"/><g class="lx-gauge-ticks">' + lxGaugeMarks() + '</g><path class="lx-gauge-needle" id="lxPressureNeedle" d="M90 92 90 45"/><circle class="lx-gauge-hub" cx="90" cy="92" r="6"/><text class="lx-gauge-unit" x="90" y="118" text-anchor="middle">SEA LEVEL</text></svg><strong id="lxPressure">—<small> hPa</small></strong></div><div class="lx-instrument-foot"><span>' + T2('Atmospheric pressure', 'Pressão atmosférica') + '</span><span>Open-Meteo</span></div></article>' +
-  '<article class="lx-instrument lx-wind"><div class="lx-instrument-head"><span>' + T2('Wind · windsock', 'Vento · manga de vento') + '</span><small>' + T2('10 m above ground', '10 m acima do solo') + '</small></div><div class="lx-instrument-stage lx-wind-stage"><svg class="lx-windsock" viewBox="0 0 320 178" role="img" aria-label="' + T2('A windsock that turns with the measured wind direction', 'Uma manga de vento que acompanha a direção medida') + '"><defs><linearGradient id="lxSockFabric" x1="0" x2="1"><stop stop-color="#f7f1e4"/><stop offset="1" stop-color="#d9e3dd"/></linearGradient></defs><path class="lx-sock-mast" d="M72 12v151m0-132h22m-22 128h22"/><circle class="lx-sock-bearing" cx="72" cy="31" r="8"/><g id="lxSock" class="lx-sock-assembly"><path class="lx-sock-body" d="M80 31h182c18 0 31 15 31 33s-13 33-31 33H80z"/><path class="lx-sock-stripe" d="M80 31h38v66H80zm76 0h38v66h-38zm76 0h30c18 0 31 15 31 33s-13 33-31 33h-30z"/><path class="lx-sock-seam" d="M118 33v62m38-62v62m38-62v62m38-62v62"/></g><path class="lx-wind-lines" d="M16 48h38m-46 17h46m-38 17h38"/><text x="92" y="127">' + T2('WIND FROM', 'VENTO DE') + ' <tspan id="lxWindCardinal">—</tspan></text><path class="lx-wind-meter-base" d="M92 146h180"/><path class="lx-wind-meter-fill" id="lxWindMeter" d="M92 146h0"/></svg><div class="lx-reading-stack lx-wind-reading"><strong id="lxWind">—<small> km/h</small></strong><span id="lxWindDir">' + T2('Waiting for wind direction', 'À espera da direção do vento') + '</span></div></div><div class="lx-instrument-foot"><span>' + T2('Speed · direction · gust flow', 'Velocidade · direção · rajadas') + '</span><span>Open-Meteo</span></div></article>' +
-  '<article class="lx-instrument lx-humidity"><div class="lx-instrument-head"><span>' + T2('Relative humidity · hygrometer', 'Humidade relativa · higrómetro') + '</span><small>' + T2('Near-surface air', 'Ar junto à superfície') + '</small></div><div class="lx-instrument-stage lx-humidity-stage"><svg class="lx-hygrometer" viewBox="0 0 180 150" role="img" aria-label="' + T2('A calibrated analog hygrometer from 0 to 100 percent', 'Um higrómetro analógico calibrado de 0 a 100 por cento') + '"><defs><radialGradient id="lxHygroFace" cx=".35" cy=".25"><stop stop-color="#fffdf3"/><stop offset="1" stop-color="#e0e6dc"/></radialGradient></defs><circle class="lx-hygro-case" cx="90" cy="77" r="66"/><circle class="lx-hygro-inset" cx="90" cy="77" r="58"/><path class="lx-hygro-arc-base" d="M50.2 110.4a52 52 0 1 1 79.6 0"/><path class="lx-hygro-arc" id="lxHumidityArc" pathLength="100" d="M50.2 110.4a52 52 0 1 1 79.6 0"/><g class="lx-hygro-ticks">' + lxHygroMarks() + '</g><g class="lx-hygro-labels"><text x="41" y="118">0</text><text x="24" y="67">20</text><text x="59" y="30">40</text><text x="116" y="30">60</text><text x="148" y="67">80</text><text x="133" y="118">100</text></g><text class="lx-hygro-title" x="90" y="65">RELATIVE</text><text class="lx-hygro-title" x="90" y="78">HUMIDITY</text><path class="lx-hygro-needle" id="lxHumidityNeedle" d="M90 77 57.1 104.6"/><circle class="lx-hygro-hub" cx="90" cy="77" r="5"/></svg><strong id="lxHumidity">—<small>%</small></strong></div><div class="lx-instrument-foot"><span>' + T2('Water vapour in the air', 'Vapor de água no ar') + '</span><span>Open-Meteo</span></div></article>';
-}
-function lxWeatherMarkup(code, temp, condition) {
-  return '<span class="lx-city-icon" aria-hidden="true">' + lxWxIcon(code) + '</span><span class="lx-city-copy"><span>' + escH(tr(temp[0])) + '</span><small data-city-condition>' + escH(condition) + '</small></span><b data-temp="' + temp[1] + '">—°</b>';
-}
-function lxUpgradeLanding(root) {
-  if (!root) return;
-  const intro = $('.lx-intro', root);
-  if (intro) {
-    const oldImage = $('.lx-atmosphere', intro);
-    if (oldImage) {
-      const figure = document.createElement('figure');
-      figure.className = 'lx-desert-feature';
-      figure.innerHTML = '<img src="imgs/landing/desert.png" alt="' + T2('The Milky Way above a quiet desert, revealing a sky that reaches beyond the forecast.', 'A Via Láctea sobre um deserto tranquilo, mostrando um céu que vai além da previsão.') + '" loading="lazy" decoding="async"><figcaption><span>FIELD NOTE · DARK-SKY OBSERVATION</span><b>' + T2('The atmosphere is only the beginning.', 'A atmosfera é só o começo.') + '</b><small>' + T2('A clear night lets us look far beyond the weather.', 'Uma noite limpa deixa-nos olhar para lá do tempo.') + '</small></figcaption><i class="lx-photo-orbit" aria-hidden="true"></i>';
-      oldImage.replaceWith(figure);
-    }
-    const introCopy = intro.querySelector(':scope > div:last-child');
-    if (introCopy && !$('.lx-overline', introCopy)) {
-      const label = document.createElement('p');
-      label.className = 'lx-overline';
-      label.textContent = T2('WEATHER IS A STORY · SCIENCE IS THE WHY', 'O TEMPO É A HISTÓRIA · A CIÊNCIA EXPLICA PORQUÊ');
-      introCopy.prepend(label);
-    }
-  }
-
-  const instruments = $('.lx-instruments', root);
-  if (instruments) instruments.innerHTML = lxInstrumentsMarkup();
-
-  const scoreArt = $('.lx-score-art', root);
-  if (scoreArt) {
-    scoreArt.innerHTML = '<p class="lx-score-live-label">' + T2('LISBON · NEXT 24 HOURS', 'LISBOA · PRÓXIMAS 24 HORAS') + '<span><i></i>' + T2('LIVE MODEL DATA', 'DADOS DO MODELO EM DIRETO') + '</span></p><div class="lx-score-timeline" id="lxScoreTimeline" aria-hidden="true"></div><div class="lx-score-window"><b id="lxScoreWhen0">—</b><span id="lxScoreActivity0">' + T2('Calculating outdoor windows…', 'A calcular janelas para atividades ao ar livre…') + '</span><strong><i id="lxScoreValue0">—</i><small>/ 10</small></strong></div><div class="lx-score-window"><b id="lxScoreWhen1">—</b><span id="lxScoreActivity1">' + T2('Waiting for live forecast', 'À espera da previsão em direto') + '</span><strong><i id="lxScoreValue1">—</i><small>/ 10</small></strong></div><small class="lx-score-method" id="lxScoreStatus">' + T2('Using rain, wind, cloud and thermal comfort for the next local hours.', 'A usar chuva, vento, nuvens e conforto térmico para as próximas horas locais.') + '</small>';
-  }
-
-  $$('.lx-city', root).forEach(function (button, i) {
-    const city = LX_WORLD[i];
-    if (!city) return;
-    button.innerHTML = '<span class="lx-city-icon" aria-hidden="true">' + lxWxIcon(-1) + '</span><span class="lx-city-copy"><span>' + escH(tr(city[0])) + '</span><small data-city-condition>' + T2('Loading current conditions', 'A carregar as condições atuais') + '</small></span><b data-temp="' + i + '">—°</b>';
-  });
-
-  const factNext = $('.lx-fact-next', root);
-  if (factNext) factNext.remove();
-  const factLabel = $('.lx-fact-date', root);
-  if (factLabel && !$('.lx-fact-today', factLabel)) {
-    const daily = document.createElement('small');
-    daily.className = 'lx-fact-today';
-    daily.textContent = T2('One fact for today · new tomorrow', 'Um facto para hoje · novo amanhã');
-    factLabel.appendChild(daily);
-  }
-
-  const oldTerm = $('.lx-terminal-window', root);
-  if (oldTerm) {
-    oldTerm.className = 'lx-terminal-window term-drawer lx-inline-terminal';
-    oldTerm.setAttribute('aria-label', T2('Interactive Skylab command line with live weather data', 'Linha de comandos interativa do Skylab com dados meteorológicos em direto'));
-    oldTerm.innerHTML = '<div class="lx-term-top"><span><i></i><i></i><i></i></span><b>SKYLAB TERMINAL</b><small>LIVE · OPEN-METEO</small></div><div class="lx-term-session"><span>' + T2('Connected to the real Skylab command engine', 'Ligado ao motor real de comandos do Skylab') + '</span><span id="lxTermState">' + T2('Loading Lisbon context…', 'A carregar o contexto de Lisboa…') + '</span></div><div class="term-body cli lx-term-body" id="lxTermBody"><div class="cli-out lx-term-output" id="lxTermOutput" aria-live="polite"></div><div class="cli-prompt"><label class="cli-ps1" id="lxTermPs1" for="lxTermInput"></label><div class="cli-inw"><div class="cli-hl" aria-hidden="true"><span></span></div><input id="lxTermInput" class="lx-term-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="' + T2('Type a Skylab Terminal command', 'Escreve um comando do Terminal Skylab') + '"></div></div></div><div class="lx-term-quick" role="group" aria-label="' + T2('Example commands', 'Exemplos de comandos') + '"><span>' + T2('TRY', 'EXPERIMENTA') + '</span><button type="button" data-lx-command="now">now</button><button type="button" data-lx-command="daily">daily</button><button type="button" data-lx-command="calc dew_point">calc dew_point</button><button type="button" data-lx-command="help">help</button></div><div class="lx-term-foot">' + T2('Type any command · ↑ and ↓ browse history · Tab completes commands', 'Escreve um comando · ↑ e ↓ percorrem o histórico · Tab completa comandos') + '</div>';
-  }
-
-  const santa = $('.lx-santa', root);
-  if (santa) santa.remove();
-  const existingNote = $('.lx-seasonal-note', root);
-  if (existingNote) existingNote.remove();
-  if (lxChristmas()) {
-    const note = document.createElement('p');
-    note.className = 'lx-seasonal-note';
-    note.innerHTML = '<button class="lx-hat-trigger" type="button" data-lx-santa aria-label="' + T2('Open the Santa seasonal message', 'Abrir a mensagem sazonal do Pai Natal') + '"><svg viewBox="0 0 180 130" aria-hidden="true"><path d="M27 91Q45 32 121 23q-4 25 21 41l12 28Q93 100 27 91Z" fill="#bd3739"/><path d="M26 88q53 9 129 1l8 18q-69 17-137 0Z" fill="#f7f2e7"/><path d="M121 23q10 3 19 14l-12 9q-8-10-7-23Z" fill="#f7f2e7"/><circle cx="122" cy="23" r="12" fill="#fffaf0"/><path d="M43 83q40-27 79-32" fill="none" stroke="#ec8a79" stroke-width="3"/></svg></button><span><b>' + T2('A little wonder for the winter sky.', 'Um pouco de magia para o céu de inverno.') + '</b><small>' + T2('Wishing you a warm Christmas and clear skies ahead.', 'Desejamos-te um Natal acolhedor e céus limpos.') + '</small></span></p>';
-    const sources = $('.lx-sources', root);
-    if (sources) sources.after(note);
-  }
-
-  lxScrollReveal(root);
-  lxWorldLoad(root);
-  lxTelemetry(root);
-  lxInitTerminal(root);
-}
-function lxInitTerminal(root) {
-  if (!window.SkyTerm || !SkyTerm.Terminal) return;
-  const outEl = $('#lxTermOutput', root), inEl = $('#lxTermInput', root);
-  if (!outEl || !inEl) return;
-  lxLandingTerminal = new SkyTerm.Terminal({ outEl: outEl, inEl: inEl, psEl: $('#lxTermPs1', root), scrollEl: $('#lxTermBody', root) });
-  const request = lxLandingTerminal.exec('fetch -loc 38.7223,-9.1393');
-  request.then(function () { const state = $('#lxTermState', root); if (state) state.textContent = lxLandingTerminal.ctx ? T2('LISBON · CONTEXT READY', 'LISBOA · CONTEXTO PRONTO') : T2('REQUEST FAILED · TRY FETCH -LOC LISBON', 'ERRO NA CONSULTA · TENTA FETCH -LOC LISBON'); });
-}
-async function lxWorldLoad(root) {
-  const list = $('#lxWorld', root), state = $('.lx-cities-head span:last-child', root);
-  if (!list) return;
-  if (!navigator.onLine) { if (state) state.textContent = T2('OFFLINE · LIVE DATA PAUSED', 'SEM LIGAÇÃO · DADOS EM DIRETO PAUSADOS'); return; }
-  const token = ++lxWorldToken;
-  if (state) state.textContent = T2('CONNECTING TO SIX STATIONS…', 'A LIGAR A SEIS ESTAÇÕES…');
-  const results = await Promise.allSettled(LX_WORLD.map(async function (city, i) {
-    const controller = new AbortController(), timer = setTimeout(function () { controller.abort(); }, 12000);
-    try {
-      const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + city[2] + '&longitude=' + city[3] + '&current=temperature_2m,weather_code&timezone=auto';
-      const response = await fetch(url, { signal: controller.signal });
-      if (!response.ok) throw new Error('Open-Meteo ' + response.status);
-      const data = await response.json();
-      return { index: i, current: data.current };
-    } finally { clearTimeout(timer); }
-  }));
-  if (token !== lxWorldToken || !root.isConnected) return;
-  let loaded = 0;
-  results.forEach(function (result, i) {
-    const button = $('.lx-city[data-lx-city="' + i + '"]', list);
-    if (!button) return;
-    const temp = $('[data-temp="' + i + '"]', button), condition = $('[data-city-condition]', button), icon = $('.lx-city-icon', button);
-    if (result.status === 'fulfilled' && result.value.current) {
-      const c = result.value.current;
-      if (temp) temp.textContent = T(c.temperature_2m) + '°';
-      const label = typeof LABEL !== 'undefined' ? (LABEL[c.weather_code] || T2('Current conditions', 'Condições atuais')) : T2('Current conditions', 'Condições atuais');
-      if (condition) condition.textContent = label;
-      if (icon) { icon.dataset.code = String(c.weather_code); icon.innerHTML = lxWxIcon(c.weather_code); }
-      loaded++;
-    } else {
-      if (temp) temp.textContent = '—°';
-      if (condition) condition.textContent = T2('Live reading unavailable', 'Leitura em direto indisponível');
-    }
-  });
-  if (state) state.textContent = loaded === LX_WORLD.length ? T2('OPEN-METEO · 6 LIVE CITIES', 'OPEN-METEO · 6 CIDADES EM DIRETO') : T2('OPEN-METEO · ' + loaded + ' OF 6 CITIES LIVE', 'OPEN-METEO · ' + loaded + ' DE 6 CIDADES EM DIRETO');
-}
-function lxUpdateScore(hourly, currentTime) {
-  const rows = [0, 1].map(function (i) {
-    return { when: $('#lxScoreWhen' + i), activity: $('#lxScoreActivity' + i), value: $('#lxScoreValue' + i) };
-  });
-  if (!hourly || !hourly.time || !rows[0].when) return;
-  const localClock = currentTime ? currentTime.slice(11, 16) : new Date().toTimeString().slice(0, 5);
-  const start = hourly.time.findIndex(function (time) { return time.slice(11, 16) >= localClock; });
-  const first = Math.max(0, start);
-  const end = Math.min(hourly.time.length, first + 24);
-  const clamp = function (v) { return Math.max(0, Math.min(10, v)); };
-  const sets = [
-    { name: T2('Outdoor run', 'Corrida ao ar livre'), score: function (t, r, w) { return clamp(10 - r * .055 - w * .045 - Math.max(0, t - 26) * .28 - Math.max(0, 5 - t) * .22); }, hours: function () { return true; } },
-    { name: T2('Easy walk', 'Passeio a pé'), score: function (t, r, w) { return clamp(10 - r * .06 - w * .035 - Math.max(0, t - 30) * .2 - Math.max(0, 2 - t) * .2); }, hours: function () { return true; } },
-    { name: T2('Stargazing', 'Observação das estrelas'), score: function (t, r, w, c) { return clamp(10 - c * .085 - r * .03 - w * .025); }, hours: function (h) { return h >= 20 || h < 5; } }
-  ];
-  const best = sets.map(function (set) {
-    let pick = null;
-    for (let i = first; i < end; i++) {
-      const h = Number(hourly.time[i].slice(11, 13));
-      if (!set.hours(h)) continue;
-      const t = hourly.temperature_2m[i], r = hourly.precipitation_probability[i], w = hourly.wind_speed_10m[i], c = hourly.cloud_cover[i];
-      if (![t, r, w, c].every(Number.isFinite)) continue;
-      const score = set.score(t, r, w, c);
-      if (!pick || score > pick.score) pick = { set: set, score: score, time: hourly.time[i] };
-    }
-    return pick;
-  }).filter(Boolean).sort(function (a, b) { return b.score - a.score; }).slice(0, 2);
-  const bars = $('#lxScoreTimeline');
-  if (bars) {
-    bars.innerHTML = '';
-    for (let i = first; i < end; i++) {
-      const t = hourly.temperature_2m[i], r = hourly.precipitation_probability[i], w = hourly.wind_speed_10m[i], c = hourly.cloud_cover[i];
-      const score = [t, r, w, c].every(Number.isFinite) ? clamp(10 - r * .05 - w * .035 - c * .018 - Math.max(0, t - 28) * .18) : 0;
-      const bar = document.createElement('i');
-      bar.style.setProperty('--score-height', (12 + score * 7) + 'px');
-      bar.className = score >= 7 ? 'good' : score >= 4 ? 'fair' : 'low';
-      bar.title = hourly.time[i].slice(11, 16) + ' · ' + score.toFixed(1) + '/10';
-      bars.appendChild(bar);
-    }
-  }
-  rows.forEach(function (row, i) {
-    const item = best[i];
-    if (!row.when) return;
-    if (!item) {
-      row.when.textContent = T2('No clear window found', 'Não foi encontrada uma janela favorável');
-      row.activity.textContent = T2('Try the forecast again later', 'Consulta a previsão mais tarde');
-      row.value.textContent = '—';
-      return;
-    }
-    row.when.textContent = item.time.slice(11, 16) + ' · ' + T2('Lisbon time', 'hora de Lisboa');
-    row.activity.textContent = item.set.name;
-    row.value.textContent = item.score.toFixed(1);
-  });
-  const status = $('#lxScoreStatus');
-  if (status) status.textContent = T2('Live Open-Meteo forecast · scored from rain, wind, cloud cover and temperature. A guide, not a safety alert.', 'Previsão Open-Meteo em direto · calculada com chuva, vento, nuvens e temperatura. É uma orientação, não um aviso de segurança.');
-}
-async function lxTelemetry(root) {
-  const status = $('#lxDataStatus', root);
-  if (!status || !navigator.onLine) { if (status) status.textContent = T2('Live readings are unavailable offline.', 'As leituras em direto não estão disponíveis sem ligação.'); return; }
-  const token = ++lxTelemetryToken;
-  try {
-    const url = 'https://api.open-meteo.com/v1/forecast?latitude=38.7223&longitude=-9.1393&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,pressure_msl,wind_speed_10m,wind_direction_10m&hourly=temperature_2m,precipitation_probability,wind_speed_10m,cloud_cover,uv_index&timezone=Europe%2FLisbon&forecast_days=2';
-    const response = await fetch(url);
-    if (!response.ok) throw new Error('Open-Meteo ' + response.status);
-    const data = await response.json(), c = data.current;
-    if (token !== lxTelemetryToken || !root.isConnected || !c) throw new Error('No current reading');
-    const t = Number(c.temperature_2m), p = Number(c.pressure_msl), w = Number(c.wind_speed_10m), h = Number(c.relative_humidity_2m);
-    const direction = Number(c.wind_direction_10m), windCardinal = lxDirection(direction), when = new Date(c.time);
-    $('#lxTemp', root).innerHTML = T(t) + '<sup>°</sup>';
-    $('#lxCondition', root).textContent = typeof LABEL !== 'undefined' ? (LABEL[c.weather_code] || T2('Current conditions', 'Condições atuais')) : T2('Current conditions', 'Condições atuais');
-    $('#lxPressure', root).innerHTML = T(Math.round(p)) + '<small> hPa</small>';
-    $('#lxWind', root).innerHTML = T(Math.round(w)) + '<small> km/h</small>';
-    $('#lxHumidity', root).innerHTML = T(Math.round(h)) + '<small>%</small>';
-    $('#lxWindCardinal', root).textContent = windCardinal;
-    $('#lxWindDir', root).textContent = windCardinal + ' · ' + T2('from', 'de') + ' ' + Math.round(direction) + '°';
-    $('#lxTime', root).textContent = when.toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' });
-    const tempFraction = Math.max(0, Math.min(1, (t + 20) / 60)), tempY = 138 - tempFraction * 94;
-    const tempFluid = $('#lxTempMercury', root);
-    if (tempFluid) tempFluid.setAttribute('d', 'M90 138 V' + tempY.toFixed(1));
-    const pressureFraction = Math.max(0, Math.min(1, (p - 960) / 100));
-    const angle = (180 - pressureFraction * 180) * Math.PI / 180;
-    $('#lxPressureNeedle', root).setAttribute('d', 'M90 92 ' + (90 + Math.cos(angle) * 48).toFixed(1) + ' ' + (92 - Math.sin(angle) * 48).toFixed(1));
-    $('#lxPressureArc', root).setAttribute('stroke-dasharray', '100');
-    $('#lxPressureArc', root).setAttribute('stroke-dashoffset', String(100 - pressureFraction * 100));
-    const humidityFraction = Math.max(0, Math.min(100, h)), humidityAngle = (140 + humidityFraction * 2.6) * Math.PI / 180;
-    $('#lxHumidityNeedle', root).setAttribute('d', 'M90 77 ' + (90 + Math.cos(humidityAngle) * 43).toFixed(1) + ' ' + (77 + Math.sin(humidityAngle) * 43).toFixed(1));
-    $('#lxHumidityArc', root).setAttribute('stroke-dasharray', humidityFraction + ' 100');
-    $('#lxHumidityArc', root).setAttribute('stroke-dashoffset', '0');
-    const sock = $('#lxSock', root);
-    if (sock) sock.setAttribute('transform', 'rotate(' + ((direction + 90) % 360).toFixed(1) + ' 72 31)');
-    const windMeter = $('#lxWindMeter', root);
-    if (windMeter) windMeter.setAttribute('d', 'M92 146h' + (Math.max(0, Math.min(180, w * 4.5))).toFixed(1));
-    const windLines = $('.lx-wind-lines', root);
-    if (windLines) windLines.style.opacity = String(Math.max(.28, Math.min(1, w / 35)));
-    lxUpdateScore(data.hourly, c.time);
-    status.textContent = T2('LATEST READING', 'LEITURA MAIS RECENTE') + ' · ' + when.toLocaleString(LOC(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' · Open-Meteo';
-    status.classList.add('loaded');
-    const termState = $('#lxTermState', root);
-    if (termState && !lxLandingTerminal) termState.textContent = T2('Ready for a command', 'Pronto para um comando');
-  } catch (error) {
-    if (!root.isConnected) return;
-    status.textContent = T2('Live readings could not be loaded. Check your connection and try again.', 'Não foi possível carregar as leituras em direto. Verifica a ligação e tenta novamente.');
-    status.classList.add('error');
-    const scoreStatus = $('#lxScoreStatus', root);
-    if (scoreStatus) scoreStatus.textContent = T2('SkyScore is waiting for a verified live forecast.', 'O SkyScore aguarda uma previsão em direto validada.');
-  }
-}
-function lxScrollReveal(root) {
-  document.body.classList.add('landing-shell');
-  const footer = document.querySelector('footer');
-  if (footer) footer.hidden = false;
-  window.removeEventListener('scroll', lxScrollTick);
-  if (lxRouteObserver) lxRouteObserver.disconnect();
-  lxRouteObserver = new MutationObserver(function () {
-    if (!main.classList.contains('lnd')) {
-      document.body.classList.remove('landing-shell', 'lx-scrolled');
-      if (footer) footer.hidden = false;
-      window.removeEventListener('scroll', lxScrollTick);
-      if (lxRevealObserver) lxRevealObserver.disconnect();
-      if (lxWorldInterval) clearInterval(lxWorldInterval);
-      if (lxTelemetryInterval) clearInterval(lxTelemetryInterval);
-      lxRouteObserver.disconnect();
-      lxRouteObserver = null;
-    }
-  });
-  lxRouteObserver.observe(main, { attributes: true, attributeFilter: ['class'] });
-  const hero = $('.lx-hero', root);
-  const intro = $('.lx-intro', root);
-  const navThreshold = (hero ? hero.offsetHeight : innerHeight) + Math.min(180, innerHeight * .16);
-  lxScrollTick = function () {
-    if (lxPendingScrollFrame) return;
-    lxPendingScrollFrame = requestAnimationFrame(function () {
-      lxPendingScrollFrame = 0;
-      if (scrollY >= navThreshold) document.body.classList.add('lx-scrolled');
-      else document.body.classList.remove('lx-scrolled');
-      const photo = $('.lx-desert-feature img', root);
-      if (photo && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        const rect = photo.getBoundingClientRect();
-        const progress = Math.max(0, Math.min(1, (innerHeight - rect.top) / (innerHeight + rect.height)));
-        photo.style.setProperty('--lx-photo-shift', ((progress - .5) * 20).toFixed(1) + 'px');
-      }
-    });
-  };
-  window.addEventListener('scroll', lxScrollTick, { passive: true });
-  lxScrollTick();
-  root.querySelectorAll('.lx-section').forEach(function (section, i) {
-    section.classList.add('lx-watch');
-    section.dataset.motion = ['left', 'rise', 'right', 'scale'][i % 4];
-  });
-  if ('IntersectionObserver' in window) {
-    if (lxRevealObserver) lxRevealObserver.disconnect();
-    lxRevealObserver = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-in');
-          lxRevealObserver.unobserve(entry.target);
-        }
-      });
-    }, { threshold: .12, rootMargin: '0px 0px -10% 0px' });
-    root.querySelectorAll('.lx-watch').forEach(function (section) { lxRevealObserver.observe(section); });
-  } else root.querySelectorAll('.lx-watch').forEach(function (section) { section.classList.add('is-in'); });
-  if (lxWorldInterval) clearInterval(lxWorldInterval);
-  if (lxTelemetryInterval) clearInterval(lxTelemetryInterval);
-  lxWorldInterval = setInterval(function () { if (root.isConnected) lxWorldLoad(root); }, 600000);
-  lxTelemetryInterval = setInterval(function () { if (root.isConnected) lxTelemetry(root); }, 600000);
-}
-function lxLandingClick(e) {
-  const button = e.target.closest('button');
-  if (!button) return;
-  if (button.matches('[data-locate]')) lxLocate(button);
-  else if (button.matches('[data-lx-find]')) lxFocusSearch();
-  else if (button.matches('[data-lx-scroll]')) $('#lxScience')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-  else if (button.matches('[data-lx-city]')) {
-    const city = LX_WORLD[+button.dataset.lxCity];
-    if (city) show(city[2], city[3], city[0], city[1]);
-  } else if (button.matches('[data-lx-command]')) {
-    const input = $('#lxTermInput');
-    if (input && lxLandingTerminal && !lxLandingTerminal.busy) {
-      input.value = button.dataset.lxCommand;
-      lxLandingTerminal.exec(input.value);
-      input.value = '';
-      input.focus();
-    }
-  } else if (button.matches('[data-lx-terminal]')) {
-    if (window.SkyXmas && typeof SkyXmas.open === 'function') SkyXmas.open();
-    else if (typeof termOpen === 'function') termOpen();
-    else if ($('#termBtn')) $('#termBtn').click();
-  } else if (button.matches('.lx-layer')) {
-    const layers = $$('.lx-layer', main), index = layers.indexOf(button);
-    layers.forEach(function (item, i) {
-      item.classList.toggle('active', i === index);
-      item.setAttribute('aria-pressed', String(i === index));
-    });
-    const label = $('.lx-layer-source', button);
-    if (label) {
-      const names = [['NASA · RAINVIEWER', 'NASA · RAINVIEWER'], ['NOAA / GFS', 'NOAA / GFS'], ['GFS 0.25°', 'GFS 0,25°'], ['OPEN DATA', 'DADOS ABERTOS']];
-      label.textContent = LANG === 'pt' ? names[index][1] : names[index][0];
-    }
-  }
-}
-lxClick = lxLandingClick;
-const lxBaseLanding = landing;
-landing = function () {
-  lxBaseLanding();
-  const root = $('#lnx');
-  lxUpgradeLanding(root);
+const SKL_PHOTOS = [
+  ['imgs/factos/formatos%20variados/lenticular-clouds.webp', 'Lenticular clouds', 'OPTICAL · LEE WAVE',
+    ['Standing waves in stable air: the cloud holds still while 50 km/h of wind passes through it.', 'Ondas estacionárias em ar estável: a nuvem fica parada enquanto 50 km/h de vento a atravessam.']],
+  ['imgs/factos/formatos%20variados/light-pillars.webp', 'Light pillars', 'OPTICAL · ICE CRYSTALS',
+    ['Ice crystals near the ground mirror streetlights into vertical columns of light.', 'Cristais de gelo junto ao solo refletem a iluminação pública em colunas verticais de luz.']],
+  ['imgs/factos/formatos%20variados/squall-line.webp', 'Squall line', 'DYNAMIC · GUST FRONT',
+    ['A cold pool pushes out ahead of a storm, lifting a wall of cloud along a sharp gust front.', 'Uma bolsa de ar frio empurra à frente da trovoada e ergue uma parede de nuvens na frente de rajada.']],
+  ['imgs/factos/formatos%20variados/crepuscular-rays.webp', 'Crepuscular rays', 'OPTICAL · SCATTERING',
+    ['Sunlight through gaps in cloud, made visible by the dust and haze it crosses.', 'Luz do Sol por entre aberturas nas nuvens, visível graças ao pó e à bruma que atravessa.']]
+];
+/* time zones whose city name is not the last path segment */
+const SKL_TZ = {
+  'Atlantic/Azores': 'Ponta Delgada', 'Atlantic/Madeira': 'Funchal', 'Europe/Lisbon': 'Lisbon',
+  'America/Argentina/Buenos_Aires': 'Buenos Aires', 'America/Indiana/Indianapolis': 'Indianapolis',
+  'Asia/Calcutta': 'Kolkata', 'Asia/Katmandu': 'Kathmandu', 'Asia/Saigon': 'Ho Chi Minh City',
+  'Europe/Kiev': 'Kyiv', 'America/Godthab': 'Nuuk', 'Pacific/Ponape': 'Palikir'
 };
-lxSeasonalAssets = function () {
-  if (!lxChristmas()) {
-    document.documentElement.classList.remove('xmas');
-    const seasonalCss = document.querySelector('[data-lx-xmas-css]');
-    if (seasonalCss) seasonalCss.remove();
-    return;
+
+const SKL_ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>';
+const SKL_PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s6.5-5.9 6.5-11a6.5 6.5 0 0 0-13 0c0 5.1 6.5 11 6.5 11Z"/><circle cx="12" cy="10" r="2.4"/></svg>';
+const SKL_TARGET = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>';
+const SKL_DOWN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15M6 13l6 6 6-6"/></svg>';
+const SKL_DRAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg>';
+
+let skl = { root: null, place: null, wx: null, token: 0, mm: null, lenis: null, raf: null, intro: null, term: null, onScroll: null, onResize: null, tick: 0, sections: [], active: null };
+
+/* ── Season & assets ─────────────────────────────────────────────────────── */
+function sklSeason() {
+  const q = new URLSearchParams(location.search);
+  const raw = q.has('season') ? q.get('season') : q.has('xmas') ? q.get('xmas') : null;
+  if (raw !== null) {
+    if (raw === '' || /^(1|true|on|yes|winter|xmas)$/i.test(raw)) return 'winter';
+    if (/^(0|false|off|no|summer|regular)$/i.test(raw)) return 'summer';
   }
-  document.documentElement.classList.add('xmas');
-  if (!document.querySelector('[data-lx-xmas-css]')) {
+  const d = new Date();
+  return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() === 1) ? 'winter' : 'summer';
+}
+function lxChristmas() { return sklSeason() === 'winter'; }
+function sklAssets() {
+  const winter = sklSeason() === 'winter';
+  document.documentElement.classList.toggle('xmas', winter);
+  if (!winter) return;
+  if (!document.querySelector('[data-skl-xmas-css]')) {
     const link = document.createElement('link');
-    link.rel = 'stylesheet'; link.href = 'xmas.css'; link.dataset.lxXmasCss = '';
+    link.rel = 'stylesheet'; link.href = 'xmas.css'; link.dataset.sklXmasCss = '';
     document.head.appendChild(link);
   }
-  if (!window.SkyXmas && !document.querySelector('[data-lx-xmas-js]')) {
-    const script = document.createElement('script');
-    script.src = 'js/xmas.js'; script.dataset.lxXmasJs = '';
-    document.body.appendChild(script);
+  if (!window.SkyXmas && !document.querySelector('script[src$="xmas.js"]')) {
+    /* deployed flat at the root (early.js loads it there); the nested local mirror keeps
+       a copy under js/, so fall back to that path when the root script is missing. */
+    const s = document.createElement('script');
+    s.src = 'xmas.js'; s.dataset.sklXmasJs = ''; s.defer = true;
+    s.onerror = () => {
+      if (window.SkyXmas || document.querySelector('script[src$="js/xmas.js"]')) return;
+      const t = document.createElement('script');
+      t.src = 'js/xmas.js'; t.dataset.sklXmasJs = ''; document.body.appendChild(t);
+    };
+    document.body.appendChild(s);
   }
-};
+}
+
+/* ── Weather glyphs (one stroke weight, drawn to the 24px grid) ──────────── */
+function sklIcon(code, isDay) {
+  const S = 'fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"';
+  const cloud = `<path d="M7.6 17.6h8.9a3.2 3.2 0 0 0 .2-6.4 4.7 4.7 0 0 0-9-1.1 3.3 3.3 0 0 0-.1 7.5Z" ${S}/>`;
+  let body;
+  if (code === 0 || code === 1) {
+    body = isDay
+      ? `<circle cx="12" cy="12" r="4.1" ${S}/><path d="M12 2.6v2.1M12 19.3v2.1M2.6 12h2.1M19.3 12h2.1M5.4 5.4l1.5 1.5M17.1 17.1l1.5 1.5M18.6 5.4l-1.5 1.5M6.9 17.1l-1.5 1.5" ${S}/>`
+      : `<path d="M20.2 14.6A8.2 8.2 0 0 1 9.4 3.8a8.4 8.4 0 1 0 10.8 10.8Z" ${S}/>`;
+  } else if (code === 2) {
+    body = `<circle cx="8.2" cy="7.8" r="2.7" ${S}/><path d="M8.2 2.6v1.2M3.4 7.8h1.2M4.8 4.4l.9.9" ${S}/><path d="M9.4 19.2h8.2a2.9 2.9 0 0 0 .2-5.8 4.2 4.2 0 0 0-8.1-1 3 3 0 0 0-.3 6.8Z" ${S}/>`;
+  } else if (code === 3) {
+    body = cloud;
+  } else if (code === 45 || code === 48) {
+    body = `<path d="M4 9h16M3 13h18M5 17h14" ${S}/>`;
+  } else if (code >= 71 && code <= 77 || code === 85 || code === 86) {
+    body = `<path d="M8 15.6h8.2a3 3 0 0 0 .2-6 4.4 4.4 0 0 0-8.4-1A3.1 3.1 0 0 0 8 15.6Z" ${S}/><path d="M9.2 18.4v2.4M8.1 19.6h2.2M13.2 18.4v2.4M12.1 19.6h2.2M17 18.4v2.4M15.9 19.6h2.2" ${S}/>`;
+  } else if (code >= 95) {
+    body = `<path d="M8 15.4h8.2a3 3 0 0 0 .2-6 4.4 4.4 0 0 0-8.4-1A3.1 3.1 0 0 0 8 15.4Z" ${S}/><path d="m12.8 16.8-1.9 3.2h2.4l-1.3 2.6" ${S}/>`;
+  } else if (code >= 51) {
+    body = `<path d="M8 15.4h8.2a3 3 0 0 0 .2-6 4.4 4.4 0 0 0-8.4-1A3.1 3.1 0 0 0 8 15.4Z" ${S}/><path d="M9.4 18.2 8.6 21M13 18.2 12.2 21M16.6 18.2 15.8 21" ${S}/>`;
+  } else {
+    body = `<path d="M8 15.4h8.2a3 3 0 0 0 .2-6 4.4 4.4 0 0 0-8.4-1A3.1 3.1 0 0 0 8 15.4Z" ${S}/>`;
+  }
+  return `<svg viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
+}
+function sklDir(d) {
+  const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  const pt = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+  const i = Math.round((((+d % 360) + 360) % 360) / 45) % 8;
+  return LANG === 'pt' ? pt[i] : dirs[i];
+}
+
+/* ── Markup ──────────────────────────────────────────────────────────────── */
+function sklTzName() {
+  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) { return 'UTC'; }
+}
+function sklHourPlaceholders() {
+  const out = [];
+  const now = new Date();
+  for (let i = 0; i < 12; i++) {
+    const d = new Date(now.getTime() + i * 3600e3);
+    out.push(`<div class="skl-hour"><span>${i === 0 ? T2('Now', 'Agora') : d.toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' })}</span><i data-hour-icon="${i}">${sklIcon(-1, true)}</i><b data-hour-temp="${i}">—</b><em data-hour-rain="${i}" data-p="0">—</em></div>`);
+  }
+  return out.join('');
+}
+function sklDayPlaceholders() {
+  const out = [];
+  for (let i = 0; i < 3; i++) {
+    const d = new Date(); d.setDate(d.getDate() + i);
+    out.push(`<div class="skl-day"><span class="skl-day-name"><i data-day-icon="${i}">${sklIcon(-1, true)}</i><span><b>${i === 0 ? T2('Today', 'Hoje') : d.toLocaleDateString(LOC(), { weekday: 'long' })}</b><small data-day-date="${i}">${d.toLocaleDateString(LOC(), { day: 'numeric', month: 'short' })}</small></span></span><span class="skl-day-range"><b data-day-max="${i}">—</b><i>/</i><span data-day-min="${i}">—</span></span></div>`);
+  }
+  return out.join('');
+}
+function sklTelemetryRows() {
+  const rows = [
+    ['temp', T2('Air temperature', 'Temperatura do ar'), T2('2 m above ground', '2 m acima do solo'), deg()],
+    ['feels', T2('Feels like', 'Sensação térmica'), T2('apparent temperature', 'temperatura aparente'), deg()],
+    ['dew', T2('Dew point', 'Ponto de orvalho'), T2('condensation point', 'ponto de condensação'), deg()],
+    ['hum', T2('Relative humidity', 'Humidade relativa'), T2('water vapour in the air', 'vapor de água no ar'), '%'],
+    ['press', T2('Sea-level pressure', 'Pressão ao nível do mar'), T2('3 h tendency', 'tendência de 3 h'), ''],
+    ['wind', T2('Wind', 'Vento'), T2('10 m · direction', '10 m · direção'), ''],
+    ['gust', T2('Gusts', 'Rajadas'), T2('peak, 10 m', 'pico, 10 m'), ''],
+    ['cloud', T2('Cloud cover', 'Cobertura de nuvens'), T2('fraction of sky', 'fração do céu'), '%'],
+    ['rain', T2('Precipitation', 'Precipitação'), T2('last hour', 'última hora'), ''],
+    ['uv', T2('UV index', 'Índice UV'), T2('current', 'atual'), '']
+  ];
+  return rows.map(([id, label, note, unit]) => `<div class="skl-trow"><span class="skl-tlabel">${label}</span><span class="skl-tvalue"><b id="sklT_${id}">—</b><i id="sklU_${id}">${unit}</i></span><span class="skl-tnote" id="sklN_${id}">${note}</span></div>`).join('');
+}
+function sklSantaArt() {
+  return `<svg viewBox="0 0 420 290" role="img" aria-label="${T2('A dotted route from the North Pole to a rooftop', 'Uma rota pontilhada do Polo Norte até um telhado')}">
+    <g class="skl-santa-star">
+      <circle cx="44" cy="70" r="1.5"/><circle cx="96" cy="38" r="1.1"/><circle cx="150" cy="86" r="1.6"/>
+      <circle cx="212" cy="34" r="1.2"/><circle cx="286" cy="72" r="1.4"/><circle cx="340" cy="40" r="1.1"/>
+      <circle cx="382" cy="96" r="1.5"/><circle cx="64" cy="150" r="1.1"/><circle cx="256" cy="120" r="1.2"/>
+    </g>
+    <path class="skl-santa-route" d="M18 246C120 60 300 30 402 148"/>
+    <text class="skl-santa-label" x="14" y="268">NORTH POLE · 90°N</text>
+    <text class="skl-santa-label" x="300" y="176" id="sklSantaRoof">YOUR ROOF</text>
+    <g id="sklSleigh" transform="translate(232 62)">
+      <g opacity=".5">
+        <circle cx="-34" cy="7" r="1.4" class="skl-santa-sleigh"/>
+        <circle cx="-46" cy="10" r="1.1" class="skl-santa-sleigh"/>
+        <circle cx="-56" cy="14" r=".9" class="skl-santa-sleigh"/>
+      </g>
+      <path class="skl-santa-sleigh" d="M3.6 11.6V4.4l3.4 1.7 2.4 3.4h8.2l2.8 2.1z"/>
+      <path d="M1 13.6h18.2c2.5 0 3.5-1.6 3-3.6" fill="none" stroke="#fdf6ea" stroke-width="1.4" stroke-linecap="round"/>
+      <circle cx="22.4" cy="13.6" r="1.4" class="skl-santa-sleigh"/>
+    </g>
+  </svg>`;
+}
+
+function sklMarkup() {
+  const winter = sklSeason() === 'winter';
+  const img = winter ? 'winter-landing-image.png' : 'landing-image.jpg';
+  const webp = winter ? 'hero-winter.webp' : 'hero-summer.webp';
+  const alt = winter
+    ? T2('A snow-covered field under a low, grey winter sky', 'Um campo coberto de neve sob um céu de inverno baixo e cinzento')
+    : T2('A green field at sunset under a deep blue sky', 'Um campo verde ao pôr do sol sob um céu azul profundo');
+  const now = new Date();
+  const dateLine = now.toLocaleDateString(LOC(), { weekday: 'long', day: 'numeric', month: 'long' });
+  const timeLine = now.toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' });
+
+  return `<div class="skl" id="lnx">
+  <section class="skl-hero" id="sklHero" data-tone="dark" data-rail="0">
+    <div class="skl-hero-media" id="sklHeroMedia">
+      <picture>
+        <source type="image/webp" srcset="imgs/landing/${webp}">
+        <img class="skl-hero-img" src="imgs/landing/${img}" alt="${escH(alt)}" width="1096" height="616" fetchpriority="high" decoding="async">
+      </picture>
+    </div>
+    <div class="skl-hero-scrim"></div>
+    <div class="skl-hero-body">
+      <div>
+        <h1 id="sklTitle"><span class="skl-h1-line"><span>${T2('The sky,', 'O céu,')}</span></span><span class="skl-h1-line"><span>${T2('explained', 'explicado')}<span class="skl-dot">.</span></span></span></h1>
+        <p class="skl-hero-lead">${T2('Live weather for anywhere on Earth, with the physics behind what you are looking at.', 'Tempo em direto em qualquer ponto da Terra, com a física por trás daquilo que estás a ver.')}</p>
+        <div class="skl-hero-actions">
+          <button class="skl-btn skl-btn--solid" type="button" data-skl-locate>${SKL_PIN}<span>${T2('Use my location', 'Usar a minha localização')}</span></button>
+          <button class="skl-btn skl-btn--ghost" type="button" data-skl-search><span>${T2('Search a city', 'Pesquisar uma cidade')}</span>${SKL_ARROW}</button>
+        </div>
+      </div>
+      <div class="skl-hero-side">
+        <span class="skl-hero-season"><i></i>${winter ? T2('Winter skies', 'Céus de inverno') : T2('Summer skies', 'Céus de verão')}</span>
+        <div class="skl-hero-meta"><b>${escH(dateLine)}</b><span>${escH(timeLine)} · ${escH(sklTzName())}</span></div>
+      </div>
+    </div>
+    <div class="skl-cue" aria-hidden="true"><span class="skl-cue-line"></span>${T2('Scroll', 'Desce')}</div>
+  </section>
+
+  <section class="skl-sec skl-purpose" id="sklPurpose" data-tone="light" data-rail="1">
+    <div class="skl-in skl-purpose-grid">
+      <div>
+        <h2 id="sklPurposeTitle">${T2('A forecast tells you what.', 'A previsão diz-te o que acontece.')} <em>${T2('We show you why.', 'Nós mostramos porquê.')}</em></h2>
+        <div class="skl-purpose-copy">
+          <p>${T2('Skylab reads the same open models that national weather services use — sea-level pressure, fronts, wind at ten metres — and explains what they mean for the sky above you.', 'O Skylab lê os mesmos modelos abertos que os serviços meteorológicos nacionais usam — pressão ao nível do mar, frentes, vento a dez metros — e explica o que significam para o céu por cima de ti.')}</p>
+          <p>${T2('No account, no tracking, no invented numbers. Live data, plain language, and the physics that connects them.', 'Sem conta, sem rastreio, sem números inventados. Dados em direto, linguagem simples e a física que os liga.')}</p>
+          <a class="skl-link" href="#sklForecast" data-skl-go="sklForecast">${T2('Start with a place', 'Começa por um lugar')}${SKL_ARROW}</a>
+        </div>
+      </div>
+      <figure class="skl-figure" id="sklFigure">
+        <div class="skl-figure-frame"><img src="imgs/landing/desert.webp" alt="${T2('The Milky Way rising over a saguaro cactus in the desert', 'A Via Láctea a nascer sobre um cato saguaro no deserto')}" loading="lazy" decoding="async" width="1080" height="603"></div>
+        <figcaption><span>${T2('FIELD NOTE · DARK-SKY OBSERVATION', 'NOTA DE CAMPO · OBSERVAÇÃO DO CÉU ESCURO')}</span><b>${T2('The atmosphere is only the beginning.', 'A atmosfera é só o começo.')}</b><span>${T2('A clear night lets us look far beyond the weather.', 'Uma noite limpa deixa-nos olhar para lá do tempo.')}</span></figcaption>
+      </figure>
+    </div>
+    <div class="skl-in">
+      <dl class="skl-caps" id="sklCaps">
+        <div class="skl-cap"><dt class="skl-cap-name">${T2('Live forecast', 'Previsão em direto')}</dt><dd class="skl-cap-desc">${T2('Current conditions and the next twelve hours for any city, refreshed from the model every few minutes.', 'Condições atuais e as próximas doze horas para qualquer cidade, atualizadas a partir do modelo.')}</dd></div>
+        <div class="skl-cap"><dt class="skl-cap-name">${T2('Sky Explained', 'Céu explicado')}</dt><dd class="skl-cap-desc">${T2('Why the pressure is falling, where the air arriving over you began, and what a front will do next.', 'Porque está a pressão a descer, de onde vem o ar que chega até ti e o que fará a próxima frente.')}</dd></div>
+        <div class="skl-cap"><dt class="skl-cap-name">${T2('Radar & nowcast', 'Radar e previsão imediata')}</dt><dd class="skl-cap-desc">${T2('Rain as it moves now, with a sixty-minute estimate built from optical flow.', 'A chuva em movimento, com uma estimativa de sessenta minutos por fluxo ótico.')}</dd></div>
+        <div class="skl-cap"><dt class="skl-cap-name">${T2('Terminal', 'Terminal')}</dt><dd class="skl-cap-desc">${T2('The whole dataset as a command line, for people who like to ask precisely.', 'Todo o conjunto de dados em linha de comandos, para quem gosta de perguntar com precisão.')}</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="skl-sec skl-fc" id="sklForecast" data-tone="light" data-rail="2">
+    <div class="skl-in skl-fc-head">
+      <h2>${T2('Where you are,', 'Onde estás,')}<br>${T2('right now.', 'agora.')}</h2>
+      <div class="skl-fc-status">
+        <p>${T2('Your time zone gives us a nearby city; with your permission, the exact coordinates. Nothing is requested until you allow it.', 'O teu fuso horário dá-nos uma cidade próxima; com a tua permissão, as coordenadas exatas. Nada é pedido até autorizares.')}</p>
+        <div class="skl-loc-row">
+          <span class="skl-loc-chip" id="sklLocChip">${SKL_PIN}<span id="sklLocText">${T2('Reading your time zone…', 'A ler o teu fuso horário…')}</span></span>
+          <button class="skl-mini" type="button" data-skl-precise>${SKL_TARGET}<span>${T2('Use precise location', 'Usar localização exata')}</span></button>
+          <button class="skl-mini" type="button" id="sklRetry" data-skl-retry hidden>${T2('Try again', 'Tentar de novo')}</button>
+        </div>
+      </div>
+    </div>
+    <div class="skl-pin" id="sklPin">
+      <div class="skl-track" id="sklTrack">
+        <article class="skl-plate skl-plate--now">
+          <div class="skl-plate-top"><span class="skl-plate-kicker">${T2('Right now', 'Agora')}</span><span class="skl-live" id="sklLive" data-state="loading"><i></i><span>${T2('Reading…', 'A ler…')}</span></span></div>
+          <div class="skl-place-name"><b id="sklPlace">—</b><span id="sklSub"></span></div>
+          <div class="skl-now-main">
+            <span class="skl-temp" id="sklTemp">—<sup>°</sup></span>
+            <span class="skl-now-cond"><b id="sklCond">${T2('Connecting to the model', 'A ligar ao modelo')}</b><span id="sklFeels">—</span></span>
+          </div>
+          <dl class="skl-now-meta">
+            <div><dt>${T2('Wind', 'Vento')}</dt><dd id="sklWind">—</dd></div>
+            <div><dt>${T2('Humidity', 'Humidade')}</dt><dd id="sklHum">—</dd></div>
+            <div><dt>${T2('Pressure', 'Pressão')}</dt><dd id="sklPress">—</dd></div>
+          </dl>
+          <dl class="skl-now-sun">
+            <div><dt>${T2('Sunrise', 'Nascer do Sol')}</dt><dd id="sklSunrise">—</dd></div>
+            <div><dt>${T2('Sunset', 'Pôr do Sol')}</dt><dd id="sklSunset">—</dd></div>
+          </dl>
+          <p class="skl-plate-note" id="sklNowNote">${T2('Live reading from Open-Meteo, printed as it arrives.', 'Leitura em direto do Open-Meteo, impressa à chegada.')}</p>
+        </article>
+        <article class="skl-plate skl-plate--hours">
+          <div class="skl-plate-top"><span class="skl-plate-kicker">${T2('Next 12 hours', 'Próximas 12 horas')}</span><span class="skl-plate-aside" id="sklHoursNote">${T2('local time', 'hora local')}</span></div>
+          <div class="skl-hours" id="sklHours">${sklHourPlaceholders()}</div>
+          <p class="skl-plate-note" id="sklHoursFoot">${T2('Temperature · chance of rain, from the hourly model.', 'Temperatura · probabilidade de chuva, do modelo horário.')}</p>
+        </article>
+        <article class="skl-plate skl-plate--days">
+          <div class="skl-plate-top"><span class="skl-plate-kicker">${T2('Next 3 days', 'Próximos 3 dias')}</span><span class="skl-plate-aside">${T2('high / low', 'máx. / mín.')}</span></div>
+          <div class="skl-days" id="sklDays">${sklDayPlaceholders()}</div>
+          <p class="skl-plate-note" id="sklDaysFoot">${T2('Daily maxima and minima at this station.', 'Máximas e mínimas diárias nesta estação.')}</p>
+        </article>
+      </div>
+      <div class="skl-fc-progress" id="sklProgress">
+        <div class="skl-fc-progress-rail"><i id="sklProg"></i></div>
+        <span class="on" data-plate="0">${T2('Now', 'Agora')}</span>
+        <span data-plate="1">${T2('12 hours', '12 horas')}</span>
+        <span data-plate="2">${T2('3 days', '3 dias')}</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="skl-sec skl-tel" id="sklTelemetry" data-tone="light" data-rail="3">
+    <div class="skl-in skl-tel-head">
+      <h2>${T2('Numbers, without the dials.', 'Números, sem mostradores.')}</h2>
+      <p>${T2('The same reading, printed plainly. Every value comes straight from the model; two are derived and marked as such.', 'A mesma leitura, impressa com clareza. Todos os valores vêm do modelo; dois são derivados e estão assinalados.')}</p>
+    </div>
+    <div class="skl-in">
+      <div class="skl-tgrid" id="sklTGrid">${sklTelemetryRows()}</div>
+      <div class="skl-tfoot"><span id="sklStation">${T2('Station — · reading —', 'Estação — · leitura —')}</span><span>Open-Meteo · best-match model · ${T2('not a safety alert', 'não é um aviso de segurança')}</span></div>
+    </div>
+  </section>
+
+  <section class="skl-sec skl-term skl-night" id="sklTerminal" data-tone="dark" data-rail="4">
+    <div class="skl-in skl-term-head">
+      <h2>${T2('The sky has a command line.', 'O céu tem uma linha de comandos.')}</h2>
+      <div class="skl-term-copy">
+        <p>${T2('The engine the app itself uses, in a prompt. Ask for a place, inspect a sounding, calculate a dew point. It answers with live data, not examples.', 'O motor que a própria app usa, num prompt. Pede um lugar, inspeciona um sounding, calcula um ponto de orvalho. Responde com dados reais, não com exemplos.')}</p>
+        <div class="skl-term-actions">
+          <button class="skl-btn skl-btn--ghost" type="button" data-skl-fullterm><span>${T2('Open the full terminal', 'Abrir o terminal completo')}</span>${SKL_ARROW}</button>
+          <span class="skl-term-note">${T2('Full lab · sign-in required', 'Laboratório completo · requer sessão')}</span>
+        </div>
+      </div>
+    </div>
+    <div class="skl-in">
+      <div class="skl-win" id="sklWin">
+        <div class="skl-win-top"><span class="skl-win-dots" aria-hidden="true"><i></i><i></i><i></i></span><b>SKYLAB — TERMINAL</b><small id="sklTermState">CONNECTING</small></div>
+        <div class="skl-term-shell">
+          <div class="term-body cli skl-term-body" id="sklTermBody" data-lenis-prevent>
+            <div class="cli-out" id="sklTermOut" aria-live="polite" translate="no"><div class="cli-ln c-dim">${T2('Skylab Terminal · type help for the command list.', 'Terminal Skylab · escreve help para ver os comandos.')}</div></div>
+            <div class="cli-prompt">
+              <label class="cli-ps1" id="sklTermPs1" for="sklTermIn">skylab@void:~$</label>
+              <div class="cli-inw"><div class="cli-hl" aria-hidden="true"><span></span></div><input id="sklTermIn" class="skl-term-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${T2('Type a Skylab Terminal command', 'Escreve um comando do Terminal Skylab')}"></div>
+            </div>
+          </div>
+        </div>
+        <div class="skl-term-quick" translate="no" role="group" aria-label="${T2('Example commands', 'Exemplos de comandos')}"><span>${T2('TRY', 'EXPERIMENTA')}</span><button type="button" data-skl-cmd="now">now</button><button type="button" data-skl-cmd="daily">daily</button><button type="button" data-skl-cmd="calc dew_point">calc dew_point</button><button type="button" data-skl-cmd="help">help</button></div>
+        <div class="skl-term-foot"><span>${T2('↑ ↓ history · Tab completes · clear to reset', '↑ ↓ histórico · Tab completa · clear para limpar')}</span><span id="sklTermFoot">LIVE · OPEN-METEO</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="skl-sec skl-phen skl-night" id="sklPhenomena" data-tone="dark" data-rail="5">
+    <div class="skl-in skl-phen-head">
+      <h2>${T2('Some skies are worth a second look.', 'Há céus que merecem um segundo olhar.')}</h2>
+      <p>${T2('Four phenomena you can catch from the ground, each explained in a sentence.', 'Quatro fenómenos que podes apanhar do chão, cada um explicado numa frase.')}</p>
+    </div>
+    <div class="skl-in skl-strip" id="sklStrip">
+      ${SKL_PHOTOS.map(p => `<figure class="skl-shot"><div class="skl-shot-img"><img src="${p[0]}" alt="${escH(p[1])}" loading="lazy" decoding="async"></div><figcaption><span class="skl-shot-n">${escH(p[2])}</span><b>${escH(p[1])}</b><span>${T2(p[3][0], p[3][1])}</span></figcaption></figure>`).join('')}
+    </div>
+  </section>
+
+  <section class="skl-sec skl-src" id="sklSources" data-tone="light" data-rail="6">
+    <div class="skl-in skl-src-head">
+      <h2>${T2('Built on other people’s science.', 'Construído com a ciência dos outros.')}</h2>
+      <p>${T2('Skylab exists because these organisations publish their measurements and models openly. Thank you.', 'O Skylab existe porque estas organizações publicam abertamente as suas medições e modelos. Obrigado.')}</p>
+    </div>
+    <div class="skl-in">
+      <div class="skl-src-list" id="sklSrcList">
+        ${SKL_SOURCES.map(s => `<a class="skl-src-row" href="${s[1]}" target="_blank" rel="noopener noreferrer"><span><b>${escH(s[0])}</b><small>${T2(s[2][0], s[2][1])}</small></span>${SKL_ARROW}</a>`).join('')}
+      </div>
+      <div class="skl-outro">
+        <h2>${T2('Find the forecast where you are.', 'Encontra a previsão onde estás.')}</h2>
+        <div class="skl-outro-actions">
+          <button class="skl-btn skl-btn--ink" type="button" data-skl-locate>${SKL_PIN}<span>${T2('Use my location', 'Usar a minha localização')}</span></button>
+          <button class="skl-btn skl-btn--line" type="button" data-skl-search><span>${T2('Search a city', 'Pesquisar uma cidade')}</span>${SKL_ARROW}</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  ${winter ? `<aside class="skl-santa" id="sklSanta" data-tone="dark">
+    <div class="skl-santa-in">
+      <div>
+        <h2>${T2('A little wonder for the winter sky.', 'Um pouco de magia para o céu de inverno.')}</h2>
+        <p>${T2('The route is a simulation, the wish is not. Warm rooms, clear nights, and a Christmas that finds you well.', 'A rota é uma simulação, o desejo não. Salas quentes, noites limpas e um Natal que te encontre bem.')}</p>
+        <div class="skl-santa-actions">
+          <button class="skl-santa-btn" type="button" data-skl-santa><span>${T2('Open Santa’s route', 'Abrir a rota do Pai Natal')}</span>${SKL_ARROW}</button>
+          <span class="skl-santa-meta">${T2('SIMULATED · 24–25 DEC', 'SIMULAÇÃO · 24–25 DEZ')}</span>
+        </div>
+      </div>
+      <div class="skl-santa-art">${sklSantaArt()}</div>
+    </div>
+  </aside>` : ''}
+
+  <div class="skl-colophon">
+    <div class="skl-colophon-in">
+      <span>SKYLAB — WEATHER &amp; SCIENCE</span>
+      <nav aria-label="${T2('Footer', 'Rodapé')}">
+        <a href="https://github.com/LoriPori/SkyLab" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="mailto:skylab.support@gmail.com">${T2('Contact', 'Contacto')}</a>
+        <button type="button" data-priv>${T2('Privacy', 'Privacidade')}</button>
+      </nav>
+      <span>${T2('Explore · Understand · Look up', 'Explora · Compreende · Olha para o céu')}</span>
+    </div>
+  </div>
+</div>`;
+}
+
+/* ── Entry point ─────────────────────────────────────────────────────────── */
+function landing() {
+  sklTeardown();
+  lastKey = ''; data = null; place = null;
+  clearInterval(tickT);
+  ipmaUpdate(null);
+  sklAssets();
+  if (typeof landTheme === 'function') landTheme(16, new Date().getHours() < 6 || new Date().getHours() >= 20 ? 'night' : 'clear');
+  document.title = tr('Skylab — Weather & Science');
+  main.className = 'lnd';
+  main.innerHTML = sklMarkup();
+  skl.root = $('#lnx');
+  document.body.classList.add('skl');
+  window.SkyLanding = skl;
+  const ft = document.querySelector('footer'); if (ft) ft.hidden = true;
+  sklRail();
+  /* leaving the landing (a city opens the forecast view) must release the scroll, the pin
+     and every trigger, or the next view inherits a hijacked page. */
+  skl.route = new MutationObserver(() => { if (!main.classList.contains('lnd')) sklTeardown(); });
+  skl.route.observe(main, { attributes: true, attributeFilter: ['class'] });
+  sklWire();
+  sklIntro();
+  sklMotion();
+  sklBoot();
+}
+
+function sklTeardown() {
+  skl.token++;
+  if (skl.route) { skl.route.disconnect(); skl.route = null; }
+  try { if (skl.intro) { skl.intro.kill(); skl.intro = null; } } catch (e) {}
+  try { if (skl.mm) { skl.mm.revert(); skl.mm = null; } } catch (e) {}
+  try { if (window.gsap && skl.raf) gsap.ticker.remove(skl.raf); } catch (e) {}
+  skl.raf = null;
+  try { if (skl.lenis) { skl.lenis.destroy(); skl.lenis = null; } } catch (e) {}
+  if (skl.lockObs) { skl.lockObs.disconnect(); skl.lockObs = null; }
+  if (skl.onScroll) { removeEventListener('scroll', skl.onScroll); skl.onScroll = null; }
+  if (skl.onResize) { removeEventListener('resize', skl.onResize); skl.onResize = null; }
+  if (skl.tick) { cancelAnimationFrame(skl.tick); skl.tick = 0; }
+  document.body.classList.remove('skl');
+  delete document.body.dataset.tone;
+  document.documentElement.classList.remove('lenis', 'lenis-smooth', 'lenis-stopped', 'skl-motion');
+  const rail = $('.skl-rail'); if (rail) rail.remove();
+  const hd = $('#hd'); if (hd) hd.classList.remove('past');
+  const ft = document.querySelector('footer'); if (ft) ft.hidden = false;
+  skl.root = null; skl.place = null; skl.wx = null; skl.term = null; skl.sections = []; skl.active = null;
+}
+
+/* ── Interaction wiring ──────────────────────────────────────────────────── */
+function sklWire() {
+  const root = skl.root; if (!root) return;
+  root.addEventListener('click', sklClick);
+  sklTerminal();
+  sklSyncScroll();
+  skl.onResize = () => { sklMeasure(); sklSyncScroll(); };
+  addEventListener('resize', skl.onResize, { passive: true });
+}
+function sklClick(e) {
+  const b = e.target.closest('button,a'); if (!b) return;
+  if (b.matches('[data-skl-locate]')) { e.preventDefault(); lxLocate(b); }
+  else if (b.matches('[data-skl-search]')) { e.preventDefault(); sklFocusSearch(); }
+  else if (b.matches('[data-skl-go]')) {
+    e.preventDefault();
+    const id = b.dataset.sklGo, el = document.getElementById(id);
+    if (el) sklScrollTo(el);
+  }
+  else if (b.matches('[data-skl-precise]')) { e.preventDefault(); sklPrecise(b); }
+  else if (b.matches('[data-skl-retry]')) { e.preventDefault(); sklBoot(); }
+  else if (b.matches('[data-skl-cmd]')) { e.preventDefault(); sklRun(b.dataset.sklCmd); }
+  else if (b.matches('[data-skl-fullterm]')) { e.preventDefault(); sklFullTerm(); }
+  else if (b.matches('[data-skl-santa]')) { e.preventDefault(); sklSanta(); }
+}
+function sklScrollTo(el) {
+  const hd = document.getElementById('hd');
+  const clear = (hd ? hd.offsetHeight : 0) + 14;   // never land a heading under the fixed header
+  const y = Math.max(0, el.getBoundingClientRect().top + scrollY - clear);
+  if (skl.lenis) skl.lenis.scrollTo(y, { duration: 1.2 });
+  else scrollTo({ top: y, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+}
+function sklFocusSearch() {
+  if (!q) return;
+  const go = () => {
+    q.focus({ preventScroll: true });
+    const box = q.closest('.search');
+    if (box) { box.classList.remove('lx-flash'); void box.offsetWidth; box.classList.add('lx-flash'); }
+  };
+  if (scrollY > 8) { sklScrollTo(document.body); setTimeout(go, 420); } else go();
+}
+function sklFullTerm() {
+  if (typeof termOpen === 'function') termOpen();
+  else { const b = $('#termBtn'); if (b) b.click(); }
+}
+function sklSanta() {
+  const go = () => { if (window.SkyXmas && typeof SkyXmas.open === 'function') SkyXmas.open(); };
+  if (window.SkyXmas) return go();
+  sklAssets();
+  let n = 0;
+  const wait = setInterval(() => { if (window.SkyXmas || ++n > 20) { clearInterval(wait); go(); } }, 150);
+}
+function sklRun(cmd) {
+  if (!cmd) return;
+  if (!skl.term) { const i = $('#sklTermIn'); if (i) i.value = cmd; return; }
+  skl.term.exec(cmd);
+  const body = $('#sklTermBody'); if (body) body.scrollTop = body.scrollHeight;
+}
+/* Header / hero Locate Me → open the full forecast for the visitor's position */
+function lxLocate(btn) {
+  if (!navigator.geolocation) {
+    toast(T2('This browser can’t share your location. Search for a city instead.', 'Este navegador não consegue partilhar a tua localização. Pesquisa antes uma cidade.'));
+    sklFocusSearch(); return;
+  }
+  const old = btn ? btn.innerHTML : null;
+  if (btn) { btn.disabled = true; btn.classList.add('busy'); btn.innerHTML = `<span>${T2('Finding you…', 'A localizar-te…')}</span>`; }
+  const reset = () => { if (btn) { btn.disabled = false; btn.classList.remove('busy'); if (old !== null) btn.innerHTML = old; } };
+  try {
+    navigator.geolocation.getCurrentPosition(p => {
+      reset();
+      show(+p.coords.latitude.toFixed(3), +p.coords.longitude.toFixed(3));
+    }, err => {
+      reset();
+      toast(err.code === 1
+        ? T2('Location access is blocked. Search for a city instead.', 'O acesso à localização está bloqueado. Pesquisa uma cidade.')
+        : T2('Couldn’t get your location. Try again or search for a city.', 'Não foi possível obter a localização. Tenta outra vez ou pesquisa uma cidade.'));
+    }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 600000 });
+  } catch (e) { reset(); if (typeof locate === 'function') locate(); }
+}
+/* Refine the panel in place, without leaving the landing page */
+function sklPrecise(btn) {
+  if (!navigator.geolocation) { toast(T2('This browser can’t share your location.', 'Este navegador não consegue partilhar a tua localização.')); return; }
+  if (btn.disabled) return;
+  const old = btn.innerHTML;
+  btn.disabled = true; btn.innerHTML = `<span>${T2('Locating…', 'A localizar…')}</span>`;
+  navigator.geolocation.getCurrentPosition(async p => {
+    btn.disabled = false; btn.innerHTML = old;
+    const lat = +p.coords.latitude.toFixed(3), lon = +p.coords.longitude.toFixed(3);
+    try {
+      const rev = await reverse(lat, lon);
+      skl.place = { lat, lon, name: rev.name, sub: rev.sub, mode: 'gps' };
+      sklPaintPlace();
+      const wx = await sklFetch(lat, lon);
+      sklPaintWx(wx);
+      if (window.ScrollTrigger) ScrollTrigger.refresh();
+    } catch (e) { sklPaintError(); }
+  }, err => {
+    btn.disabled = false; btn.innerHTML = old;
+    toast(err.code === 1
+      ? T2('Location access is blocked. Search for a city instead.', 'O acesso à localização está bloqueado. Pesquisa uma cidade.')
+      : T2('Couldn’t get your location.', 'Não foi possível obter a localização.'));
+  }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 });
+}
+
+/* ── Location resolution ─────────────────────────────────────────────────── */
+function sklTzCity(tz) {
+  if (!tz || !tz.includes('/')) return null;
+  if (SKL_TZ[tz]) return SKL_TZ[tz];
+  if (/^(Etc|GMT|UTC|SystemV)\//i.test(tz) || /^[+-]?\d/.test(tz.split('/').pop())) return null;
+  return tz.split('/').pop().replace(/_/g, ' ');
+}
+async function sklResolve() {
+  const tz = sklTzName();
+  try {
+    if (navigator.permissions && navigator.geolocation) {
+      const st = await navigator.permissions.query({ name: 'geolocation' });
+      if (st.state === 'granted') {
+        const p = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, { timeout: 7000, maximumAge: 600000, enableHighAccuracy: false }));
+        const lat = +p.coords.latitude.toFixed(3), lon = +p.coords.longitude.toFixed(3);
+        const rev = await reverse(lat, lon);
+        return { lat, lon, name: rev.name, sub: rev.sub, mode: 'gps', tz };
+      }
+    }
+  } catch (e) { /* permission API unavailable or denied: fall through to the time zone */ }
+  const city = sklTzCity(tz);
+  if (city) {
+    try {
+      const r = await geo(city, 1);
+      if (r && r[0]) return { lat: +r[0].lat.toFixed(3), lon: +r[0].lon.toFixed(3), name: r[0].name, sub: r[0].sub, mode: 'tz', tz };
+    } catch (e) {}
+  }
+  return { lat: 38.7223, lon: -9.1393, name: tr('Lisbon'), sub: 'Portugal', mode: 'sample', tz };
+}
+
+/* ── Data ────────────────────────────────────────────────────────────────── */
+async function sklFetch(lat, lon) {
+  const cur = 'temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,dew_point_2m,uv_index,visibility';
+  const hourly = 'temperature_2m,weather_code,precipitation_probability,pressure_msl,cloud_cover,is_day,uv_index';
+  const daily = 'weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max,uv_index_max';
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=${cur}&hourly=${hourly}&daily=${daily}&timezone=auto&forecast_days=4`;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 15000);
+  try {
+    const r = await fetch(url, { signal: ctrl.signal });
+    if (!r.ok) throw new Error('Open-Meteo ' + r.status);
+    return await r.json();
+  } finally { clearTimeout(timer); }
+}
+async function sklBoot() {
+  const token = ++skl.token;
+  const retry = $('#sklRetry'); if (retry) retry.hidden = true;
+  const live = $('#sklLive');
+  if (live) { live.dataset.state = 'loading'; const s = $('span', live); if (s) s.textContent = T2('Reading…', 'A ler…'); }
+  if (!navigator.onLine) { sklPaintError(T2('You are offline.', 'Estás sem ligação.')); return; }
+  try {
+    const loc = await sklResolve();
+    if (token !== skl.token || !skl.root) return;
+    skl.place = loc;
+    sklPaintPlace();
+    const wx = await sklFetch(loc.lat, loc.lon);
+    if (token !== skl.token || !skl.root) return;
+    skl.wx = wx;
+    sklPaintWx(wx);
+    sklSeedTerminal();
+  } catch (e) {
+    if (token !== skl.token || !skl.root) return;
+    sklPaintError();
+  }
+}
+
+/* ── Painting ────────────────────────────────────────────────────────────── */
+function sklSet(id, value, unit) {
+  const el = document.getElementById(id); if (!el) return;
+  el.textContent = value == null || value === '' ? '—' : String(value);
+  if (unit !== undefined) { const u = document.getElementById(id.replace('sklT_', 'sklU_')); if (u) u.textContent = unit; }
+}
+function sklPaintPlace() {
+  const p = skl.place; if (!p || !skl.root) return;
+  const name = document.getElementById('sklPlace'), sub = document.getElementById('sklSub'), loc = document.getElementById('sklLocText');
+  if (name) name.textContent = tr(p.name || '—');
+  if (sub) sub.textContent = p.sub || '';
+  if (loc) {
+    loc.textContent = p.mode === 'gps'
+      ? `${T2('GPS', 'GPS')} · ${p.lat.toFixed(2)}, ${p.lon.toFixed(2)}`
+      : p.mode === 'tz'
+        ? `${T2('Time zone', 'Fuso horário')} · ${p.tz}`
+        : `${T2('Sample station', 'Estação de exemplo')} · ${tr('Lisbon')}`;
+  }
+}
+function sklPaintError(msg) {
+  const live = document.getElementById('sklLive');
+  if (live) { live.dataset.state = 'error'; const s = $('span', live); if (s) s.textContent = T2('Unavailable', 'Indisponível'); }
+  const note = document.getElementById('sklNowNote');
+  if (note) {
+    note.dataset.state = 'error';
+    note.textContent = msg || T2('Live data could not be loaded. Check your connection and try again.', 'Não foi possível carregar os dados em direto. Verifica a ligação e tenta outra vez.');
+  }
+  const r = document.getElementById('sklRetry'); if (r) r.hidden = false;
+  const cond = document.getElementById('sklCond'); if (cond) cond.textContent = T2('No reading yet', 'Ainda sem leitura');
+  const foot = document.getElementById('sklHoursFoot'); if (foot) foot.textContent = T2('Waiting for the hourly model.', 'À espera do modelo horário.');
+}
+function sklPaintWx(wx) {
+  if (!wx || !wx.current || !skl.root) return;
+  const c = wx.current, isDay = !!c.is_day;
+  const cond = typeof LABEL !== 'undefined' ? (LABEL[c.weather_code] || '') : '';
+  const name = document.getElementById('sklPlace');
+  if (name && !name.textContent.trim()) name.textContent = skl.place ? tr(skl.place.name) : '—';
+
+  const temp = document.getElementById('sklTemp');
+  if (temp) temp.innerHTML = `${T(c.temperature_2m)}<sup>°</sup>`;
+  const condEl = document.getElementById('sklCond');
+  if (condEl) condEl.textContent = tr(cond) || T2('Current conditions', 'Condições atuais');
+  const feels = document.getElementById('sklFeels');
+  if (feels) feels.textContent = `${T2('Feels like', 'Sensação de')} ${T(c.apparent_temperature)}°`;
+
+  const wind = document.getElementById('sklWind');
+  if (wind) wind.innerHTML = `${Math.round(unit == 'c' ? c.wind_speed_10m : c.wind_speed_10m * .539957)}<small> ${unit == 'c' ? 'km/h' : 'kt'}</small>`;
+  const hum = document.getElementById('sklHum');
+  if (hum) hum.innerHTML = `${Math.round(c.relative_humidity_2m)}<small>%</small>`;
+  const press = document.getElementById('sklPress');
+  if (press) press.innerHTML = `${pN(c.pressure_msl)}<small> ${pU()}</small>`;
+
+  const when = c.time ? new Date(c.time) : new Date();
+  const live = document.getElementById('sklLive');
+  if (live) {
+    live.dataset.state = 'ok';
+    const s = $('span', live); if (s) s.textContent = `${T2('Live', 'Em direto')} · ${when.toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' })}`;
+  }
+  const note = document.getElementById('sklNowNote');
+  if (note) {
+    note.dataset.state = 'ok';
+    note.textContent = `${cond ? tr(cond) : ''}${cond ? ' · ' : ''}${T2('cloud cover', 'cobertura de nuvens')} ${Math.round(c.cloud_cover)}% · ${T2('rain', 'chuva')} ${c.precipitation.toFixed(1)} mm`;
+  }
+
+  /* next 12 hours */
+  const hours = wx.hourly;
+  let start = 0;
+  if (hours && hours.time) {
+    const key = c.time ? c.time.slice(0, 13) + ':00' : '';
+    start = hours.time.findIndex(t => t >= key);
+    if (start < 0) start = 0;
+    for (let i = 0; i < 12; i++) {
+      const k = start + i;
+      const icon = document.querySelector(`[data-hour-icon="${i}"]`);
+      const tEl = document.querySelector(`[data-hour-temp="${i}"]`);
+      const rEl = document.querySelector(`[data-hour-rain="${i}"]`);
+      const lbl = document.querySelectorAll('.skl-hour > span')[i];
+      if (!hours.time[k]) continue;
+      const dt = new Date(hours.time[k]);
+      if (lbl) lbl.textContent = i === 0 ? T2('Now', 'Agora') : dt.toLocaleTimeString(LOC(), { hour: '2-digit' });
+      if (icon) icon.innerHTML = sklIcon(hours.weather_code[k], hours.is_day ? hours.is_day[k] : true);
+      if (tEl) tEl.textContent = `${T(hours.temperature_2m[k])}°`;
+      const rain = hours.precipitation_probability ? hours.precipitation_probability[k] : 0;
+      if (rEl) {
+        rEl.textContent = rain >= 15 ? `${rain}%` : '';
+        rEl.dataset.p = rain >= 15 ? '1' : '0';
+      }
+    }
+    const hn = document.getElementById('sklHoursNote');
+    if (hn) hn.textContent = T2('local time', 'hora local');
+  }
+
+  /* next 3 days */
+  const d = wx.daily;
+  if (d && d.time) {
+    for (let i = 0; i < 3; i++) {
+      if (!d.time[i]) continue;
+      const dt = new Date(d.time[i] + 'T12:00:00');
+      const nameEl = document.querySelectorAll('.skl-day-name b')[i];
+      const dateEl = document.querySelector(`[data-day-date="${i}"]`);
+      const icon = document.querySelector(`[data-day-icon="${i}"]`);
+      const max = document.querySelector(`[data-day-max="${i}"]`);
+      const min = document.querySelector(`[data-day-min="${i}"]`);
+      if (nameEl) nameEl.textContent = i === 0 ? T2('Today', 'Hoje') : dt.toLocaleDateString(LOC(), { weekday: 'long' });
+      if (dateEl) dateEl.textContent = dt.toLocaleDateString(LOC(), { day: 'numeric', month: 'short' });
+      if (icon) icon.innerHTML = sklIcon(d.weather_code[i], true);
+      if (max) max.textContent = `${T(d.temperature_2m_max[i])}°`;
+      if (min) min.textContent = `${T(d.temperature_2m_min[i])}°`;
+    }
+    const df = document.getElementById('sklDaysFoot');
+    if (df) df.textContent = `${T2('Daily maxima and minima', 'Máximas e mínimas diárias')} · ${T2('rain chance', 'prob. de chuva')} ${Math.round(d.precipitation_probability_max[0] || 0)}%`;
+  }
+
+  /* telemetry */
+  const t = +c.temperature_2m;
+  sklSet('sklT_temp', T(t), deg());
+  sklSet('sklT_feels', T(c.apparent_temperature), deg());
+  sklSet('sklT_dew', T(c.dew_point_2m), deg());
+  sklSet('sklT_hum', Math.round(c.relative_humidity_2m), '%');
+  sklSet('sklT_press', pN(c.pressure_msl), pU());
+
+  /* pressure tendency over the last 3 hours, from the hourly series */
+  const pEl = document.getElementById('sklT_press');
+  const pNote = document.getElementById('sklN_press');
+  let tendency = null;
+  if (wx.hourly && wx.hourly.pressure_msl && c.time) {
+    const idx = wx.hourly.time.findIndex(x => x >= c.time.slice(0, 13) + ':00');
+    if (idx >= 3 && Number.isFinite(wx.hourly.pressure_msl[idx - 3])) tendency = c.pressure_msl - wx.hourly.pressure_msl[idx - 3];
+  }
+  if (pEl) {
+    pEl.removeAttribute('data-trend');
+    if (tendency !== null) pEl.dataset.trend = tendency < -0.6 ? 'falling' : tendency > 0.6 ? 'rising' : 'steady';
+  }
+  if (pNote) {
+    if (tendency === null) pNote.textContent = T2('3 h tendency unavailable', 'tendência de 3 h indisponível');
+    else {
+      const sign = tendency > 0 ? '+' : '−';
+      const mag = unit == 'c' ? Math.abs(tendency).toFixed(1) + ' hPa' : (Math.abs(tendency) * HPA_INHG).toFixed(2) + ' inHg';
+      const word = tendency < -0.6 ? T2('falling', 'a descer') : tendency > 0.6 ? T2('rising', 'a subir') : T2('steady', 'estável');
+      pNote.textContent = `${sign}${mag} / 3 h · ${word}`;
+    }
+  }
+
+  const ws = Math.round(unit == 'c' ? c.wind_speed_10m : c.wind_speed_10m * .539957);
+  sklSet('sklT_wind', ws, unit == 'c' ? 'km/h' : 'kt');
+  const wn = document.getElementById('sklN_wind');
+  if (wn) wn.textContent = `${sklDir(c.wind_direction_10m)} · ${Math.round(c.wind_direction_10m)}° · 10 m`;
+  sklSet('sklT_gust', Math.round(unit == 'c' ? c.wind_gusts_10m : c.wind_gusts_10m * .539957), unit == 'c' ? 'km/h' : 'kt');
+  const gn = document.getElementById('sklN_gust');
+  if (gn) gn.textContent = `${T2('peak', 'pico')} · ${sklDir(c.wind_direction_10m)}`;
+  sklSet('sklT_cloud', Math.round(c.cloud_cover), '%');
+  const cn = document.getElementById('sklN_cloud');
+  if (cn) cn.textContent = c.cloud_cover >= 85 ? T2('overcast', 'encoberto') : c.cloud_cover >= 50 ? T2('broken', 'muito nublado') : c.cloud_cover >= 25 ? T2('scattered', 'pouco nublado') : T2('mostly clear', 'quase limpo');
+  const mm = c.precipitation || 0;
+  sklSet('sklT_rain', unit == 'c' ? dcm(mm, 1) : dcm(mm / 25.4, 2), unit == 'c' ? 'mm' : 'in');
+  const uvNow = wx.hourly && wx.hourly.uv_index ? wx.hourly.uv_index[start] : null;
+  sklSet('sklT_uv', Number.isFinite(+uvNow) ? dcm(+uvNow, 1) : '—', '');
+  const un = document.getElementById('sklN_uv');
+  if (un) {
+    const uv = +uvNow || 0;
+    un.textContent = uv < 3 ? T2('low', 'baixo') : uv < 6 ? T2('moderate', 'moderado') : uv < 8 ? T2('high', 'alto') : T2('very high', 'muito alto');
+  }
+
+  const rise = wx.daily && wx.daily.sunrise && wx.daily.sunrise[0];
+  const set = wx.daily && wx.daily.sunset && wx.daily.sunset[0];
+  const sr = document.getElementById('sklSunrise'), ss = document.getElementById('sklSunset');
+  if (sr) sr.textContent = rise ? new Date(rise).toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' }) : '—';
+  if (ss) ss.textContent = set ? new Date(set).toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' }) : '—';
+
+  const station = document.getElementById('sklStation');
+  if (station) {
+    const lat = Math.abs(skl.place.lat).toFixed(2) + '°' + (skl.place.lat >= 0 ? 'N' : 'S');
+    const lon = Math.abs(skl.place.lon).toFixed(2) + '°' + (skl.place.lon >= 0 ? 'E' : 'W');
+    station.textContent = `${T2('Station', 'Estação')} ${lat} ${lon} · ${when.toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' })} ${T2('local', 'local')} · Open-Meteo`;
+  }
+  const roof = document.getElementById('sklSantaRoof');
+  if (roof && skl.place) roof.textContent = `${T2('YOUR ROOF', 'O TEU TELHADO')} · ${Math.abs(skl.place.lat).toFixed(1)}°${skl.place.lat >= 0 ? 'N' : 'S'}`;
+  const tf = document.getElementById('sklTermFoot');
+  if (tf) tf.textContent = `${T2('LIVE', 'EM DIRETO')} · ${skl.place.lat.toFixed(2)}, ${skl.place.lon.toFixed(2)}`;
+  if (window.ScrollTrigger) ScrollTrigger.refresh();
+}
+
+/* ── Terminal ────────────────────────────────────────────────────────────── */
+function sklTerminal() {
+  if (typeof SkyTerm === 'undefined' || !SkyTerm.Terminal) return;
+  const out = document.getElementById('sklTermOut'), inp = document.getElementById('sklTermIn');
+  if (!out || !inp) return;
+  try {
+    skl.term = new SkyTerm.Terminal({ outEl: out, inEl: inp, psEl: document.getElementById('sklTermPs1'), scrollEl: document.getElementById('sklTermBody') });
+    skl.term.paintPrompt();
+    /* the CLI focuses its input after every command; on a landing page that must never
+       move the reader's scroll position, so keep the focus and drop the jump. */
+    inp.focus = function () { HTMLInputElement.prototype.focus.call(inp, { preventScroll: true }); };
+  } catch (e) { skl.term = null; }
+}
+function sklSeedTerminal() {
+  if (!skl.term || !skl.place) return;
+  const st = document.getElementById('sklTermState');
+  if (st) st.textContent = T2('FETCHING STATION…', 'A OBTER ESTAÇÃO…');
+  const p = skl.term.exec(`fetch -loc ${skl.place.lat},${skl.place.lon}`);
+  if (p && p.then) p.then(() => {
+    if (!skl.root) return;
+    if (st) st.textContent = skl.term.ctx ? T2('STATION READY', 'ESTAÇÃO PRONTA') : T2('FETCH FAILED · TRY AGAIN', 'FALHA NA CONSULTA · TENTA DE NOVO');
+    const body = document.getElementById('sklTermBody'); if (body) body.scrollTop = body.scrollHeight;
+  }).catch(() => { if (st) st.textContent = T2('FETCH FAILED', 'FALHA NA CONSULTA'); });
+}
+
+/* ── Motion ──────────────────────────────────────────────────────────────── */
+function sklIntro() {
+  const gsap = window.gsap;
+  if (!gsap || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
+  skl.intro = tl;
+  tl.from('#sklHeroMedia', { scale: 1.08, duration: 1.9, ease: 'power2.out' }, 0)
+    .from('.skl-hero-scrim', { opacity: 0, duration: 1.1 }, 0)
+    .from('.skl-h1-line > span', { yPercent: 112, duration: 1.25, stagger: 0.1 }, 0.15)
+    .from('.skl-hero-lead', { y: 18, opacity: 0, duration: 0.9 }, 0.55)
+    .from('.skl-hero-actions .skl-btn', { y: 14, opacity: 0, duration: 0.8, stagger: 0.08 }, 0.66)
+    .from('.skl-hero-side > *', { y: 12, opacity: 0, duration: 0.8, stagger: 0.1 }, 0.8)
+    .from('.skl-cue', { opacity: 0, duration: 0.9 }, 1);
+  gsap.fromTo('.skl-cue-line', { scaleY: 0 }, { scaleY: 1, duration: 1.2, delay: 1.1, ease: 'power2.out' });
+}
+function sklMotion() {
+  const gsap = window.gsap, root = skl.root;
+  if (!gsap || !root) return;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const hasST = !!window.ScrollTrigger;
+  if (hasST) gsap.registerPlugin(ScrollTrigger);
+
+  /* Lenis: desktop only, and never for reduced motion */
+  if (window.Lenis && !reduce && !IS_MOBILE) {
+    try {
+      skl.lenis = new Lenis({ duration: 1.05, smoothWheel: true, wheelMultiplier: 1, touchMultiplier: 1.5 });
+      skl.lenis.on('scroll', () => { if (hasST) ScrollTrigger.update(); });
+      skl.raf = t => skl.lenis && skl.lenis.raf(t * 1000);
+      gsap.ticker.add(skl.raf);
+      gsap.ticker.lagSmoothing(0);
+      /* dialogs (privacy, Santa, account) scroll internally: hand the wheel back to them */
+      skl.lockObs = new MutationObserver(() => {
+        if (!skl.lenis) return;
+        const locked = /(^| )(hlock|m-lock|pv-open)( |$)/.test(document.documentElement.className);
+        if (locked && !skl.lenis.isStopped) skl.lenis.stop();
+        else if (!locked && skl.lenis.isStopped) skl.lenis.start();
+      });
+      skl.lockObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    } catch (e) { skl.lenis = null; }
+  }
+
+  /* header + rail follow the page with or without ScrollTrigger */
+  sklMeasure();
+  skl.onScroll = () => {
+    if (skl.tick) return;
+    skl.tick = requestAnimationFrame(() => { skl.tick = 0; sklSyncScroll(); });
+  };
+  addEventListener('scroll', skl.onScroll, { passive: true });
+  sklSyncScroll();
+
+  if (!hasST || reduce) return;
+
+  document.documentElement.classList.add('skl-motion');   // enables the lateral track in CSS
+  skl.mm = gsap.matchMedia();
+
+  /* ── hero → purpose: vertical depth ── */
+  skl.mm.add('(prefers-reduced-motion: no-preference)', () => {
+    gsap.to('#sklHeroMedia', {
+      yPercent: 8, ease: 'none',
+      scrollTrigger: { trigger: '#sklHero', start: 'top top', end: 'bottom top', scrub: true }
+    });
+    gsap.to('.skl-hero-body', {
+      y: -64, opacity: 0.12, ease: 'none',
+      scrollTrigger: { trigger: '#sklHero', start: 'top top', end: 'bottom top', scrub: true }
+    });
+
+    /* purpose: a printed column that unmasks, and a photograph that arrives from the right */
+    gsap.from('#sklPurposeTitle', {
+      clipPath: 'inset(0 0 100% 0)', y: 26, duration: 1.05, ease: 'expo.out',
+      scrollTrigger: { trigger: '#sklPurposeTitle', start: 'top 84%', once: true }
+    });
+    gsap.from('.skl-purpose-copy > *', {
+      y: 16, opacity: 0, duration: 0.8, stagger: 0.08, ease: 'power2.out',
+      scrollTrigger: { trigger: '.skl-purpose-copy', start: 'top 86%', once: true }
+    });
+    gsap.fromTo('#sklFigure .skl-figure-frame',
+      { clipPath: 'inset(0 0 0 100%)' },
+      { clipPath: 'inset(0 0 0 0%)', duration: 1.25, ease: 'expo.out', scrollTrigger: { trigger: '#sklFigure', start: 'top 82%', once: true } });
+    gsap.fromTo('#sklFigure img',
+      { yPercent: -4 },
+      { yPercent: 4, ease: 'none', scrollTrigger: { trigger: '#sklFigure', start: 'top bottom', end: 'bottom top', scrub: true } });
+    gsap.from('.skl-cap', {
+      clipPath: 'inset(0 100% 0 0)', opacity: 0.2, duration: 0.85, stagger: 0.07, ease: 'expo.out',
+      scrollTrigger: { trigger: '#sklCaps', start: 'top 88%', once: true }
+    });
+
+    /* forecast: plates arrive, then the lateral pass is added below for wide screens */
+    gsap.from('.skl-plate', {
+      y: 26, opacity: 0, duration: 0.9, stagger: 0.08, ease: 'power2.out',
+      scrollTrigger: { trigger: '#sklPin', start: 'top 70%', once: true }
+    });
+
+    /* telemetry: rows unseal, numbers rise out of the rule */
+    gsap.from('.skl-trow', {
+      y: 14, opacity: 0, duration: 0.7, stagger: 0.05, ease: 'power2.out',
+      scrollTrigger: { trigger: '#sklTGrid', start: 'top 82%', once: true }
+    });
+    gsap.from('.skl-tvalue b', {
+      clipPath: 'inset(0 0 100% 0)', y: 10, duration: 0.9, stagger: 0.05, ease: 'expo.out',
+      scrollTrigger: { trigger: '#sklTGrid', start: 'top 82%', once: true }
+    });
+
+    /* terminal */
+    gsap.from('#sklWin', {
+      y: 56, opacity: 0, duration: 1.05, ease: 'expo.out',
+      scrollTrigger: { trigger: '#sklWin', start: 'top 88%', once: true }
+    });
+
+    /* phenomena: cards drift laterally in alternating directions */
+    gsap.from('.skl-shot', {
+      y: 46, opacity: 0, duration: 0.9, stagger: 0.08, ease: 'power2.out',
+      scrollTrigger: { trigger: '#sklStrip', start: 'top 84%', once: true }
+    });
+    gsap.fromTo('#sklStrip', { x: 30 }, {
+      x: -30, ease: 'none',
+      scrollTrigger: { trigger: '#sklPhenomena', start: 'top bottom', end: 'bottom top', scrub: 0.8 }
+    });
+    gsap.utils.toArray('.skl-shot-img img').forEach(img => {
+      gsap.fromTo(img, { yPercent: -3 }, {
+        yPercent: 3, ease: 'none',
+        scrollTrigger: { trigger: '#sklStrip', start: 'top bottom', end: 'bottom top', scrub: 0.9 }
+      });
+    });
+
+    /* sources */
+    gsap.from('.skl-src-row', {
+      y: 12, opacity: 0, duration: 0.6, stagger: 0.045, ease: 'power2.out',
+      scrollTrigger: { trigger: '#sklSrcList', start: 'top 86%', once: true }
+    });
+
+    /* santa: the sleigh travels the route as the card crosses the viewport */
+    const santa = document.getElementById('sklSanta'), sleigh = document.getElementById('sklSleigh');
+    if (santa && sleigh) {
+      const P = [[18, 246], [120, 60], [300, 30], [402, 148]];
+      const at = t => {
+        const u = 1 - t;
+        const x = u * u * u * P[0][0] + 3 * u * u * t * P[1][0] + 3 * u * t * t * P[2][0] + t * t * t * P[3][0];
+        const y = u * u * u * P[0][1] + 3 * u * u * t * P[1][1] + 3 * u * t * t * P[2][1] + t * t * t * P[3][1];
+        const dx = 3 * u * u * (P[1][0] - P[0][0]) + 6 * u * t * (P[2][0] - P[1][0]) + 3 * t * t * (P[3][0] - P[2][0]);
+        const dy = 3 * u * u * (P[1][1] - P[0][1]) + 6 * u * t * (P[2][1] - P[1][1]) + 3 * t * t * (P[3][1] - P[2][1]);
+        return { x, y, a: Math.atan2(dy, dx) * 180 / Math.PI };
+      };
+      const place = t => { const p = at(t); sleigh.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.a.toFixed(1)}) scale(1.9)`); };
+      place(0.18);
+      ScrollTrigger.create({
+        trigger: santa, start: 'top bottom', end: 'bottom top', scrub: 0.8,
+        onUpdate: self => place(0.08 + self.progress * 0.86)
+      });
+      gsap.from('.skl-santa-in > *', {
+        y: 30, opacity: 0, duration: 0.9, stagger: 0.1, ease: 'power2.out',
+        scrollTrigger: { trigger: santa, start: 'top 80%', once: true }
+      });
+    }
+  });
+
+  /* ── the pinned lateral pass: wide screens only ── */
+  skl.mm.add('(min-width: 901px) and (prefers-reduced-motion: no-preference)', () => {
+    const track = document.getElementById('sklTrack');
+    const pin = document.getElementById('sklPin');
+    if (!track || !pin) return;
+    const dist = () => {
+      if (!track.lastElementChild) return 0;
+      const last = track.lastElementChild;
+      const pad = parseFloat(getComputedStyle(track).paddingRight) || 0;
+      return Math.max(0, last.offsetLeft + last.offsetWidth + pad - innerWidth);
+    };
+    if (dist() < 40) return;
+    gsap.to(track, {
+      x: () => -dist(), ease: 'none',
+      scrollTrigger: {
+        trigger: pin, start: 'top top', end: () => '+=' + Math.max(320, dist()),
+        pin: true, scrub: 0.6, anticipatePin: 1, invalidateOnRefresh: true,
+        onUpdate: self => sklProgress(self.progress)
+      }
+    });
+  });
+}
+
+/* rail + header state */
+function sklMeasure() {
+  skl.sections = $$('[data-tone]', skl.root).map(el => ({ el, tone: el.dataset.tone, top: 0, h: 0, rail: el.dataset.rail }));
+  sklSyncScroll(true);
+}
+function sklSyncScroll(measure) {
+  const y = scrollY, vh = innerHeight;
+  const hd = $('#hd'); if (hd) hd.classList.toggle('past', y > vh * 0.72);
+  if (measure) {
+    skl.sections.forEach(s => {
+      const r = s.el.getBoundingClientRect();
+      s.top = r.top + y; s.h = r.height;
+    });
+  }
+  const mid = y + vh * 0.5;
+  let cur = null;
+  for (const s of skl.sections) if (mid >= s.top && mid < s.top + s.h) { cur = s; break; }
+  if (!cur || cur === skl.active) return;
+  skl.active = cur;
+  document.body.dataset.tone = cur.tone;
+  $$('.skl-rail button').forEach(b => b.setAttribute('aria-current', b.dataset.rail === cur.rail ? 'true' : 'false'));
+}
+function sklProgress(p) {
+  const bar = document.getElementById('sklProg');
+  if (bar) bar.style.transform = `scaleX(${Math.max(0, Math.min(1, p))})`;
+  const labels = $$('.skl-fc-progress span');
+  const idx = p < 0.34 ? 0 : p < 0.68 ? 1 : 2;
+  labels.forEach((l, i) => l.classList.toggle('on', i === idx));
+}
+
+/* rail is injected after the markup so it never blocks the reading flow */
+function sklRail() {
+  const items = [['sklPurpose', T2('What', 'O que é')], ['sklForecast', T2('Now', 'Agora')], ['sklTelemetry', T2('Numbers', 'Números')], ['sklTerminal', T2('Terminal', 'Terminal')], ['sklPhenomena', T2('Skies', 'Céus')], ['sklSources', T2('Sources', 'Fontes')]];
+  const nav = document.createElement('nav');
+  nav.className = 'skl-rail';
+  nav.setAttribute('aria-label', T2('Sections', 'Secções'));
+  nav.innerHTML = items.map(([id, label], i) => `<button type="button" data-rail="${i + 1}" data-target="${id}" aria-current="false" aria-label="${escH(label)}"><span>${escH(label)}</span><i></i></button>`).join('');
+  nav.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const el = document.getElementById(b.dataset.target); if (el) sklScrollTo(el);
+  });
+  document.body.appendChild(nav);
+}

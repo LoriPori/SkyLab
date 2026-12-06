@@ -13,6 +13,9 @@ hero.js
 tabs.js
 privacy.js
 render.js
+vendor/gsap.min.js
+vendor/ScrollTrigger.min.js
+vendor/lenis.min.js
 landing.js
 search.js
 globe.js

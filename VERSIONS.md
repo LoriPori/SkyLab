@@ -10,6 +10,49 @@ Branches: `main` (production), `bugfix` (fixes), `features` (new work).
 
 ---
 
+## v2.0.0 — 2026-12-06 — "Horizon" release
+
+The landing page rebuilt as a printed field almanac, anchored by two photographs of the
+same field in two seasons and moved by GSAP + ScrollTrigger + Lenis.
+
+### Landing
+- **New entry surface** (`js/landing.js`, `CSS/landing.css`, ~1.4k lines replacing the
+  "Instrument" mobile landing): full-bleed photographic hero with **winter and
+  summer variants** (`imgs/landing/landing-image.jpg` / `winter-landing-image.png`,
+  plus WebP derivatives), warm-paper palette, Instrument Serif display, Schibsted
+  Grotesk UI, Fira Code for every measurement.
+- **Sections:** purpose (with the desert dark-sky field note), live forecast, telemetry,
+  interactive terminal, phenomena gallery, sources & thanks, winter-only Santa band,
+  colophon.
+- **Live forecast** resolves an approximate location from `Intl` time zone → Open-Meteo
+  geocoding, or from geolocation when permission is already granted; "Use precise
+  location" refines it in place without leaving the page. Nothing prompts on load.
+- **Pinned lateral pass:** the three forecast plates (now / next 12 h / next 3 days)
+  travel horizontally under a pinned viewport; a hairline progress rail names the plate.
+  The track is a progressive enhancement — without GSAP, reduced motion, or on mobile the
+  plates stack.
+- **Telemetry without instruments:** ten values printed in a two-column table (pressure
+  tendency and dew point annotated as derived), tabular numerals, no dials or gauges.
+- **Interactive terminal** reuses the real `SkyTerm.Terminal` engine, seeds itself with
+  `fetch -loc` for the resolved station, and offers four example commands.
+- **Santa band** (December only) opens the existing `SkyXmas` modal; the sleigh marker
+  follows a bezier route scrubbed by scroll, labelled with the visitor's real latitude.
+- **Motion:** Lenis smooth scroll (desktop, motion allowed), GSAP entrance choreography,
+  masked heading reveals, clip-path figure reveals, photo parallax, a route scrub, and a
+  right-edge section rail that tracks light/dark bands. Full `prefers-reduced-motion` path.
+- Seasonal overlays (snow canvas, garland, logo hat, footer parade) are suppressed on the
+  landing only; winter is carried by the photography and the Santa band.
+
+### Platform
+- Vendored `gsap`, `ScrollTrigger` and `lenis` under `js/vendor/` (CSP-safe, offline-ready);
+  load order updated in `index.html` and `js/load-order.txt`.
+- `i18n.js` now honours `[translate="no"]`, so CLI command literals stay literal in PT.
+- Service worker cache bumped to `v24` and `landing.css` added to the shell.
+- `landing()` now tears down Lenis, ScrollTrigger pins, the rail and the route observer
+  when a city opens the forecast view.
+
+---
+
 ## v1.0.0 — 2026-12-05 — "Instrument" release
 
 First public versioned release. A precision-instrument redesign of the entry

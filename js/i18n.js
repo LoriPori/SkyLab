@@ -314,6 +314,7 @@ function trText(n){
  if(!m[2])return;
  const pt=trStr(m[2]);
  if(pt===m[2]){ORIG.delete(n);return}
+ if(n.parentNode.closest&&n.parentNode.closest('[translate="no"]'))return;   // literais de código/CLI ficam como estão
  const out=m[1]+pt+m[3];ORIG.set(n,{en,pt:out});
  if(out!==raw)n.nodeValue=out;
 }
