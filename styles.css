@@ -325,11 +325,69 @@ html.xmas .lx-sources{background:#f4e8d5}html.xmas .lx-santa{font-family:var(--s
 body.landing-shell #xmSanta,body.landing-shell #xmFab{display:none!important}
 
 /* Landing refinements: readable controls, photographic hero and instrument console. */
-body.landing-shell header .pill{color:#102d29;background:#fff;border-color:#789188;box-shadow:0 2px 6px rgba(13,36,32,.08);backdrop-filter:none}
-body.landing-shell header .search{background:#fff;border:1px solid #718a81;box-shadow:0 2px 8px rgba(13,36,32,.08)}
-body.landing-shell header .search input{color:#132d28}
-body.landing-shell header .search input::placeholder{color:#53675f;opacity:1}
-body.landing-shell header .search kbd{color:#314d44;border-color:#9aaba3;background:#f2f5f2}
+body.landing-shell header{background:rgba(9,27,39,.8);color:#f5f3ed;box-shadow:0 10px 34px rgba(4,17,25,.22);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+body.landing-shell header .pill{color:#f7f5ef;background:rgba(255,255,255,.1);border:0;box-shadow:none;backdrop-filter:none}
+body.landing-shell header .pill:hover{background:rgba(255,255,255,.19);color:#fff}
+body.landing-shell header .logo{color:#fff}
+body.landing-shell header .search{background:rgba(255,255,255,.12);border:0;box-shadow:none;color:#f7f5ef}
+body.landing-shell header .search input{color:#fff}
+body.landing-shell header .search input::placeholder{color:#d1dce0;opacity:1}
+body.landing-shell header .search kbd{color:#e8eff0;border:0;background:rgba(255,255,255,.12)}
+.lx-score-art{background:#163d42;color:#f5f3e8;border:0;box-shadow:0 24px 52px rgba(13,36,32,.2)}
+.lx-score-art>p{color:#c6ddd1}
+.lx-score-line{color:#e1ebe4}
+.lx-score-line i{background:#729e91}
+.lx-score-line i:nth-of-type(2){background:#e5a84e}
+.lx-score-window{border-color:rgba(238,244,235,.24)}
+.lx-score-window>b{color:#fff8e8}
+.lx-score-window>span{color:#d1e0d8}
+.lx-score-window>strong{color:#e8be70}
+.lx-score-window>strong small,.lx-example-note{color:#c0d0c8}
+body.landing-shell header :is(.pill,.search){outline:none}
+body.landing-shell .lx-instrument{border:0!important;box-shadow:0 12px 26px rgba(27,48,46,.08)}
+body.landing-shell .lx-instrument:hover{box-shadow:0 18px 34px rgba(27,48,46,.15)}
+html.xmas .lx-intro h2,html.xmas .lx-section-heading h2,html.xmas .lx-score h2,html.xmas .lx-layer-heading h2,html.xmas .lx-terminal h2,html.xmas .lx-sources h2,html.xmas .lx-fact-copy h3{font-family:var(--serif);font-weight:400;letter-spacing:-.025em}
+html.xmas .lx-hero h1,html.xmas .lx-santa h2{font-family:var(--xm-fest,"Mountains of Christmas",var(--serif));font-weight:700}
+.lx-score-copy>.lx-overline{display:none}
+.lx-instrument-head>b{display:none}
+.lx-santa-hat{position:absolute;top:56px;right:17px;width:86px;height:62px;filter:drop-shadow(0 5px 8px rgba(0,0,0,.2));animation:lxHatFloat 4.8s ease-in-out infinite}
+@keyframes lxHatFloat{0%,100%{transform:rotate(0) translateY(0)}50%{transform:rotate(2deg) translateY(-2px)}}
+.lx-atmosphere{position:relative;align-self:stretch;min-height:386px;padding:20px 24px 18px;overflow:hidden;background:#163d42;color:#f5f3e8;box-shadow:0 24px 52px rgba(13,36,32,.16)}
+.lx-atmo-top,.lx-atmo-scale{display:flex;justify-content:space-between;align-items:center;gap:12px;font:9px "Fira Code",monospace;letter-spacing:.08em}
+.lx-atmo-top{color:#d5e5dc}.lx-atmo-top i{color:#e8be70;font-style:normal}
+.lx-atmosphere>svg{display:block;width:100%;height:auto;margin:18px auto 10px;overflow:visible}
+.lx-atmosphere>svg text{fill:#dce7dc;font:9px "Fira Code",monospace;letter-spacing:.04em}
+.lx-atmosphere>svg text:first-of-type{fill:#f4c56f;font-size:18px;font-weight:700}
+.lx-atmosphere .lx-atmo-contour{fill:none;stroke:#75958a;stroke-width:1.2;opacity:.58}
+.lx-atmosphere .lx-atmo-flow,.lx-atmosphere .lx-rise{fill:none;stroke:#e7b45b;stroke-width:2.5;stroke-linecap:round}
+.lx-atmosphere .lx-atmo-flow{stroke-dasharray:3 10;animation:lxFlow 3s linear infinite}
+.lx-atmosphere .lx-cloud{fill:#cadaD0;stroke:#f5f3e8;stroke-width:2}
+.lx-atmosphere .lx-cloud-line{fill:none;stroke:#79938a;stroke-width:2;stroke-linecap:round}
+.lx-atmosphere .lx-pressure-dot{fill:#be5b4c;stroke:#f5f3e8;stroke-width:2}
+.lx-atmo-scale{padding-top:13px;border-top:1px solid rgba(241,245,234,.24);color:#e1ebe4;letter-spacing:0}
+.lx-atmo-scale>span:first-child{display:flex;align-items:center;gap:8px}.lx-atmo-scale i{width:7px;height:7px;background:#e8be70;border-radius:50%}
+.lx-wind-display{display:grid;grid-template-columns:1fr auto;align-items:end;min-height:160px;padding:12px 0 8px}
+.lx-wind-display .lx-windsock{grid-column:1/-1;width:100%;max-width:250px;height:125px;margin:0 auto 7px;overflow:visible}
+.lx-windsock text{fill:#536b62;font:8px "Fira Code",monospace;letter-spacing:.06em}
+.lx-windstream{stroke-dasharray:4 7;animation:lxFlow 1.8s linear infinite}
+.lx-windtrack{stroke-dasharray:2 8;animation:lxFlow 2.8s linear infinite}
+.lx-sock-cloth{transform-origin:88px 64px;animation:lxSockSway 3.8s ease-in-out infinite}
+@keyframes lxSockSway{0%,100%{transform:skewY(0)}50%{transform:skewY(1.7deg)}}
+.lx-wind-readout{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.lx-wind-readout>strong{font:26px "Fira Code",monospace;color:#173b37}.lx-wind-readout>strong small{font-size:11px;color:#53675d}.lx-wind-readout>span{font-size:10px;color:#455d53}
+.lx-humidity-display{gap:4px;min-height:160px;flex-direction:column}
+.lx-hygrometer{display:block;width:148px;height:132px;overflow:visible}
+.lx-hygro-ticks line{stroke:#425c52;stroke-width:1.5;stroke-linecap:round}.lx-hygro-ticks .minor{stroke:#91a197;stroke-width:1}
+.lx-hygro-labels text{fill:#344b43;font:8px "Fira Code",monospace;text-anchor:middle}
+.lx-hygro-face-label{fill:#465d53;font:6px "Fira Code",monospace;text-anchor:middle;letter-spacing:.06em}
+#lxHumidityNeedle{transform-origin:90px 77px;transition:transform .75s cubic-bezier(.16,1,.3,1)}
+.lx-humidity-display>strong{font:23px "Fira Code",monospace;color:#173b37}
+.lx-humidity-display>strong small{font-size:11px;color:#53675d}
+.lx-atmosphere,.lx-score-art,.lx-instrument{border:0!important;outline:0!important}
+body.landing-shell :is(header button,header input):focus-visible{outline:none;background-color:rgba(226,173,81,.24);box-shadow:none}
+@media(max-width:1000px){.lx-atmosphere{min-height:0}}
+@media(max-width:700px){.lx-atmosphere{padding:18px 16px}.lx-atmosphere>svg{margin:18px auto 6px}.lx-atmo-top,.lx-atmo-scale{font-size:8px}.lx-instrument{padding:16px 12px 13px!important}.lx-hygrometer{width:135px}.lx-wind-display .lx-windsock{height:112px}.lx-santa-hat{top:48px;right:14px;width:68px;height:51px}}
+@media(prefers-reduced-motion:reduce){.lx-sock-cloth,.lx-windstream,.lx-windtrack,.lx-atmosphere .lx-atmo-flow,.lx-santa-hat{animation:none!important}#lxHumidityNeedle{transition:none!important}}
 .lx-hero{background:#273c44;}
 .lx-hero-photo{position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover;object-position:center 52%}
 .lx-hero::before{z-index:0;background:linear-gradient(180deg,rgba(8,24,36,.48),rgba(8,24,36,.2) 28%,rgba(8,24,36,.14) 52%,rgba(8,24,36,.7) 100%),linear-gradient(90deg,rgba(8,24,36,.28),transparent 50%,rgba(8,24,36,.16))}
