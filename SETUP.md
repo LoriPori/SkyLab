@@ -132,7 +132,6 @@ CREATE TABLE IF NOT EXISTS sec_state (
   updated_at INTEGER NOT NULL
 );
 ```
-Then, in your terminal, execute:
 
 ```bash
 wrangler d1 execute skylab-db --remote --file=schema.sql
@@ -311,3 +310,47 @@ wrangler tail
 | Clouds / wind / temperature tiles return `501` | `OWM_KEY` is not set |
 | Pollen returns `501` | `ATMO_KEY` is not set |
 | You banned yourself while testing | Add your IP to `TRUSTED_IPS`, or delete your row from `sec_bans` |
+
+---
+
+# Static site: Cloudflare Pages, versioning and releases
+
+The front end is a no-build static PWA (flat repo: `index.html` at root). Deploy it with
+Cloudflare Pages so `main` stays live and every other branch gets its own preview URL.
+
+## Cloudflare Pages
+
+1. Cloudflare dashboard → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**.
+5. Authorize GitHub → select the repo.
+   - **Project name**: `skylab`
+   - **Production branch**: `main`
+   - **Framework preset**: `None`
+   - **Build command**: empty (no build)
+   - **Build output directory**: `/`
+3. **Save and Deploy** → production at `https://skylab-<hash>.pages.dev`.
+4. **Branch previews**: automatic. Push `bugfix`/`features` → preview at
+   `https://<branch>.skylab-<hash>.pages.dev` (under **Deployments**). `main` is untouched.
+5. (Optional) **Custom domain**: Pages → **Custom domains**.
+6. No env vars/secrets here — the API is the separate Worker.
+
+## Versioning (git tags)
+
+From a clone (the working folder is not a git repo):
+
+```bash
+git clone https://github.com/<you>/SkyLab.git && cd SkyLab
+git tag -a v1.0.0 -m "v1.0.0 — Instrument release"
+git push origin v1.0.0
+```
+
+Next: bump `VERSIONS.md`, commit, tag `v1.0.1`, `v1.1.0`, etc. (MAJOR.MINOR.PATCH).
+
+## GitHub Releases
+
+- Web: repo → **Releases** → **Draft a new release** → pick tag `v1.0.0` → paste the
+  `VERSIONS.md` section → **Publish**.
+- CLI: `gh release create v1.0.0 --title "v1.0.0 — Instrument release" --notes "See VERSIONS.md"`.
+
+## Flow
+
+`features`/`bugfix` → push (preview URL) → PR → merge to `main` (production) → tag + Release.

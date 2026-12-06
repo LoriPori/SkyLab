@@ -1,6 +1,8 @@
 /* Skylab · xmas.js — tema de Natal. Só é carregado entre 1 de dezembro e 1 de janeiro (early.js decide).
    Não mexe no resto da app: acrescenta neve, luzes, faixa de frases, botão do Pai Natal, neve no globo e o chão de neve do rodapé. */
 (function(){
+ var seasonalChoice=new URLSearchParams(location.search).get('xmas');
+ if(seasonalChoice!==null&&/^(0|false|off|no)$/i.test(seasonalChoice))return;
  if(window.SkyXmas)return;
  var doc=document,html=doc.documentElement,mobile=function(){return html.classList.contains('is-mobile')};
  /* relógio (falso, se ?xmasdate=… estiver ativo) — serve para testar contagens e o Pai Natal fora de época */
