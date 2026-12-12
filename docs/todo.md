@@ -14,7 +14,7 @@ verify with `node --check js/<file>` before committing.
 - [x] **M2** tabs.js — call `loadStation()` so `#station` populates.
 - [x] **M3** tabs.js:774/781 — mutate `extras` instead of reassigning.
 - [x] **M4** sky-fx.js:58 — lazy `$('#orb')` inside `setOrb`.
-- [ ] **M6** radar.js:693 — wire `loadRainPT` for `radarScope==='pt'` (or delete dead path).
+- [x] **M6** radar.js:693 — wire `loadRainPT` for `radarScope==='pt'` (or delete dead path).
 - [x] **M8** misc.js:57 — guard `dy` in `favCard`.
 - [x] **M9** sw.js:18 — return `Response.error()` on cache miss.
 

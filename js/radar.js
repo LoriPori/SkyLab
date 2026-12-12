@@ -678,7 +678,7 @@ async function radarLoadKind(k){
   if(ISO_KINDS.includes(k)) isoStart();
 
   try{
-    if(k==='rain')    return loadRainGlobal(stale);
+    if(k==='rain')    return isPT ? loadRainPT(stale) : loadRainGlobal(stale);
     if(k==='wind')    return loadWind(stale);
     if(k==='cloud')   return loadCloud(stale,isPT);
     if(k==='temp')    return loadTemp(stale);

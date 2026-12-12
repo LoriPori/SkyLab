@@ -33,8 +33,6 @@ causes false "missing asset" reports — those are excluded here.
 - **M5 · radar.js:285,516,688,721,724,732,896,903** — live `.textContent` strings
   (e.g. "Loading RainViewer…", "Layer unavailable right now.", "Clouds · OpenWeatherMap") are not in
   the PT dict, so they stay English in PT. → Add keys to `PT`.
-- **M6 · radar.js:693 (`loadRainPT`)** — never called; `radarLoadKind` always uses `loadRainGlobal`,
-  so the IPMA-radar path is dead and PT rain never uses IPMA imagery. → Call it for `radarScope==='pt'`.
 - **M7 · search.js:63-65** — `tr('Back')`, `tr('No exact match for')`,
   `tr('Here are the closest cities we could find.')` missing from PT. → Add keys.
 - **M8 · misc.js:57 (`favCard`)** — dereferences `dy.temperature_2m_max[0]` when `c` exists, but `dy`
@@ -109,6 +107,8 @@ causes false "missing asset" reports — those are excluded here.
 
 ## Resolved
 
+- **Portugal radar rain provider** — `radarLoadKind()` now dispatches the rain layer to `loadRainPT(stale)`
+  for the Portugal scope and `loadRainGlobal(stale)` for the world scope.
 - **Mobile orb tap target** — the mobile orb's continuous bobbing transform was applied to the clickable button itself, making its hit area move with the animation. The mobile button is now stationary while desktop motion remains unchanged.
 - **Signup errors without useful feedback** — `account.js` now handles fetch failures separately and reports invalid/non-success API responses with an HTTP status when the server does not provide an error. The Cloudflare Worker is not present in this repository; server-side Turnstile or email-delivery failures still need to be diagnosed from Worker logs/configuration.
 - **Landing PT ↔ EN / °C ↔ °F switch left `T2()` copy in the previous language** — `setLang` (js/i18n.js) and `setUnit` (js/interactions.js) only re-ran `landing()` when `#hero.land` existed (removed with the 2D globe), and `trText` cannot reverse `T2()` strings rendered in PT back to EN. Fix: re-run `landing()` when `main.classList.contains('lnd')`; `globeStart()` now seeds `altS`/tour position from current scroll so mid-page re-renders don't flash back to 0 km. All landing strings added to `PT`.
