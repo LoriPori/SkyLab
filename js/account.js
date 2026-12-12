@@ -255,6 +255,8 @@ function updateAuthUI(){
   txt.textContent=LANG==='pt'?'Criar Conta':'Sign Up';
   btn.setAttribute('title',LANG==='pt'?'Criar Conta / Iniciar Sessão':'Sign Up / Sign In');
  }
+ const la=$('.lx-hero-account span');
+ if(la)la.textContent=(currentUser&&currentUser.username)?currentUser.username:(LANG==='pt'?'Entrar':'Sign in');
 }
 
 /* ============ Notificações Periódicas de 10 em 10 min (Apenas Logged In) ============ */
@@ -759,9 +761,9 @@ function initAuthInputs(){
     if(!password||password.length<minPw)return authShowAlert(LANG==='pt'?`A palavra-passe deve ter pelo menos ${minPw} carateres.`:`Password must be at least ${minPw} characters.`);
     if(password.length>128)return authShowAlert(LANG==='pt'?'A palavra-passe não pode ter mais de 128 carateres.':'Password must be at most 128 characters.');
     const cf_turnstile = tsToken();
-    if(tsActive() && !cf_turnstile)return authShowAlert(window.turnstile
+    if(tsActive() && !cf_turnstile){ tsEnsure(); return authShowAlert(window.turnstile
       ?(LANG==='pt'?'A confirmar que és humano… tenta de novo dentro de segundos.':'Verifying you are human… try again in a moment.')
-      :(LANG==='pt'?'Não foi possível carregar a verificação anti-robôs. Desativa bloqueadores de anúncios e recarrega a página.':'Could not load the anti-bot check. Disable ad blockers and reload the page.'));
+      :(LANG==='pt'?'Não foi possível carregar a verificação anti-robôs. Desativa bloqueadores de anúncios e recarrega a página.':'Could not load the anti-bot check. Disable ad blockers and reload the page.')); }
 
     const submitBtn=$('#authSubmitBtn');
     submitBtn.disabled=true;

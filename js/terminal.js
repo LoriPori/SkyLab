@@ -774,7 +774,7 @@ if(this.history[this.history.length-1] !== line){ this.history.push(line); if(th
   if(hits.length > 1){ const o = this.block(head); o.dim(hits.slice(0,40).join('  ')); this.scroll(); }
  }
 
- async boot(){
+ async boot(loc){
   this.reset();
   const o = this.block('boot --skylab');
   const logo = ['╔═╗╦╔═╦ ╦╦  ╔═╗╔╗ ','╚═╗╠╩╗╚╦╝║  ╠═╣╠╩╗','╚═╝╩ ╩ ╩ ╩═╝╩ ╩╚═╝'];
@@ -783,7 +783,7 @@ if(this.history[this.history.length-1] !== line){ this.history.push(line); if(th
   o.dim(`SkyLab Terminal v${CFG.version} · atmospheric physics CLI · type 'help' or press Tab`);
   if(delay){ await sleep(120); o.ok('[ OK ] telemetry link established'); await sleep(90); o.ok('[ OK ] physics kernel loaded: ' + metrics.list().length + ' metrics, ' + exporters.list().length + ' exporters'); await sleep(90); }
   this.scroll();
-  await this.exec('fetch');
+  await this.exec(loc ? 'fetch -loc ' + loc : 'fetch');
  }
 }
 
@@ -1791,10 +1791,9 @@ function termOpen(){
   toast(LANG==='pt'?'Terminal restrito a utilizadores registados. Inicia sessão.':'Terminal restricted to registered users. Please sign in.');
   return;
  }
- if(!data || !place){
-  toast(LANG==='pt'?'A aguardar dados meteorológicos...':'Waiting for meteorological data...');
-  return;
- }
+ /* Na landing ainda não há cidade ativa: usa a cidade principal do utilizador ou Lisboa, em vez de ficar à espera para sempre */
+ const hc = (typeof homeCity==='function') ? homeCity() : null;
+ const pl = place || ((hc && isFinite(hc.lat) && isFinite(hc.lon)) ? { lat:+hc.lat, lon:+hc.lon } : { lat:38.7223, lon:-9.1393 });
  const ov = termShell();
  termIsOpen = true;
  ov.classList.add('active');
@@ -1802,8 +1801,8 @@ function termOpen(){
  document.documentElement.classList.add('hlock');
 
  $('#termOpTag').textContent = `OPERATOR: @${currentUser.username.toUpperCase()} // LEVEL-2 TELEMETRY LINK`;
- $('#termCoords').textContent = `LAT: ${place.lat.toFixed(4)}° LON: ${place.lon.toFixed(4)}°`;
- $('#termElev').textContent = `ELEV: ${data.elevation ?? 0} m`;
+ $('#termCoords').textContent = `LAT: ${pl.lat.toFixed(4)}° LON: ${pl.lon.toFixed(4)}°`;
+ $('#termElev').textContent = `ELEV: ${(data && data.elevation != null) ? data.elevation : '--'} m`;
  const tick = () => { $('#termUtc').textContent = `UTC: ${new Date().toISOString().replace('T',' ').slice(0,19)}Z`; };
  tick(); clearInterval(termClockT); termClockT = setInterval(tick, 1000);
 
@@ -1812,7 +1811,7 @@ function termOpen(){
  }
  let th = lsGet('termTheme') || 'modern';
  SkyTerm.setTheme(th);
- termInst.boot();
+ termInst.boot(place ? '' : `${pl.lat},${pl.lon}`);
  setTimeout(() => { const i = $('#cliIn'); if(i && termIsOpen) i.focus(); }, 380);
 }
 

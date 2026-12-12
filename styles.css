@@ -2905,72 +2905,6 @@ body.landing-shell.lx-scrolled header { transform: translate(-50%,0); opacity: 1
 .lx-photo-orbit::before { inset:12px; }
 .lx-photo-orbit::after { width:5px;height:5px;top:15px;right:9px;background:#f4c66b;box-shadow:0 0 14px #f4c66b; }
 
-.lx-instruments { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; align-items:stretch; }
-.lx-instrument {
-  min-width:0; padding:21px 20px 17px !important; border:0!important; border-radius:20px;
-  background:linear-gradient(155deg,#fffefa,#ecefe7)!important;
-  box-shadow:0 18px 36px rgba(23,42,39,.08)!important;
-  transition:transform .35s cubic-bezier(.16,1,.3,1),box-shadow .35s ease,background .35s ease;
-}
-.lx-instrument:hover { transform:translateY(-5px);box-shadow:0 24px 44px rgba(23,42,39,.13)!important; }
-.lx-instrument-head { display:flex;align-items:center;justify-content:space-between;gap:12px;color:#234039;font-size:12px;font-weight:650; }
-.lx-instrument-head>small { color:#718078;font:8px "Fira Code",monospace;letter-spacing:.04em;text-align:right; }
-.lx-instrument-stage { min-height:190px;display:flex;align-items:center;justify-content:center;gap:12px;margin:12px 0 8px; }
-.lx-temp-stage { justify-content:center; }
-.lx-thermo-svg { width:132px;height:170px;overflow:visible;flex:none; }
-.lx-thermo-shell { fill:url(#lxTempGlass);stroke:#667c6c;stroke-width:3; }
-.lx-thermo-liquid { fill:none;stroke:url(#lxTempFluid);stroke-width:9;stroke-linecap:round;transition:d .8s cubic-bezier(.16,1,.3,1); }
-.lx-thermo-bulb { fill:#e38250;stroke:#714c3b;stroke-width:2;transition:fill .5s ease; }
-.lx-thermo-scale line { stroke:#647970;stroke-width:1.5; }
-.lx-thermo-scale text { fill:#556a60;font:8px "Fira Code",monospace; }
-.lx-reading-stack { display:grid;gap:8px;min-width:0; }
-.lx-reading-stack strong { color:#193a34;font:500 clamp(31px,3vw,46px)/.95 "Fira Code",monospace;letter-spacing:-.08em;white-space:nowrap; }
-.lx-reading-stack strong sup { font-size:.45em;vertical-align:top; }
-.lx-reading-stack>span { max-width:110px;color:#587067;font-size:10px;line-height:1.4; }
-.lx-pressure-stage { flex-direction:column;gap:-4px; }
-.lx-pressure-dial { width:min(100%,202px);height:auto;overflow:visible; }
-.lx-gauge-base { fill:none;stroke:#d9ded5;stroke-width:7;stroke-linecap:round; }
-.lx-gauge-progress { fill:none;stroke:#dc8b48;stroke-width:7;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset .9s cubic-bezier(.16,1,.3,1); }
-.lx-gauge-ticks line { stroke:#506b60;stroke-width:1.1; }
-.lx-gauge-ticks line.major { stroke:#253f37;stroke-width:1.8; }
-.lx-gauge-label { fill:#40584f;font:7px "Fira Code",monospace; }
-.lx-gauge-needle { fill:none;stroke:#203a35;stroke-width:3;stroke-linecap:round;transition:d .85s cubic-bezier(.16,1,.3,1); }
-.lx-gauge-hub { fill:#e0a34e;stroke:#203a35;stroke-width:2; }
-.lx-gauge-unit { fill:#84938a;font:6px "Fira Code",monospace;letter-spacing:.14em; }
-.lx-pressure-stage>strong,.lx-humidity-stage>strong { display:block;margin-top:-3px;color:#193a34;font:20px "Fira Code",monospace; }
-.lx-pressure-stage>strong small,.lx-humidity-stage>strong small { color:#64766c;font-size:10px; }
-.lx-wind-stage { position:relative;display:grid;grid-template-rows:132px auto;gap:0; }
-.lx-windsock { width:100%;height:130px;overflow:visible; }
-.lx-sock-mast { fill:none;stroke:#314c43;stroke-width:6;stroke-linecap:round; }
-.lx-sock-bearing { fill:#e4b45c;stroke:#314c43;stroke-width:3; }
-.lx-sock-body { fill:url(#lxSockFabric);stroke:#344e45;stroke-width:2.4;stroke-linejoin:round; }
-.lx-sock-stripe { fill:#bf4040; }
-.lx-sock-seam { fill:none;stroke:rgba(70,80,70,.23);stroke-width:1; }
-.lx-sock-assembly { transform-box:view-box;transition:transform .8s cubic-bezier(.16,1,.3,1); }
-.lx-wind-lines { fill:none;stroke:#539b92;stroke-width:2.7;stroke-linecap:round;stroke-dasharray:12 9;animation:lxBreeze 1.3s linear infinite; }
-@keyframes lxBreeze { to { stroke-dashoffset:-42; } }
-.lx-windsock text { fill:#66796f;font:8px "Fira Code",monospace;letter-spacing:.07em; }
-.lx-wind-meter-base,.lx-wind-meter-fill { fill:none;stroke:#d1dad1;stroke-width:4;stroke-linecap:round; }
-.lx-wind-meter-fill { stroke:#4a8f83;stroke-dasharray:3 7;transition:d .7s cubic-bezier(.16,1,.3,1); }
-.lx-wind-reading { position:absolute;right:4px;bottom:2px;display:flex;align-items:end;justify-content:space-between;width:calc(100% - 8px); }
-.lx-wind-reading strong { font-size:24px; }
-.lx-wind-reading strong small { font-size:9px;letter-spacing:0; }
-.lx-wind-reading>span { max-width:78px;text-align:right;font-size:8px; }
-.lx-humidity-stage { min-height:190px;flex-direction:column;gap:0; }
-.lx-hygrometer { width:166px;height:auto;overflow:visible; }
-.lx-hygro-case { fill:#d6ded1;stroke:#31483f;stroke-width:3; }
-.lx-hygro-inset { fill:url(#lxHygroFace);stroke:#c0cbc0;stroke-width:1; }
-.lx-hygro-arc-base { fill:none;stroke:#d1d9cf;stroke-width:5;stroke-linecap:round; }
-.lx-hygro-arc { fill:none;stroke:#468b85;stroke-width:5;stroke-linecap:round;stroke-dasharray:0 100;transition:stroke-dasharray .8s cubic-bezier(.16,1,.3,1); }
-.lx-hygro-ticks line { stroke:#687d70;stroke-width:1; }
-.lx-hygro-ticks line.major { stroke:#31483f;stroke-width:1.8; }
-.lx-hygro-labels text { fill:#4e655a;font:8px "Fira Code",monospace;text-anchor:middle; }
-.lx-hygro-title { fill:#718178;font:5.5px "Fira Code",monospace;letter-spacing:.16em;text-anchor:middle; }
-.lx-hygro-needle { fill:none;stroke:#263e39;stroke-width:2.5;stroke-linecap:round;transition:d .85s cubic-bezier(.16,1,.3,1); }
-.lx-hygro-hub { fill:#e5ad56;stroke:#263e39;stroke-width:1.7; }
-.lx-humidity-stage>strong { font:18px "Fira Code",monospace; }
-.lx-instrument-foot { display:flex;justify-content:space-between;gap:8px;padding-top:13px;border-top:1px solid rgba(40,64,58,.12);color:#78847c;font:8px/1.35 "Fira Code",monospace; }
-.lx-instrument-foot>span:last-child { text-align:right; }
 
 .lx-score-art { position:relative;overflow:hidden;padding:32px!important;border-radius:26px;background:linear-gradient(140deg,#163d42,#1a4949 65%,#285c57)!important;box-shadow:0 25px 60px rgba(13,36,32,.22);color:#f7f5eb; }
 .lx-score-live-label { display:flex;align-items:center;justify-content:space-between;gap:12px;color:#fff4d7!important;font:10px "Fira Code",monospace;letter-spacing:.1em; }
@@ -3062,16 +2996,9 @@ body.landing-shell.lx-scrolled header { transform: translate(-50%,0); opacity: 1
 .lx-watch[data-motion="rise"] { transform:translate3d(0,42px,0); }
 .lx-watch[data-motion="scale"] { transform:scale(.97) translateY(20px); }
 .lx-watch.is-in { opacity:1;filter:none;transform:none;animation:none; }
-.lx-telemetry .lx-instrument { opacity:0;transform:translateY(25px) rotate(-.8deg);transition:opacity .7s ease,transform .8s cubic-bezier(.16,1,.3,1); }
-.lx-telemetry.is-in .lx-instrument { opacity:1;transform:none; }
-.lx-telemetry.is-in .lx-instrument:nth-child(2) { transition-delay:.08s; }
-.lx-telemetry.is-in .lx-instrument:nth-child(3) { transition-delay:.16s; }
-.lx-telemetry.is-in .lx-instrument:nth-child(4) { transition-delay:.24s; }
 .lx-layer-list .lx-layer { transform:translateX(-8px);opacity:.72; }
 .lx-layer-list .lx-layer:hover,.lx-layer-list .lx-layer.active { transform:translateX(6px);opacity:1; }
 @media(max-width:1050px) {
-  .lx-instruments { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .lx-instrument { padding:19px 16px 15px!important; }
   .lx-terminal-copy { position:static; }
 }
 @media(max-width:700px) {
@@ -3082,20 +3009,6 @@ body.landing-shell.lx-scrolled header { transform: translate(-50%,0); opacity: 1
   .lx-desert-feature { min-height:clamp(300px,92vw,460px);border-radius:20px; }
   .lx-desert-feature figcaption { padding:22px 20px; }
   .lx-photo-orbit { top:18px;right:18px;width:55px;height:55px; }
-  .lx-instruments { gap:10px; }
-  .lx-instrument { min-height:310px;padding:16px 12px 13px!important;border-radius:16px; }
-  .lx-instrument-head { align-items:flex-start;font-size:10px; }
-  .lx-instrument-head>small { max-width:77px;font-size:7px; }
-  .lx-instrument-stage { min-height:177px; }
-  .lx-thermo-svg { width:100px;height:150px; }
-  .lx-reading-stack strong { font-size:27px; }
-  .lx-reading-stack>span { max-width:76px;font-size:8px; }
-  .lx-pressure-dial { width:100%; }
-  .lx-gauge-label { font-size:7.3px; }
-  .lx-wind-stage { grid-template-rows:112px auto; }
-  .lx-windsock { height:112px; }
-  .lx-hygrometer { width:138px; }
-  .lx-instrument-foot { font-size:7px; }
   .lx-score-art { margin-top:32px;padding:23px 18px!important; }
   .lx-score-live-label { font-size:8px; }
   .lx-score-live-label>span { font-size:7px; }
@@ -3119,6 +3032,49 @@ body.landing-shell.lx-scrolled header { transform: translate(-50%,0); opacity: 1
   .lx-seasonal-note small { font-size:9px; }
 }
 @media(prefers-reduced-motion:reduce) {
-  .lx-watch,.lx-telemetry .lx-instrument,.lx-desert-feature>img,.lx-layer-list .lx-layer { opacity:1!important;filter:none!important;transform:none!important;transition:none!important;animation:none!important; }
-  .lx-wind-lines,.lx-score-live-label i,.lx-hat-trigger svg { animation:none!important; }
+  .lx-watch,.lx-telemetry .lx-reading,.lx-desert-feature>img,.lx-layer-list .lx-layer { opacity:1!important;filter:none!important;transform:none!important;transition:none!important;animation:none!important; }
+  .lx-score-live-label i,.lx-hat-trigger svg { animation:none!important; }
 }
+
+/* ═══════════ Telemetria: leitura em texto (sem instrumentos) ═══════════ */
+.lx-readout{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.5fr);gap:clamp(32px,6vw,96px);align-items:start;max-width:1300px;margin:0 auto}
+.lx-readout-lede{position:sticky;top:15vh;margin:0;color:var(--lx-ink);font:400 clamp(30px,3.4vw,50px)/1.1 var(--serif);letter-spacing:-.02em;text-wrap:balance}
+.lx-readout-lede small{display:block;margin-top:22px;color:#4f5d56;font:400 13px/1.6 var(--sans);letter-spacing:0}
+.lx-readings{margin:0;border-top:1px solid var(--lx-line)}
+.lx-reading{display:grid;grid-template-columns:minmax(120px,.75fr) minmax(130px,.9fr) minmax(0,1.5fr);align-items:baseline;column-gap:24px;padding:26px 0;border-bottom:1px solid var(--lx-line)}
+.lx-reading dt{color:#4f5d56;font-size:14px;font-weight:600}
+.lx-reading .lx-val{margin:0;color:var(--lx-ink);font:400 clamp(42px,5vw,68px)/.95 var(--serif);letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lx-reading .lx-val small{margin-left:6px;color:#4f5d56;font:500 14px var(--sans);letter-spacing:0}
+.lx-reading .lx-note{margin:0;max-width:42ch;color:#35443e;font-size:14.5px;line-height:1.55}
+.lx-telemetry .lx-reading{opacity:0;transform:translateY(16px);transition:opacity .6s ease,transform .7s cubic-bezier(.16,1,.3,1)}
+.lx-telemetry.is-in .lx-reading{opacity:1;transform:none}
+.lx-telemetry.is-in .lx-reading:nth-child(2){transition-delay:.07s}
+.lx-telemetry.is-in .lx-reading:nth-child(3){transition-delay:.14s}
+.lx-telemetry.is-in .lx-reading:nth-child(4){transition-delay:.21s}
+.lx-telemetry.is-in .lx-reading:nth-child(5){transition-delay:.28s}
+@media(max-width:900px){
+  .lx-readout{grid-template-columns:1fr;gap:28px}
+  .lx-readout-lede{position:static}
+  .lx-reading{grid-template-columns:1fr auto;grid-template-areas:"label value" "note note";row-gap:8px;padding:20px 0}
+  .lx-reading dt{grid-area:label;align-self:center}
+  .lx-reading .lx-val{grid-area:value;font-size:clamp(38px,11vw,54px)}
+  .lx-reading .lx-note{grid-area:note;max-width:none}
+}
+
+/* ═══════════ Terminal da landing: o .term-drawer vinha com translateX(100%) (gaveta fora do ecrã) ═══════════ */
+.lx-terminal>*{min-width:0}
+.lx-terminal-window.lx-inline-terminal{position:relative;width:100%;max-width:100%;height:auto;transform:none!important;transition:none;border-left:0;overflow:hidden}
+
+/* ═══════════ Landing no telemóvel: a barra de cima fica visível e no sítio ═══════════
+   O deslocamento (left:50% + translate(-50%)) era pensado para posição fixa no desktop; no telemóvel o cabeçalho é sticky e saía metade do ecrã. */
+html.is-mobile body.landing-shell header{position:fixed;top:0;left:0;right:0;width:auto;margin:0;transform:none;opacity:1;pointer-events:auto;border-radius:0;background:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;color:#fff}
+html.is-mobile body.landing-shell.lx-scrolled header{transform:none;background:rgba(9,27,39,.82);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);box-shadow:0 8px 26px rgba(4,17,25,.25)}
+html.is-mobile .lx-hero-brand,html.is-mobile .lx-hero-account{display:none}
+
+/* Entrar / criar conta no topo da landing (desktop: a barra só aparece depois do scroll) */
+.lx-hero-account{position:absolute;top:30px;right:max(5vw,36px);z-index:2;min-height:40px;padding:0 20px;border:1px solid rgba(255,255,255,.7);border-radius:999px;background:rgba(8,24,36,.18);color:#fff;font-size:14px;font-weight:600;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:background .2s,color .2s}
+.lx-hero-account:hover{background:#fff;color:#172a27}
+.lx-hero-account:focus-visible{outline:2px solid #fff;outline-offset:3px}
+
+/* Ícone da pessoa (PNG preto) em branco, como os outros ícones sobre fundo colorido */
+.auth-avatar-ico img,.auth-btn img{filter:brightness(0) invert(1)}
