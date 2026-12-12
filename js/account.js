@@ -774,16 +774,32 @@ function initAuthInputs(){
         ?{username,email,password,cf_turnstile,lang:LANG}
         :{identifier:email,password,cf_turnstile,lang:LANG};
 
-      const res=await fetch(endpoint,{
-        method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body:JSON.stringify(payload)
-      });
+      let res;
+      try{
+        res=await fetch(endpoint,{
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify(payload)
+        });
+      }catch(err){
+        console.warn('[Auth Request Error]',err);
+        throw new Error(LANG==='pt'
+          ?'Não foi possível contactar o servidor. Verifica a ligação e tenta novamente.'
+          :'Could not reach the server. Check your connection and try again.');
+      }
 
-      const data=await res.json();
+      const data=await res.json().catch(()=>null);
       if(res.ok&&data&&data.pending){authShowVerify(data);return}      // falta confirmar o email com o código
+      if(!data){
+        throw new Error(LANG==='pt'
+          ?`O servidor devolveu uma resposta inválida (HTTP ${res.status}). Tenta novamente mais tarde.`
+          :`The server returned an invalid response (HTTP ${res.status}). Please try again later.`);
+      }
       if(!res.ok||!data.success){
-        throw new Error(data.error||(LANG==='pt'?'Falha na autenticação.':'Authentication failed.'));
+        const detail=typeof data.error==='string'&&data.error.trim()?data.error.trim():'';
+        throw new Error(detail||(LANG==='pt'
+          ?`Falha na autenticação (HTTP ${res.status}). Tenta novamente mais tarde.`
+          :`Authentication failed (HTTP ${res.status}). Please try again later.`));
       }
 
       currentUser=data.user;

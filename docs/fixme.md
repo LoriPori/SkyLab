@@ -109,6 +109,8 @@ causes false "missing asset" reports — those are excluded here.
 
 ## Resolved
 
+- **Mobile orb tap target** — the mobile orb's continuous bobbing transform was applied to the clickable button itself, making its hit area move with the animation. The mobile button is now stationary while desktop motion remains unchanged.
+- **Signup errors without useful feedback** — `account.js` now handles fetch failures separately and reports invalid/non-success API responses with an HTTP status when the server does not provide an error. The Cloudflare Worker is not present in this repository; server-side Turnstile or email-delivery failures still need to be diagnosed from Worker logs/configuration.
 - **Landing PT ↔ EN / °C ↔ °F switch left `T2()` copy in the previous language** — `setLang` (js/i18n.js) and `setUnit` (js/interactions.js) only re-ran `landing()` when `#hero.land` existed (removed with the 2D globe), and `trText` cannot reverse `T2()` strings rendered in PT back to EN. Fix: re-run `landing()` when `main.classList.contains('lnd')`; `globeStart()` now seeds `altS`/tour position from current scroll so mid-page re-renders don't flash back to 0 km. All landing strings added to `PT`.
 - **Landing geolocation denial destroyed the landing page** — `locate()` (js/data.js) replaces `main.innerHTML` before asking GPS, leaving a dead-end error screen on denial. Fix: landing CTAs, `#loc` and the `l` shortcut use `lxLocate()` (js/landing.js) on `#lnx`, showing `aria-busy` inline and a recovery toast + search focus while keeping the page intact.
 

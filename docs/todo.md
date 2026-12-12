@@ -8,6 +8,8 @@ verify with `node --check js/<file>` before committing.
 - [x] **H2** account.js:715/728 — rename local `data`→`resData`; set global `data=null`.
 
 ## P1 — visible wrong behaviour
+- [x] **Mobile orb** — keep the orb's mobile tap target stationary by disabling its floating transform animation on mobile.
+- [x] **Signup error feedback** — show localized connection errors and actionable status for invalid or unsuccessful API responses.
 - [x] **M1** tabs.js:802 — pass scalar to `AQ_LV` in `aqTrend` (sparkline colour).
 - [x] **M2** tabs.js — call `loadStation()` so `#station` populates.
 - [x] **M3** tabs.js:774/781 — mutate `extras` instead of reassigning.
