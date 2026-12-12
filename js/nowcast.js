@@ -7,8 +7,9 @@
    NC.sample(result,lat,lon,step) â†’ mm/h
    NC.rainIn(result,lat,lon)    â†’ {startMin, stopMin, peak, wetNow}
 */
-(function (g) {
-'use strict';
+import workerUrl from './nowcast_worker.js?url';
+
+const g = typeof window !== 'undefined' ? window : globalThis;
 
 const DEF_WORKER = 'https://aged-mountain-a883.lourencoalvesfonseca2011.workers.dev';
 const RV_JSON = 'https://api.rainviewer.com/public/weather-maps.json';
@@ -35,9 +36,7 @@ const mmh = dbz => dbz > 0 ? Math.pow(Math.pow(10, dbz / 10) / 200, 0.625) : 0;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 
 /* ---------- worker ---------- */
-const SELF = (typeof document !== 'undefined' && document.currentScript && document.currentScript.src) || '';
-let WURL = 'js/nowcast_worker.js';
-try { if (SELF) WURL = new URL('nowcast_worker.js', SELF).href; } catch (e) {}
+const WURL = workerUrl;
 const WORKER = (typeof g.ATMO !== 'undefined' && g.ATMO && g.ATMO.base) ? g.ATMO.base.replace('/v1', '') : DEF_WORKER;
 
 let wk = null, seq = 0, pending = new Map(), tries = 0;
@@ -360,5 +359,5 @@ const NC = {
   DBZ_MIN, DBZ_MAX, TILE, WURL
 };
 g.NC = NC;
-})(typeof window !== 'undefined' ? window : globalThis);
+export { NC };
 

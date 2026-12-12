@@ -13,7 +13,7 @@ function imgFBCode(el){
 function progUI(){
   const on=progOn(),tb=$('#termBtn');
   if(tb)tb.hidden=!on;                                              // o botão Terminal só existe com o modo programador ligado
-  if(!on&&termIsOpen)termClose();
+  if(!on&&window.termIsOpen&&typeof window.termClose==='function')window.termClose();
   const b=$('#progBtn');
   if(b){
     b.setAttribute('aria-pressed',on);

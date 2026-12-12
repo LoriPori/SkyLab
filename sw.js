@@ -1,7 +1,7 @@
-const C='skylab-v24';   // sobe sempre que mudares index.html / styles.css / js/: apaga a cache antiga no 'activate'
-/* A lista do 'install' tem de existir TODA, senão caches.addAll falha e o SW nunca activa (era o caso do app.js).
+const C='skylab-v25';   // sobe sempre que mudares index.html / styles.css / js/: apaga a cache antiga no 'activate'
+/* A lista do 'install' tem de existir TODA, senão caches.addAll falha e o SW nunca activa.
    Por isso: poucos ficheiros essenciais, cada um tolerante a falha; o resto entra na cache à medida que é usado. */
-const SHELL=['./','index.html','styles.css','landing.css','early.js','js/nowcast.js','js/nowcast_worker.js'];
+const SHELL=['./','index.html','early.js'];
 self.addEventListener('install',e=>{
  self.skipWaiting();
  e.waitUntil(caches.open(C).then(c=>Promise.all(SHELL.map(u=>c.add(u).catch(()=>{})))));

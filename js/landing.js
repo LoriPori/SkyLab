@@ -46,7 +46,7 @@ function lxHTML(){
 
 let lxLocBusy=false,lxWorldToken=0,lxTelemetryToken=0,lxRouteObserver=null,lxScrollTick=null,lxRevealObserver=null;
 function lxChristmas(){const d=new Date(),choice=new URLSearchParams(location.search).get('xmas');if(choice!==null)return !/^(0|false|off|no)$/i.test(choice);return document.documentElement.classList.contains('xmas')||d.getMonth()===11||(d.getMonth()===0&&d.getDate()===1)}
-function lxSeasonalAssets(){if(!lxChristmas()){document.documentElement.classList.remove('xmas');return}document.documentElement.classList.add('xmas');if(!document.querySelector('[data-lx-xmas-css]')){const link=document.createElement('link');link.rel='stylesheet';link.href='xmas.css';link.dataset.lxXmasCss='';document.head.appendChild(link)}if(!window.SkyXmas&&!document.querySelector('[data-lx-xmas-js]')){const script=document.createElement('script');script.src='js/xmas.js';script.dataset.lxXmasJs='';document.body.appendChild(script)}}
+function lxSeasonalAssets(){if(!lxChristmas()){document.documentElement.classList.remove('xmas');return}document.documentElement.classList.add('xmas');if(!document.querySelector('[data-lx-xmas-css]')){const link=document.createElement('link');link.rel='stylesheet';link.href='xmas.css';link.dataset.lxXmasCss='';document.head.appendChild(link)}if(!window.SkyXmas&&typeof window.loadSkyFeature==='function')window.loadSkyFeature('christmas').catch(error=>console.error('[Skylab] Could not load the Christmas feature.',error))}
 function lxFocusSearch(){if(!q)return;const go=()=>{q.focus({preventScroll:true});const box=q.closest('.search');if(box){box.classList.remove('lx-flash');void box.offsetWidth;box.classList.add('lx-flash')}};if(scrollY>10){window.scrollTo({top:0,behavior:'smooth'});setTimeout(go,350)}else go()}
 function lxLocate(btn){if(lxLocBusy)return;if(!navigator.geolocation){toast(T2('This browser can’t share your location. Search for a city instead.','Este navegador não consegue partilhar a tua localização. Pesquisa antes uma cidade.'));lxFocusSearch();return}if(typeof skyPulse==='function'&&btn)skyPulse(btn);lxLocBusy=true;$$('[data-locate]').forEach(b=>{b.disabled=true;b.dataset.old=b.innerHTML;b.classList.add('busy');b.textContent=T2('Finding you…','A localizar-te…')});const reset=()=>{lxLocBusy=false;$$('[data-locate]').forEach(b=>{b.disabled=false;b.classList.remove('busy');if(b.dataset.old)b.innerHTML=b.dataset.old;delete b.dataset.old})};try{navigator.geolocation.getCurrentPosition(p=>{reset();show(+p.coords.latitude.toFixed(3),+p.coords.longitude.toFixed(3))},e=>{reset();toast(e.code===1?T2('Location access is blocked. Search for a city instead.','O acesso à localização está bloqueado. Pesquisa uma cidade.'):T2('Couldn’t get your location. Try again or search for a city.','Não foi possível obter a localização. Tenta novamente ou pesquisa uma cidade.'))},{enableHighAccuracy:false,timeout:12000,maximumAge:600000})}catch(e){reset();locate()}}
 async function lxWorldLoad(root){const list=$('#lxWorld',root);if(!list||!navigator.onLine)return;const token=++lxWorldToken,url=`https://api.open-meteo.com/v1/forecast?latitude=${LX_WORLD.map(c=>c[2].toFixed(2)).join(',')}&longitude=${LX_WORLD.map(c=>c[3].toFixed(2)).join(',')}&current=temperature_2m&timezone=auto`;try{const r=await fetch(url);if(!r.ok)throw Error('Open-Meteo '+r.status);const j=await r.json(),arr=Array.isArray(j)?j:[j];if(token!==lxWorldToken||!root.isConnected)return;arr.forEach((v,i)=>{const el=$(`[data-temp="${i}"]`,list);if(el&&v.current)el.textContent=`${T(v.current.temperature_2m)}°`})}catch(e){const status=$('.lx-cities-head span:last-child',root);if(status)status.textContent=T2('LIVE DATA UNAVAILABLE','DADOS EM DIRETO INDISPONÍVEIS')}}
@@ -150,6 +150,8 @@ function lxUpgradeLanding(root) {
     oldTerm.className = 'lx-terminal-window term-drawer lx-inline-terminal';
     oldTerm.setAttribute('aria-label', T2('Interactive Skylab command line with live weather data', 'Linha de comandos interativa do Skylab com dados meteorológicos em direto'));
     oldTerm.innerHTML = '<div class="lx-term-top"><span><i></i><i></i><i></i></span><b>SKYLAB TERMINAL</b><small>LIVE · OPEN-METEO</small></div><div class="lx-term-session"><span>' + T2('Connected to the real Skylab command engine', 'Ligado ao motor real de comandos do Skylab') + '</span><span id="lxTermState">' + T2('Loading Lisbon context…', 'A carregar o contexto de Lisboa…') + '</span></div><div class="term-body cli lx-term-body" id="lxTermBody"><div class="cli-out lx-term-output" id="lxTermOutput" aria-live="polite"></div><div class="cli-prompt"><label class="cli-ps1" id="lxTermPs1" for="lxTermInput"></label><div class="cli-inw"><div class="cli-hl" aria-hidden="true"><span></span></div><input id="lxTermInput" class="lx-term-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="' + T2('Type a Skylab Terminal command', 'Escreve um comando do Terminal Skylab') + '"></div></div></div><div class="lx-term-quick" role="group" aria-label="' + T2('Example commands', 'Exemplos de comandos') + '"><span>' + T2('TRY', 'EXPERIMENTA') + '</span><button type="button" data-lx-command="now">now</button><button type="button" data-lx-command="daily">daily</button><button type="button" data-lx-command="calc dew_point">calc dew_point</button><button type="button" data-lx-command="help">help</button></div><div class="lx-term-foot">' + T2('Type any command · ↑ and ↓ browse history · Tab completes commands', 'Escreve um comando · ↑ e ↓ percorrem o histórico · Tab completa comandos') + '</div>';
+    const input = $('#lxTermInput', root);
+    if (input && !window.SkyTerm) input.readOnly = true;
   }
 
   const santa = $('.lx-santa', root);
@@ -474,9 +476,9 @@ lxSeasonalAssets = function () {
     link.rel = 'stylesheet'; link.href = 'xmas.css'; link.dataset.lxXmasCss = '';
     document.head.appendChild(link);
   }
-  if (!window.SkyXmas && !document.querySelector('[data-lx-xmas-js]')) {
-    const script = document.createElement('script');
-    script.src = 'js/xmas.js'; script.dataset.lxXmasJs = '';
-    document.body.appendChild(script);
+  if (!window.SkyXmas && typeof window.loadSkyFeature === 'function') {
+    window.loadSkyFeature('christmas').catch(function (error) {
+      console.error('[Skylab] Could not load the Christmas feature.', error);
+    });
   }
 };

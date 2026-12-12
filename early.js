@@ -1,7 +1,7 @@
-/* Skylab · early.js — tiny, loaded in <head> before app.js.
-   1) picks the mobile/desktop layout right away (the page was hidden until app.js had downloaded);
-   2) when ONLINE, asks the worker for the forecast + a server-rendered first-paint card while app.js is still downloading.
-   Offline (or if the worker fails) nothing happens here and app.js renders on the client from its own cache, as before. */
+/* Skylab · early.js — tiny, loaded in <head> before the app module.
+   1) picks the mobile/desktop layout right away (the page stays hidden until the app initializes);
+   2) when ONLINE, asks the worker for the forecast + a server-rendered first-paint card while the app modules load.
+   Offline (or if the worker fails) the app renders on the client from its own cache, as before. */
 (function(){
   var d=document.documentElement,mode='auto';
   try{var q=new URLSearchParams(location.search).get('ui');if(q==='mobile'||q==='desktop'||q==='auto'){localStorage.setItem('uiMode',q)}mode=localStorage.getItem('uiMode')||'auto'}catch(e){}
@@ -27,7 +27,6 @@
     if(xm){
       d.classList.add('xmas');
       var lk=document.createElement('link');lk.rel='stylesheet';lk.href='xmas.css';document.head.appendChild(lk);
-      var sc=document.createElement('script');sc.src='xmas.js';sc.defer=true;document.head.appendChild(sc);
     }
   }catch(e){}
 

@@ -1,4 +1,6 @@
-/* Skylab · terminal.js — SkyLab Terminal (CLI) + lifecycle · load order 23/28 (classic script, shared global scope) */
+import '../xmas-terminal.css';
+
+/* Skylab · terminal.js — lazy ES module for the SkyLab Terminal (CLI) and lifecycle */
 /* ═══════════ TERMINAL — SkyLab Terminal (CLI) and its lifecycle ═══════════ */
 /* ============ Terminal Image Fallback ============ */
 function imgFBTerm(el){
@@ -12,10 +14,6 @@ function imgFBTerm(el){
 /* ============ SkyLab Terminal (CLI) ============ */
 let termIsOpen = false;
 let termInst = null, termClockT = null;
-
-function isUserAuth(){
- return !!(currentUser && currentUser.username && currentToken);
-}
 
 const SkyTerm = (() => {
 'use strict';
@@ -1836,3 +1834,10 @@ document.addEventListener('keydown', e => {
  if(i && i.value){ i.value = ''; return; }
  termClose();
 });
+
+function isOpen(){return termIsOpen}
+function setOpen(value){termIsOpen=Boolean(value)}
+function instance(){return termInst}
+function setInstance(value){termInst=value}
+
+export { SkyTerm, termOpen, termClose, isOpen, setOpen, instance, setInstance };

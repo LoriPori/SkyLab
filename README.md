@@ -14,7 +14,7 @@ Not just *the* weather. The whole science behind it.
 
 <br>
 
-![Vanilla JS](https://img.shields.io/badge/stack-vanilla%20JS-f7df1e?style=flat-square&logo=javascript&logoColor=black)
+![ES modules and Vite](https://img.shields.io/badge/stack-ES%20modules%20%2B%20Vite-646cff?style=flat-square&logo=vite&logoColor=white)
 ![Cloudflare Workers](https://img.shields.io/badge/backend-Cloudflare%20Workers-f38020?style=flat-square&logo=cloudflare&logoColor=white)
 ![D1](https://img.shields.io/badge/database-Cloudflare%20D1-f38020?style=flat-square&logo=sqlite&logoColor=white)
 ![PWA push](https://img.shields.io/badge/notifications-Web%20Push-5a0fc8?style=flat-square&logo=pwa&logoColor=white)
@@ -197,7 +197,7 @@ export --format csv          # also: cpp_struct
 
 | Layer | What I used |
 |---|---|
-| Front end | HTML, CSS and JavaScript, no frameworks |
+| Front end | HTML, CSS, ES modules and Vite |
 | Back end | Cloudflare Worker + D1 (SQLite) |
 | Hosting | GitHub Pages (front end), Cloudflare (worker) |
 | Notifications | Web Push (VAPID) |
@@ -225,12 +225,13 @@ The worker sits between the app and every data provider. That keeps API keys pri
 
 ```text
 SkyLab/
-├── index.html # page structure
-├── styles.css # all styling
-├── app.js # all front-end logic
-├── sw.js # service worker (push notifications)
-├── worker.js # Cloudflare Worker (API, auth, proxies)
-├── icon-web.png
+├── index.html          # page structure and early-loading styles
+├── js/main.js          # ES module entry point
+├── js/features.js      # lazy feature modules
+├── js/                 # weather app modules and remaining legacy scripts
+├── styles.css          # main styling
+├── vite.config.js      # production build and static assets
+├── sw.js               # service worker (push notifications)
 └── screenshots/
 ```
 
@@ -241,11 +242,15 @@ SkyLab/
    git clone https://github.com/loripori/SkyLab.git
    cd SkyLab
    ```
-2. Serve the folder with any static server:
+2. Install dependencies and start Vite:
    ```bash
-   python -m http.server 8000
+   npm ci
+   npm run dev
    ```
-3. Open `http://localhost:8000`.
+3. Open the local URL printed by Vite (usually `http://localhost:5173`).
+4. Create a production build with `npm run build`; preview it with `npm run preview`.
+
+GitHub Pages builds `dist/` through [the Pages workflow](.github/workflows/pages.yml); set the repository's Pages source to **GitHub Actions**. Cloudflare Pages build settings are in [SETUP.md](SETUP.md).
 
 > [!IMPORTANT]
 > The worker needs its own setup (Cloudflare account, D1 database, secrets).

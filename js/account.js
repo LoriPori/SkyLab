@@ -156,9 +156,9 @@ function prefsApplied(){
   try{
     if((l==='pt'||l==='en') && l!==LANG) setLang(l);
     if(u==='c'||u==='f'){ lsSet('unitPick',u); if(u!==unit) setUnit(u,false,true); }
-    if(termInst){
-      const h = lsGet('termHist'); termInst.history = Array.isArray(h) ? h.slice(-SkyTerm.CFG.histMax) : []; termInst.hIdx = termInst.history.length;
-      const th = lsGet('termTheme'); if(th) SkyTerm.setTheme(th);
+    if(window.termInst&&window.SkyTerm){
+      const h = lsGet('termHist'); window.termInst.history = Array.isArray(h) ? h.slice(-window.SkyTerm.CFG.histMax) : []; window.termInst.hIdx = window.termInst.history.length;
+      const th = lsGet('termTheme'); if(th) window.SkyTerm.setTheme(th);
     }
   }finally{ window.__prefsApplying = false; }
   if(typeof progUI==='function') progUI();
@@ -229,6 +229,9 @@ function renderEyeIcon(isOpen){
 let authMode = 'signup';
 let currentUser = lsGet('skylab_auth_user');
 let currentToken = lsGet('skylab_auth_token');
+function isUserAuth(){
+ return !!(currentUser && currentUser.username && currentToken);
+}
 if(typeof currentToken==='string'&&currentToken.indexOf('dcy.')===0){currentToken=null;currentUser=null;try{localStorage.removeItem('skylab_auth_token');localStorage.removeItem('skylab_auth_user')}catch(e){}}   // token-isco (recebido quando o IP está banido): descartar, senão apresentá-lo volta a banir 7 dias
 let authModalOpen = false;
 
@@ -639,9 +642,9 @@ function initAuthInputs(){
 
   // Terminar Sessão
   $('#authLogoutBtn').onclick=async()=>{
-    termClose();
+    if(typeof window.termClose==='function')window.termClose();
     pushDisable(currentToken);                       // desliga as notificações push deste dispositivo
-    if(termInst){termInst.history=[];termInst.hIdx=0}// o histórico de comandos não fica para o próximo utilizador
+    if(window.termInst){window.termInst.history=[];window.termInst.hIdx=0}// o histórico de comandos não fica para o próximo utilizador
     stopUserWeatherLoop();
     const tok=currentToken;
     currentUser=null;

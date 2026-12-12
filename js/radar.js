@@ -1,4 +1,4 @@
-/* Skylab · radar.js — radar tab: wind, tiles, geo-referencing, temperature, borders, isobars · load order 20/28 (classic script, shared global scope) */
+/* Skylab · radar.js — lazy ES module for the radar tab, tiles, fields, and isobars */
 /* ═══════════ RADAR — radar tab: wind particles, geo-referencing, temperature, borders, isobars ═══════════ */
 /* ============ Radar tab ============ */
 const RADAR_KINDS = [
@@ -16,7 +16,6 @@ const OWM_KINDS={wind:{
  grad:'linear-gradient(90deg,#38b060 0%,#8cd050 12%,#f0e046 25%,#f6a63a 40%,#e8543a 60%,#aa1028 100%)'
 }};
 let radarMap,radarLayers=[],radarFrames=[],radarIdx=0,radarTimer,radarPlay=!still,radarKind='rain',radarMeta=null,radarMetaT=0,radarTok=0,leafletP;
-let radarScope = lsGet('radarScope') || 'pt';
 let radarKT=0;
 const BLANK='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
@@ -745,24 +744,8 @@ async function loadRainGlobal(stale){
    por isso entram no mapa como qualquer outra camada e o slider/play existentes funcionam sem alterações. */
 let ncRes=null,ncLayers=[],ncUrls=[],ncPrev=null,ncTok=0,ncBusy=false;
 
-/* O motor tem de estar carregado. Se o index.html não tiver a tag (acontece), carrega-se daqui:
-   o caminho sai do próprio radar.js, por isso vale em js/ ou na raiz, sem tocar no index. */
-const RADAR_SELF=(document.currentScript&&document.currentScript.src)||'';
-let ncEngineP=null;
-function ncEngineLoad(){
- if(typeof NC!=='undefined')return Promise.resolve(true);
- if(ncEngineP)return ncEngineP;
- ncEngineP=new Promise(res=>{
-  let dir='js/';
-  try{if(RADAR_SELF)dir=new URL('.',RADAR_SELF).href}catch(e){}
-  const s=document.createElement('script');
-  s.src=dir+'nowcast.js';s.async=true;
-  s.onload=()=>res(typeof NC!=='undefined');
-  s.onerror=()=>{ncEngineP=null;res(false)};
-  document.head.appendChild(s);
- });
- return ncEngineP;
-}
+/* The feature loader imports the nowcast engine before loading this radar module. */
+function ncEngineLoad(){return Promise.resolve(typeof NC!=='undefined')}
 
 function ncZoom(){const z=radarMap?radarMap.getZoom():7;return Math.max(6,Math.min(8,Math.round(z)))}
 /* o mosaico tem de cobrir o que se vê: 2–4 tiles por lado, no zoom que couber */
@@ -1642,3 +1625,8 @@ function isoStop(){
   }
   isoOld.clear();isoGrp=null;
 }
+
+window.radarPane=radarPane;
+window.radarInit=radarInit;
+window.radarStop=radarStop;
+export {radarPane,radarInit,radarStop};

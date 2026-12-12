@@ -9,7 +9,6 @@ function render(){
      radarScope = wantScope;
      lsSet('radarScope', radarScope);
      $$('#rscope button').forEach(x=>x.setAttribute('aria-pressed', x.dataset.rs===radarScope));
-      if(tab==='radar'){ radarStop(); radarInit().catch(()=>{}); }
    }
  }
  lastKey=key;
@@ -20,7 +19,9 @@ function render(){
  countUp($('#tn'),T(c.temperature_2m));
  setTab(tab);loadExtras();loadXtra();
  checkAlerts();
- if(typeof ncHero==='function')setTimeout(ncHero,1400);   // o nowcast do radar chega depois do essencial
+ if(typeof ncHero==='function')setTimeout(()=>{
+   loadSkyFeature('nowcast').then(()=>ncHero()).catch(error=>console.error('[Skylab] Could not load the nowcast engine.',error));
+ },1400);   // o nowcast do radar chega depois do essencial
  document.title=`${T(c.temperature_2m)}° ${place.name} — Skylab`;
   if(fresh){
     window.scrollTo({ top: 0, behavior: 'instant' });

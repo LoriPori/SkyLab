@@ -1,4 +1,7 @@
-boot.js
+boot.js loads synchronously from index.html before the module entry.
+
+js/main.js installs feature loading and then delegates to legacyBootstrap.js.
+legacyBootstrap.js preserves the remaining classic-script order:
 core.js
 crdt.js
 theme.js
@@ -8,7 +11,6 @@ data.js
 helpers.js
 sky-explained.js
 ipma.js
-nowcast.js
 hero.js
 tabs.js
 privacy.js
@@ -22,12 +24,13 @@ globe.js
 sky-fx.js
 interactions.js
 alerts.js
-radar.js
 warnings.js
 account.js
-terminal.js
 misc.js
 mobile.js
 orb.js
-skyscore.js
 start.js
+
+Feature modules are loaded on demand: nowcast.js, radar.js, terminal.js, skyscore.js, and xmas.js.
+The forecast hero and radar module load nowcast.js when first needed.
+terminal.js loads xmas-terminal.js after its module is ready.

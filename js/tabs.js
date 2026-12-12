@@ -1,6 +1,7 @@
 /* Skylab · tabs.js — tabs: Today, UV, Week, Sea, Air & pollen, Science, count-up, ticker · load order 11/28 (classic script, shared global scope) */
 /* ============ tabs ============ */
 const TABS=[['today','Today'],['week','Week'],['radar','Radar'],['uv','UV'],['air','Air & pollen'],['sky','Sky Explained'],['sci','Science']];
+if(typeof window.radarScope==='undefined')window.radarScope=lsGet('radarScope')||'pt';
 function shell(){
  return`<div class="tabs" role="tablist" id="tabs"><i class="ind" id="ind"></i>${TABS.map(([k,n])=>`<button class="tab" role="tab" data-t="${k}" aria-selected="${k==tab}">${n}</button>`).join('')}</div><div id="pane"></div>`;
 }
@@ -11,10 +12,25 @@ function moveInd(){
 const PANES={today:()=>todayPane(),week:()=>weekPane(),radar:()=>radarPane(),uv:()=>uvPane(),air:()=>airPane(),sky:()=>skyPane(),sci:()=>sciPane()};
 const INIT={today:()=>{scrub();loadStation()},radar:()=>radarInit()};
 function setTab(k){
- radarStop();
+ if(typeof radarStop==='function')radarStop();
  tab=k;$$('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==k));moveInd();
- const pane=$('#pane');pane.innerHTML=PANES[k]();
- if(INIT[k])INIT[k]();
+ const pane=$('#pane');
+ if(k==='radar'&&typeof radarPane!=='function'){
+  pane.innerHTML=`<p role="status">${T2('Loading radar…','A carregar o radar…')}</p>`;
+  loadSkyFeature('radar').then(()=>{if(tab===k)setTab(k)}).catch(error=>{
+   console.error('[Skylab] Could not load the radar feature.',error);
+   if(tab===k)pane.textContent=T2('Radar could not be loaded. Please try again.','Não foi possível carregar o radar. Tenta novamente.');
+  });
+  return;
+ }
+ pane.innerHTML=PANES[k]();
+ if(INIT[k]){
+  const result=INIT[k]();
+  if(k==='radar'&&result&&typeof result.catch==='function')result.catch(error=>{
+   console.error('[Skylab] Radar initialization failed.',error);
+   if(tab===k)pane.textContent=T2('Radar could not be initialized. Please try again.','Não foi possível iniciar o radar. Tenta novamente.');
+  });
+ }
  if(k==='sky')initSparkTooltip();   // <-- adicionar esta linha
  runCounters(pane);
 }

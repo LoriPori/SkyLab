@@ -1,4 +1,4 @@
-/* Skylab · skyscore.js — SkyScore engine + climate diary · load order 27/28 (classic script, shared global scope) */
+/* Skylab · skyscore.js — lazy ES module for SkyScore and the climate diary */
 /* ═══════════ SKYSCORE — motor de pontuação (colar IGUAL no app.js e no worker.js) ═══════════ */
 const SKY_ACTS=['run','bike','hike','allergy','photo','surf','stars'];
 const SKY_ICONS={
@@ -535,3 +535,5 @@ document.addEventListener('click',async e=>{
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.documentElement.classList.contains('sj-open'))skjClose()});
 if(location.hash==='#diario')setTimeout(()=>{if(isUserAuth())skjOpen()},1800);
 {const _u=updateAuthUI;updateAuthUI=function(){_u();const l=$('#skjRow b'),d=$('#skjDesc');if(l&&d){l.textContent=T2('SkyScore & Climate journal','SkyScore e Diário climático');d.textContent=T2('Outdoor scores & the weather you lived through','Pontuações ao ar livre e o tempo que viveste')}}}
+
+export { skjOpen, skjClose };
