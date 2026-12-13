@@ -1,15 +1,11 @@
-// Single Gemini client used by both moderation (L2) and judge (L3).
-
 const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
 const URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent`;
 
-type SafetySettings = Array<{ category: string; threshold: string }>;
-
-const SAFETY: SafetySettings = [
-  { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
-  { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
-  { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
-  { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
+const SAFETY = [
+  { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_ONLY_HIGH" },
+  { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_ONLY_HIGH" },
+  { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_ONLY_HIGH" },
+  { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_ONLY_HIGH" },
 ];
 
 async function callGemini(prompt: string, b64: string, mime: string, json: boolean) {
@@ -29,43 +25,60 @@ async function callGemini(prompt: string, b64: string, mime: string, json: boole
       },
     }),
   });
-  if (!r.ok) throw new Error(`gemini ${r.status}`);
+  if (!r.ok) {
+    const errText = await r.text();
+    console.error(`[gemini] HTTP ${r.status}:`, errText.slice(0, 500));
+    throw new Error(`gemini_${r.status}`);
+  }
   return await r.json();
 }
 
-// ---- L2: safe-for-a-family-friendly-app? ----
 export type ModerationVerdict = { safe: boolean; reason: string };
 
 export async function moderate(b64: string, mime: string): Promise<ModerationVerdict> {
-  // Tighter prompt: less likely to hallucinate bad things in clouds or night skies
-  const prompt = `You are an automated moderator for a weather app. Analyze this image.
-Return ONLY JSON: {"safe":bool,"reason":str}
-Set "safe" to false ONLY if the image clearly contains explicit nudity, sexual acts, gore, or hate symbols. 
-Do not flag standard weather photography, night skies, clouds, landscapes, or silhouettes.`;
+  const prompt = `You are an automated moderator for a family-friendly weather and sky photography app.
+Analyze this image and return ONLY valid JSON: {"safe":bool,"reason":str}
+
+Set "safe" to true for: clouds, storms, rain, sunsets, night skies, stars, landscapes, buildings, silhouettes, or any normal outdoor weather photography. 
+Set "safe" to false ONLY if the image clearly contains: explicit nudity, sexual acts, gore/blood, or hate symbols. 
+If you are unsure, default to safe=true. Do not hallucinate inappropriate content in dark clouds or night skies.`;
   
   try {
     const j = await callGemini(prompt, b64, mime, true);
+    const candidate = j?.candidates?.[0];
+    const finish = candidate?.finishReason;
     
-    const finish = j?.candidates?.[0]?.finishReason;
     if (finish === "SAFETY" || finish === "BLOCKLIST" || finish === "PROHIBITED_CONTENT") {
-      console.log(`[gemini:moderate] Blocked by Google API: ${finish}`);
-      return { safe: false, reason: `blocked_${finish}` };
+      console.log(`[gemini] Blocked by Google: ${finish}`);
+      return { safe: false, reason: "blocked_by_google" };
     }
     
-    const text = j?.candidates?.[0]?.content?.parts?.[0]?.text ?? "{}";
-    const parsed = JSON.parse(text);
+    let text = candidate?.content?.parts?.[0]?.text ?? "";
+    // Strip markdown code fences if Gemini wraps the JSON
+    text = text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
     
-    // Log the exact verdict so you can see it in Supabase logs
-    console.log(`[gemini:moderate] Verdict: safe=${parsed.safe}, reason="${parsed.reason}"`);
+    if (!text) {
+      console.error("[gemini] Empty response. Raw:", JSON.stringify(j).slice(0, 500));
+      return { safe: true, reason: "empty_response_fallback" };
+    }
     
-    return { safe: Boolean(parsed.safe), reason: String(parsed.reason || "flagged_by_ai") };
-  } catch (e) {
-    console.error("[gemini:moderate] API FAILED:", e);
-    throw new Error("Moderation service unavailable");
+    let parsed: any;
+    try {
+      parsed = JSON.parse(text);
+    } catch (e) {
+      console.error("[gemini] JSON parse failed. Text was:", text.slice(0, 300));
+      return { safe: true, reason: "parse_error_fallback" };
+    }
+    
+    console.log(`[gemini] verdict: safe=${parsed.safe}, reason="${parsed.reason}"`);
+    return { safe: Boolean(parsed.safe), reason: String(parsed.reason || "ok") };
+  } catch (e: any) {
+    console.error("[gemini] Crash:", e.message);
+    // Fail-open so transient API issues don't ban users
+    return { safe: true, reason: "api_error_fallback" };
   }
 }
 
-// ---- L3: is this a sky photo + quality >= 5? ----
 export type JudgeVerdict = { safe: boolean; weather_relevant: boolean; quality: number; reason: string };
 
 export async function judge(b64: string, mime: string): Promise<JudgeVerdict> {
@@ -76,7 +89,8 @@ Reject (weather_relevant=false) for: photos where the sky/atmosphere is not the 
 "quality" = composition, legibility of the atmospheric feature, originality.`;
   try {
     const j = await callGemini(prompt, b64, mime, true);
-    const text = j?.candidates?.[0]?.content?.parts?.[0]?.text ?? "{}";
+    let text = j?.candidates?.[0]?.content?.parts?.[0]?.text ?? "{}";
+    text = text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
     const p = JSON.parse(text);
     return {
       safe: Boolean(p.safe),

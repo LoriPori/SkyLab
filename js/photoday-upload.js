@@ -113,14 +113,43 @@
       const close = () => { openEl.classList.remove('on'); setTimeout(() => openEl && openEl.remove(), 240); openEl = null; };
       let chosen = null;
       const showErr = msg => { errBox.textContent = msg; errBox.hidden = false; };
-      const setFile = f => {
+      const resizeImage = async (file) => {
+        const url = URL.createObjectURL(file);
+        try {
+          const img = new Image();
+          await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+          const MAX = 1600;
+          let w = img.naturalWidth, h = img.naturalHeight;
+          if (w > MAX || h > MAX) {
+            const ratio = Math.min(MAX / w, MAX / h);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.85));
+          return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      };
+
+      const setFile = async f => {
         errBox.hidden = true;
         if(!f){ chosen = null; goBtn.disabled = true; prev.hidden = true; dropTxt.textContent = 'Click or drag an image here'; return; }
         if(!f.type.startsWith('image/')){ showErr('Not an image.'); return; }
         if(f.size > 20 * 1024 * 1024){ showErr(ERR.too_large); return; }
-        chosen = f; goBtn.disabled = false;
-        prev.src = URL.createObjectURL(f); prev.hidden = false;
-        dropTxt.textContent = f.name;
+        dropTxt.textContent = 'Preparing image…';
+        goBtn.disabled = true;
+        try {
+          chosen = await resizeImage(f);
+          goBtn.disabled = false;
+          prev.src = URL.createObjectURL(chosen); prev.hidden = false;
+          dropTxt.textContent = chosen.name;
+        } catch (e) {
+          showErr('Could not read this image. Try another file.');
+        }
       };
       fileIn.addEventListener('change', () => setFile(fileIn.files && fileIn.files[0]));
       ['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('hot'); }));
