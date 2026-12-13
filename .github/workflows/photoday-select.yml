@@ -23,7 +23,7 @@ jobs:
 
       - name: Select today's photo
         run: |
-          curl -fsS -X POST "$SUPABASE_URL/functions/v1/photoday-select-daily" \
+          curl -sS -X POST "$SUPABASE_URL/functions/v1/photoday-select-daily" \
             -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
             -H "Content-Type: application/json"
         env:
