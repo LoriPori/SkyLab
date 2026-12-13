@@ -11,9 +11,16 @@
     document.head.appendChild(s);
   });
 
+  function canEval() { try { eval('1'); return true; } catch (e) { return false; } }
+
   async function ensureModel(){
     if(model) return model;
     if(modelLoading) return modelLoading;
+    if(!canEval()) {
+      console.warn('[photoday] Browser CSP blocks eval. Skipping client-side model.');
+      modelLoading = Promise.reject(new Error('CSP blocks eval'));
+      return modelLoading;
+    }
     modelLoading = (async () => {
       if(!window.tf) await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js');
       if(!window.nsfwjs) await loadScript('https://cdn.jsdelivr.net/npm/nsfwjs@2.4.2/dist/nsfwjs.min.js');
@@ -24,15 +31,20 @@
   }
 
   async function preScreen(file){
-    const m = await ensureModel();
-    const url = URL.createObjectURL(file);
-    try{
-      const img = new Image();
-      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
-      const preds = await m.classify(img);
-      const bad = preds.filter(p => ['Porn','Hentai','Sexy'].includes(p.className)).reduce((s,p) => s + p.probability, 0);
-      return {ok: bad < NSFW_THRESHOLD};
-    } finally { URL.revokeObjectURL(url); }
+    try {
+      const m = await ensureModel();
+      const url = URL.createObjectURL(file);
+      try{
+        const img = new Image();
+        await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+        const preds = await m.classify(img);
+        const bad = preds.filter(p => ['Porn','Hentai','Sexy'].includes(p.className)).reduce((s,p) => s + p.probability, 0);
+        return {ok: bad < NSFW_THRESHOLD};
+      } finally { URL.revokeObjectURL(url); }
+    } catch (e) {
+      console.warn('[photoday] Client pre-screen blocked or failed. Falling back to server moderation.', e);
+      return {ok: true}; 
+    }
   }
 
   function toast(msg, err){
@@ -50,17 +62,30 @@
     no_file:'No file chosen.', too_large:'Image is too large (max 20 MB).',
     nsfw_detected:'This image looks inappropriate and was blocked on your device.',
     not_logged_in:'Sign in to upload.', unauthorized:'Sign in to upload.',
+    "invalid JWT": "Server rejected the session token. Please sign out and sign in again.",
+    db_failed: "Database error. Please try again.",
+    storage_failed: "Storage error. Please try again.",
+    internal: "Server error. Please try again."
   };
 
   async function upload(file){
     const pre = await preScreen(file);
     if(!pre.ok){ const e = new Error('nsfw_detected'); e.code = 'nsfw_detected'; throw e; }
+    
+    // Read the token from the app's global state
     const token = typeof currentToken !== 'undefined' ? currentToken : localStorage.getItem('skylab_auth_token');
     if(!token){ const e = new Error('not_logged_in'); e.code = 'not_logged_in'; throw e; }
+    
     const fd = new FormData(); fd.append('file', file);
     const r = await fetch(EDGE + '/photoday-upload', {method:'POST', headers:{authorization:'Bearer ' + token}, body: fd});
-    let body = null; try{ body = await r.json(); }catch{}
-    if(!r.ok){ const code = (body && body.error) || 'upload_failed'; const e = new Error(code); e.code = code; throw e; }
+    
+    let body = null; 
+    try { body = await r.json(); } catch(e) {}
+    
+    if(!r.ok){ 
+      const code = (body && (body.error || body.message)) || 'upload_failed'; 
+      const e = new Error(code); e.code = code; throw e; 
+    }
     return body;
   }
 
@@ -111,7 +136,11 @@
           await upload(chosen);
           toast('Submitted for review. Thank you!');
           close();
-        }catch(e){ showErr(ERR[e.code] || 'Upload failed.'); goBtn.disabled = false; goBtn.textContent = 'Upload'; }
+        }catch(e){ 
+          console.error('[upload failed]', e);
+          showErr(ERR[e.code] || e.message || 'Upload failed.'); 
+          goBtn.disabled = false; goBtn.textContent = 'Upload'; 
+        }
       });
     }
   };
