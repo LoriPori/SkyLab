@@ -237,3 +237,33 @@
   .photoday-archive__item { border-radius: 14px; }
   .photoday-archive__item span { font-size: 11px; left: 12px; bottom: 12px; }
 }
+
+/* ============ Beautiful Empty State ============ */
+.pd-empty-state {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 60px 20px;
+  background: rgba(255,255,255,0.05);
+  border: 1px dashed rgba(255,255,255,0.2);
+  border-radius: 24px;
+  backdrop-filter: blur(10px);
+  color: #fff;
+  margin-top: 20px;
+}
+.pd-empty-state h3 {
+  font-family: var(--serif);
+  font-size: 26px;
+  margin: 0 0 8px;
+  color: #fff;
+}
+.pd-empty-state p {
+  color: rgba(255,255,255,0.7);
+  font-size: 15px;
+  max-width: 40ch;
+  margin: 0;
+  line-height: 1.5;
+}

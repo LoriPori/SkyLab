@@ -1,7 +1,9 @@
 /* Skylab · photoday.js — manifest fetch + SkyLabPhoto global. */
 (function(){
   'use strict';
-  const MANIFEST_URL = 'photoday/manifest.json';
+  
+  // Fix relative path for archive page
+  const MANIFEST_URL = document.body.dataset.page === 'photoday-archive' ? 'manifest.json' : 'photoday/manifest.json';
 
   window.SkyLabPhoto = {
     data: null, _loadedAt: 0,
