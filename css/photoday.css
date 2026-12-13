@@ -1,16 +1,17 @@
-/* Skylab · photoday.css — contained landing card */
+/* Skylab · photoday.css — contained floating card */
 
 .photoday-hero {
   position: relative;
-  width: 100%;
+  display: block;
+  width: 90%;
+  max-width: 900px; /* This stops it from being full screen */
+  margin: 60px auto; /* Centers it with breathing room */
   aspect-ratio: 16 / 9;
-  max-height: 50vh; /* Keeps it from taking over the screen */
   border-radius: 24px;
   overflow: hidden;
-  margin: 40px 0;
   background: #0b1a2b;
   color: #fff;
-  box-shadow: 0 20px 40px -20px rgba(5,20,50,.4);
+  box-shadow: 0 20px 50px -20px rgba(5,20,50,.5);
 }
 .photoday-hero[hidden] { display: none; }
 
@@ -22,13 +23,13 @@
 
 .photoday-hero__overlay {
   position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(0deg, rgba(5,15,30,.85) 0%, rgba(5,15,30,.2) 50%, transparent 100%);
+  background: linear-gradient(0deg, rgba(5,15,30,.9) 0%, rgba(5,15,30,.3) 50%, transparent 100%);
 }
 
 .photoday-hero__content {
   position: absolute; inset: 0;
   display: flex; flex-direction: column; justify-content: flex-end;
-  padding: 32px;
+  padding: 40px;
   z-index: 2;
 }
 
@@ -66,6 +67,6 @@
 .photoday-hero__report:hover { background: rgba(255,255,255,.25); }
 
 @media (max-width: 768px) {
-  .photoday-hero { aspect-ratio: 4 / 3; max-height: 60vh; border-radius: 16px; margin: 24px 0; }
-  .photoday-hero__content { padding: 20px; }
+  .photoday-hero { width: 100%; border-radius: 16px; margin: 32px 0; }
+  .photoday-hero__content { padding: 24px; }
 }
