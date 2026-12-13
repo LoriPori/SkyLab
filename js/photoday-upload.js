@@ -60,7 +60,7 @@
   async function upload(file){
     const pre = await preScreen(file);
     if(!pre.ok){ const e = new Error('nsfw_detected'); e.code = 'nsfw_detected'; throw e; }
-    const token = localStorage.getItem('skylab_auth_token');
+    const token = window.currentToken;
     if(!token){ const e = new Error('not_logged_in'); e.code = 'not_logged_in'; throw e; }
     const fd = new FormData(); fd.append('file', file);
     const r = await fetch(EDGE + '/photoday-upload', {method:'POST', headers:{authorization:'Bearer ' + token}, body: fd});

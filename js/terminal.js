@@ -1053,9 +1053,14 @@ commands.register('photo', {
   summary:'Show today\'s Photo of the Day, or open archive/submit/report',
   maxArgs:1,
   examples:['photo', 'photo archive', 'photo submit', 'photo report'],
-  run({ out, args }){
+  async run({ out, args }){
     const p = window.SkyLabPhoto;
-    if(!p || !p.data) return out.err('photo: manifest unavailable');
+    if(!p) return out.err('photo: module not loaded');
+    
+    // Ensure the manifest is fetched even if we are not on the landing page
+    await p.load();
+    if(!p.data) return out.err('photo: manifest unavailable');
+    
     const sub = (args[0] || '').toLowerCase();
     if(sub === 'archive'){
       const a = p.archive().slice(0, 10);
