@@ -122,56 +122,99 @@
 <main id="main"></main>
 
 <footer class="skylab-footer">
-  <div class="sf-top">
-    <div class="sf-brand">
-      <div class="sf-logo">Skylab</div>
-      <p class="sf-tagline">The sky, explained.</p>
+
+  <!-- Icon sprite (inline = CSP-safe, zero requests) -->
+  <svg class="sf-sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-mark" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-25 12 12)"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></symbol>
+    <symbol id="i-flask" viewBox="0 0 24 24"><path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></symbol>
+    <symbol id="i-ext" viewBox="0 0 24 24"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></symbol>
+  </svg>
+
+  <div class="sf-inner">
+
+    <!-- Brand row -->
+    <div class="sf-head">
+      <div class="sf-brand">
+        <a class="sf-logo" href="/" aria-label="Skylab home">
+          <span class="sf-mark"><svg class="sf-i"><use href="#i-mark"/></svg></span>
+          <span>Skylab</span>
+        </a>
+        <p class="sf-tagline">The sky, <em>explained.</em></p>
+      </div>
+      <p class="sf-status"><span class="sf-dot" aria-hidden="true"></span>All systems normal</p>
     </div>
-    <div class="sf-cols">
+
+    <!-- Link columns -->
+    <nav class="sf-cols" aria-label="Footer">
       <div class="sf-col">
         <h3 class="sf-col-h">Explore</h3>
         <ul>
-          <li><a href="/">Weather</a></li>
-          <li><a href="/#sky">Sky Science</a></li>
-          <li><a href="#" data-term>Terminal</a></li>
-          <li><a href="photoday/archive.html">Photo archive →</a></li>
+          <li><a class="sf-link" href="/"><span class="sf-ico"><svg class="sf-i"><use href="#i-cloud"/></svg></span><span class="sf-txt"><b>Weather</b></span></a></li>
+          <li><a class="sf-link" href="/#sky"><span class="sf-ico"><svg class="sf-i"><use href="#i-flask"/></svg></span><span class="sf-txt"><b>Sky Science</b></span></a></li>
+          <li><a class="sf-link" href="#" data-term><span class="sf-ico"><svg class="sf-i"><use href="#i-terminal"/></svg></span><span class="sf-txt"><b>Terminal</b></span></a></li>
+          <li><a class="sf-link" href="photoday/archive.html"><span class="sf-ico"><svg class="sf-i"><use href="#i-image"/></svg></span><span class="sf-txt"><b>Photo archive</b></span></a></li>
         </ul>
       </div>
+
       <div class="sf-col">
         <h3 class="sf-col-h">Data</h3>
         <ul>
-          <li><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></li>
-          <li><a href="https://www.ipma.pt/" target="_blank" rel="noopener">IPMA</a></li>
-          <li><a href="https://www.nco.ncep.noaa.gov/pmb/products/gfs/" target="_blank" rel="noopener">NOAA / GFS</a></li>
-          <li><a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a></li>
+          <li><a class="sf-link" href="https://open-meteo.com/" target="_blank" rel="noopener"><span class="sf-ico"><svg class="sf-i"><use href="#i-cloud"/></svg></span><span class="sf-txt"><b>Open-Meteo</b><small>Forecast engine</small></span><svg class="sf-i sf-ext"><use href="#i-ext"/></svg></a></li>
+          <li><a class="sf-link" href="https://www.ipma.pt/" target="_blank" rel="noopener"><span class="sf-ico"><svg class="sf-i"><use href="#i-alert"/></svg></span><span class="sf-txt"><b>IPMA</b><small>Portugal warnings</small></span><svg class="sf-i sf-ext"><use href="#i-ext"/></svg></a></li>
+          <li><a class="sf-link" href="https://www.nco.ncep.noaa.gov/pmb/products/gfs/" target="_blank" rel="noopener"><span class="sf-ico"><svg class="sf-i"><use href="#i-globe"/></svg></span><span class="sf-txt"><b>NOAA / GFS</b><small>Global model</small></span><svg class="sf-i sf-ext"><use href="#i-ext"/></svg></a></li>
+          <li><a class="sf-link" href="https://commons.wikimedia.org/" target="_blank" rel="noopener"><span class="sf-ico"><svg class="sf-i"><use href="#i-camera"/></svg></span><span class="sf-txt"><b>Wikimedia Commons</b><small>Photo of the day</small></span><svg class="sf-i sf-ext"><use href="#i-ext"/></svg></a></li>
         </ul>
       </div>
+
       <div class="sf-col">
         <h3 class="sf-col-h">About</h3>
         <ul>
-          <li><a href="/#about">About</a></li>
-          <li><a href="#" data-priv>Privacy</a></li>
-          <li><a href="#">Terms</a></li>
-          <li><a href="SECURITY.md">Security</a></li>
-          <li><a href="#">Status</a></li>
+          <li><a class="sf-link" href="/#about"><span class="sf-ico"><svg class="sf-i"><use href="#i-info"/></svg></span><span class="sf-txt"><b>About</b></span></a></li>
+          <li><a class="sf-link" href="#" data-priv><span class="sf-ico"><svg class="sf-i"><use href="#i-shield"/></svg></span><span class="sf-txt"><b>Privacy</b></span></a></li>
+          <li><a class="sf-link" href="#"><span class="sf-ico"><svg class="sf-i"><use href="#i-file"/></svg></span><span class="sf-txt"><b>Terms</b></span></a></li>
+          <li><a class="sf-link" href="SECURITY.md"><span class="sf-ico"><svg class="sf-i"><use href="#i-lock"/></svg></span><span class="sf-txt"><b>Security</b></span></a></li>
+          <li><a class="sf-link" href="#"><span class="sf-ico"><svg class="sf-i"><use href="#i-activity"/></svg></span><span class="sf-txt"><b>Status</b></span></a></li>
         </ul>
       </div>
+
       <div class="sf-col">
         <h3 class="sf-col-h">Stay</h3>
         <ul>
-          <li><a href="#" data-act="install">Install app</a></li>
-          <li><a href="#">Newsletter</a></li>
-          <li><a href="https://github.com/loripori/SkyLab" target="_blank" rel="noopener">GitHub</a></li>
-          <li><a href="mailto:skylab.support@gmail.com">Contact</a></li>
+          <li><a class="sf-link" href="#" data-act="install"><span class="sf-ico"><svg class="sf-i"><use href="#i-download"/></svg></span><span class="sf-txt"><b>Install app</b></span></a></li>
+          <li><a class="sf-link" href="#"><span class="sf-ico"><svg class="sf-i"><use href="#i-bell"/></svg></span><span class="sf-txt"><b>Newsletter</b></span></a></li>
+          <li><a class="sf-link sf-link--gh" href="https://github.com/loripori/SkyLab" target="_blank" rel="noopener"><span class="sf-ico"><svg class="sf-i"><use href="#i-github"/></svg></span><span class="sf-txt"><b>GitHub</b><small>Open source</small></span><span class="sf-chip">MIT</span><svg class="sf-i sf-ext"><use href="#i-ext"/></svg></a></li>
+          <li><a class="sf-link" href="mailto:skylab.support@gmail.com"><span class="sf-ico"><svg class="sf-i"><use href="#i-mail"/></svg></span><span class="sf-txt"><b>Contact</b></span></a></li>
         </ul>
       </div>
+    </nav>
+
+    <!-- Legal bar -->
+    <div class="sf-bottom">
+      <p>© 2026 Skylab</p>
+      <a class="sf-license" href="https://github.com/loripori/SkyLab/blob/HEAD/LICENSE" target="_blank" rel="noopener">
+        <svg class="sf-i"><use href="#i-github"/></svg> MIT License
+      </a>
+      <p class="sf-made">Made with <svg class="sf-i sf-heart" aria-label="love"><use href="#i-heart"/></svg> in Portugal</p>
     </div>
   </div>
-  <div class="sf-bottom">
-    <p>© 2026 SkyLab · Made in Portugal · CC-BY-4.0 content</p>
-    <p class="sf-data">Data: Open-Meteo, IPMA, NOAA GFS, Wikimedia Commons</p>
-    <p class="sf-status"><span class="sf-dot" aria-hidden="true"></span> All systems normal</p>
-  </div>
+
+  <div class="sf-word" aria-hidden="true">Skylab</div>
 </footer>
 </div>
 <script src="js/boot.js"></script>
