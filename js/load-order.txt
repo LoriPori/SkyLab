@@ -30,4 +30,10 @@ misc.js
 mobile.js
 orb.js
 skyscore.js
+photoday.js
+photoday-report.js
+photoday-upload.js
+photoday-hero.js
+photoday-archive.js
+photoday-share.js
 start.js
