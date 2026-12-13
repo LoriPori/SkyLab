@@ -39,6 +39,7 @@ function lxHTML(){
   <section class="lx-fact-section lx-section" aria-labelledby="lxFactTitle"><div class="lx-fact-date"><span id="lxFactTitle">${T2('THE DAILY SKY NOTE','NOTA DIÁRIA DO CÉU')}</span><i aria-hidden="true"></i><small>${new Date().toLocaleDateString(LOC(),{day:'2-digit',month:'short'}).toUpperCase()}</small></div><div class="lx-fact-body" id="lxFactBody" data-fact="${typeof dayN==='function'&&lxFacts()?Math.abs(dayN()%lxFacts().length):0}">${fact}</div></section>
   <section class="lx-terminal lx-section" aria-labelledby="lxTermTitle"><div class="lx-terminal-copy"><p class="lx-overline">${T2('FOR THE CURIOUS & THE COMMAND LINE','PARA CURIOSOS E FÃS DA LINHA DE COMANDOS')}</p><h2 id="lxTermTitle">${T2('The sky has a command line.','O céu também tem uma linha de comandos.')}</h2><p>${T2('Compare places, inspect atmospheric fields and experiment with a hands-on weather lab.','Compara lugares, consulta campos atmosféricos e experimenta um laboratório meteorológico interativo.')}</p><button class="lx-terminal-launch" type="button" data-lx-terminal><span>$_</span> ${T2('Open the full Terminal','Abrir o Terminal completo')} ${LX_ARROW}</button></div><div class="lx-terminal-window"></div></section>
   <section class="lx-sources lx-section" aria-labelledby="lxSourcesTitle"><div class="lx-sources-head"><p class="lx-overline">${T2('OPEN DATA · OPEN SCIENCE','DADOS ABERTOS · CIÊNCIA ABERTA')}</p><h2 id="lxSourcesTitle">${T2('Good science has good sources.','Boa ciência começa em boas fontes.')}</h2><p>${T2('Our thanks to the public agencies, researchers and open-data teams that make a closer look at the atmosphere possible.','Agradecemos às entidades públicas, investigadores e equipas de dados abertos que nos permitem observar a atmosfera com mais detalhe.')}</p></div><ul class="lx-source-list">${sources}</ul><div class="lx-live-world">${LX_PIN}<button type="button" data-locate>${T2('Find the forecast where you are','Encontra a previsão para onde estás')} ${LX_ARROW}</button></div></section>
+  <section class="photoday-hero" id="photoday" aria-label="Photo of the Day" hidden></section>
   <div class="lx-bottomline"><span>SkyLab — Weather & Science</span><span>${T2('Explore · Understand · Look up','Explora · Compreende · Olha para o céu')}</span></div>
   ${christmas}
  </div>`;
@@ -460,6 +461,7 @@ landing = function () {
   lxBaseLanding();
   const root = $('#lnx');
   lxUpgradeLanding(root);
+  if (window.PhotodayHero) window.PhotodayHero.mount();
 };
 lxSeasonalAssets = function () {
   if (!lxChristmas()) {

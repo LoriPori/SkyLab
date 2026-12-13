@@ -1,4 +1,4 @@
-/* Skylab · photoday-hero.js — dynamically mounts only on the landing page */
+/* Skylab · photoday-hero.js — populates the Photo of the Day section on the landing page */
 (function(){
   'use strict';
   const safe = s => String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -61,45 +61,18 @@
   }
 
   async function mount(){
-    const main = document.getElementById('main');
-    if(!main) return;
-
-    // Check if we are on the landing page (your app adds the 'lnd' class)
-    const isLanding = main.classList.contains('lnd');
-    const existing = document.getElementById('photoday');
-
-    // If we are NOT on the landing page, remove the hero if it exists
-    if(!isLanding) {
-      if(existing) existing.remove();
-      return;
-    }
-
-    // If we are on the landing page and it's already there, do nothing
-    if(existing) return;
+    const el = document.getElementById('photoday');
+    if(!el) return; // Not on landing page
 
     if(!window.SkyLabPhoto) return;
     await window.SkyLabPhoto.load();
     const today = window.SkyLabPhoto.today();
     if(!today) return;
 
-    // Create and append at the very bottom of the landing page
-    const el = document.createElement('section');
-    el.className = 'photoday-hero';
-    el.id = 'photoday';
-    el.setAttribute('aria-label', 'Photo of the Day');
-    el.hidden = true;
-    
-    main.appendChild(el);
     render(el, today);
 
-    // Tell ScrollTrigger the page height changed so animations work
     if(window.ScrollTrigger) setTimeout(() => ScrollTrigger.refresh(), 100);
   }
 
-  // Watch for tab/city changes every 500ms
-  setInterval(mount, 500);
-
-  // Initial run
-  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
-  else mount();
+  window.PhotodayHero = { mount };
 })();
