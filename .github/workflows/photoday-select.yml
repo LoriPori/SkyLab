@@ -11,18 +11,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Warm the Wikimedia cache (idempotent)
+      - name: Warm the Wikimedia cache
         run: |
-          curl -fsS -X POST "$SUPABASE_URL/functions/v1/photoday-wikimedia" \
+          echo "## Wikimedia cache refresh" >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          curl -sS -X POST "$SUPABASE_URL/functions/v1/photoday-wikimedia" \
             -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
-            -H "Content-Type: application/json" || true
+            -H "Content-Type: application/json" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
 
       - name: Select today's photo
         run: |
-          curl -fsS -X POST "$SUPABASE_URL/functions/v1/photoday-select-daily" \
+          curl -sS -X POST "$SUPABASE_URL/functions/v1/photoday-select-daily" \
             -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
             -H "Content-Type: application/json"
         env:
@@ -31,9 +35,14 @@ jobs:
 
       - name: Build manifest.json
         run: |
-          curl -fsS "$SUPABASE_URL/functions/v1/photoday-manifest" \
+          curl -sS "$SUPABASE_URL/functions/v1/photoday-manifest" \
             -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
-            | jq '.' > photoday/manifest.json
+            -o photoday/manifest.json
+          echo "── manifest content ──"
+          cat photoday/manifest.json
+          echo ""
+          # Sanity: refuse to commit an obvious error page
+          head -c 1 photoday/manifest.json | grep -q '{' || (echo "manifest is not JSON, aborting" && exit 1)
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
