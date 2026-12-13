@@ -24,15 +24,20 @@
   }
 
   async function preScreen(file){
-    const m = await ensureModel();
-    const url = URL.createObjectURL(file);
-    try{
-      const img = new Image();
-      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
-      const preds = await m.classify(img);
-      const bad = preds.filter(p => ['Porn','Hentai','Sexy'].includes(p.className)).reduce((s,p) => s + p.probability, 0);
-      return {ok: bad < NSFW_THRESHOLD};
-    } finally { URL.revokeObjectURL(url); }
+    try {
+      const m = await ensureModel();
+      const url = URL.createObjectURL(file);
+      try{
+        const img = new Image();
+        await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+        const preds = await m.classify(img);
+        const bad = preds.filter(p => ['Porn','Hentai','Sexy'].includes(p.className)).reduce((s,p) => s + p.probability, 0);
+        return {ok: bad < NSFW_THRESHOLD};
+      } finally { URL.revokeObjectURL(url); }
+    } catch (e) {
+      console.warn('[photoday] Client pre-screen blocked or failed. Falling back to server moderation.', e);
+      return {ok: true}; // Fail open: let the server handle it
+    }
   }
 
   function toast(msg, err){
