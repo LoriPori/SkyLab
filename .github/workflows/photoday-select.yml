@@ -8,11 +8,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Warm the Wikimedia cache (idempotent)
+      - name: Warm the Wikimedia cache
         run: |
-          curl -fsS -X POST "$SUPABASE_URL/functions/v1/photoday-wikimedia" \
+          echo "## Wikimedia cache refresh" >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          curl -sS -X POST "$SUPABASE_URL/functions/v1/photoday-wikimedia" \
             -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
-            -H "Content-Type: application/json" || true
+            -H "Content-Type: application/json" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
