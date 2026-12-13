@@ -51,10 +51,17 @@ Deno.serve(async (req) => {
     const mime = file.type || "image/jpeg";
 
     // L2: Gemini moderation.
-    const verdict = await moderate(b64, mime);
+    let verdict;
+    try {
+      verdict = await moderate(b64, mime);
+    } catch (err) {
+      console.error("[upload] Moderation crashed:", err);
+      return json({ error: "moderation_failed", reason: "The AI moderation service is currently unavailable. Please try again later." }, 500);
+    }
+
     if (!verdict.safe) {
       await addStrike(u.id, "upload_moderation_flag", verdict);
-      return json({ error: "flagged", reason: verdict.reason }, 422);
+      return json({ error: "flagged", reason: verdict.reason || "Inappropriate content detected." }, 422);
     }
 
     const uuid = crypto.randomUUID();

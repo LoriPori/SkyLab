@@ -41,18 +41,24 @@ export async function moderate(b64: string, mime: string): Promise<ModerationVer
 Return ONLY JSON: {"safe":bool,"reason":str}
 Reject (safe=false) for: nudity, sexual content, gore, hate symbols, minors, illegal activity.
 Approve normal outdoor/sky/weather photography.`;
+  
   try {
     const j = await callGemini(prompt, b64, mime, true);
+    
+    // Check if Gemini refused to process it due to safety filters
     const finish = j?.candidates?.[0]?.finishReason;
     if (finish === "SAFETY" || finish === "BLOCKLIST" || finish === "PROHIBITED_CONTENT") {
       return { safe: false, reason: `blocked_${finish}` };
     }
+    
     const text = j?.candidates?.[0]?.content?.parts?.[0]?.text ?? "{}";
     const parsed = JSON.parse(text);
-    return { safe: Boolean(parsed.safe), reason: String(parsed.reason || "") };
+    return { safe: Boolean(parsed.safe), reason: String(parsed.reason || "flagged_by_ai") };
   } catch (e) {
-    console.error("[gemini:moderate]", e);
-    return { safe: false, reason: "moderation_error" };
+    console.error("[gemini:moderate] API FAILED:", e);
+    // If the API crashes (e.g. payload too large), we throw an error 
+    // so the Edge Function knows it's a server issue, not a bad image.
+    throw new Error("Moderation service unavailable");
   }
 }
 

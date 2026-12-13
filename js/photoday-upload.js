@@ -138,7 +138,8 @@
           close();
         }catch(e){ 
           console.error('[upload failed]', e);
-          showErr(ERR[e.code] || e.message || 'Upload failed.'); 
+          const msg = e.code === 'flagged' && e.reason ? `Rejected: ${e.reason}` : (ERR[e.code] || e.message || 'Upload failed.');
+          showErr(msg); 
           goBtn.disabled = false; goBtn.textContent = 'Upload'; 
         }
       });
