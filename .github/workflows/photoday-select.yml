@@ -1,3 +1,6 @@
+permissions:
+  contents: write
+
 name: Photoday — select daily
 on:
   schedule: [{ cron: "0 0 * * *" }]
