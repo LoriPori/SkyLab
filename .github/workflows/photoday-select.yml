@@ -1,0 +1,44 @@
+name: Photoday — select daily
+on:
+  schedule: [{ cron: "0 0 * * *" }]
+  workflow_dispatch:
+jobs:
+  select:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Warm the Wikimedia cache (idempotent)
+        run: |
+          curl -fsS -X POST "$SUPABASE_URL/functions/v1/photoday-wikimedia" \
+            -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
+            -H "Content-Type: application/json" || true
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+
+      - name: Select today's photo
+        run: |
+          curl -fsS -X POST "$SUPABASE_URL/functions/v1/photoday-select-daily" \
+            -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
+            -H "Content-Type: application/json"
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+
+      - name: Build manifest.json
+        run: |
+          curl -fsS "$SUPABASE_URL/functions/v1/photoday-manifest" \
+            -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
+            | jq '.' > photoday/manifest.json
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+
+      - name: Commit if changed
+        run: |
+          git config user.name "skylab-bot"
+          git config user.email "bot@skylab.dev"
+          git add photoday/manifest.json
+          git diff --staged --quiet || git commit -m "photoday: $(date -u +%F)"
+          git push
