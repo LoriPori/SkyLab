@@ -12,7 +12,7 @@
   }
 
   async function submit(photoId, reason){
-    const token = localStorage.getItem('skylab_auth_token');
+    const token = typeof currentToken !== 'undefined' ? currentToken : localStorage.getItem('skylab_auth_token');
     if(!token){ toast('Sign in to report', true); return false; }
     try{
       const r = await fetch(EDGE + '/photoday-report', {

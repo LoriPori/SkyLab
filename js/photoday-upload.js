@@ -24,20 +24,15 @@
   }
 
   async function preScreen(file){
-    try {
-      const m = await ensureModel();
-      const url = URL.createObjectURL(file);
-      try{
-        const img = new Image();
-        await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
-        const preds = await m.classify(img);
-        const bad = preds.filter(p => ['Porn','Hentai','Sexy'].includes(p.className)).reduce((s,p) => s + p.probability, 0);
-        return {ok: bad < NSFW_THRESHOLD};
-      } finally { URL.revokeObjectURL(url); }
-    } catch (e) {
-      console.warn('[photoday] Client pre-screen blocked or failed. Falling back to server moderation.', e);
-      return {ok: true}; // Fail open: let the server handle it
-    }
+    const m = await ensureModel();
+    const url = URL.createObjectURL(file);
+    try{
+      const img = new Image();
+      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+      const preds = await m.classify(img);
+      const bad = preds.filter(p => ['Porn','Hentai','Sexy'].includes(p.className)).reduce((s,p) => s + p.probability, 0);
+      return {ok: bad < NSFW_THRESHOLD};
+    } finally { URL.revokeObjectURL(url); }
   }
 
   function toast(msg, err){
@@ -60,7 +55,7 @@
   async function upload(file){
     const pre = await preScreen(file);
     if(!pre.ok){ const e = new Error('nsfw_detected'); e.code = 'nsfw_detected'; throw e; }
-    const token = window.currentToken;
+    const token = typeof currentToken !== 'undefined' ? currentToken : localStorage.getItem('skylab_auth_token');
     if(!token){ const e = new Error('not_logged_in'); e.code = 'not_logged_in'; throw e; }
     const fd = new FormData(); fd.append('file', file);
     const r = await fetch(EDGE + '/photoday-upload', {method:'POST', headers:{authorization:'Bearer ' + token}, body: fd});
@@ -101,7 +96,6 @@
         chosen = f; goBtn.disabled = false;
         prev.src = URL.createObjectURL(f); prev.hidden = false;
         dropTxt.textContent = f.name;
-        ensureModel().catch(() => {});
       };
       fileIn.addEventListener('change', () => setFile(fileIn.files && fileIn.files[0]));
       ['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('hot'); }));
