@@ -17,7 +17,8 @@ Deno.serve(async (req) => {
   }
 
   const latest = rows[0];
-  const mediaUrl = publicUrl(`daily/${latest.date}.webp`);
+  // ADD CACHE BUSTER HERE: ?v=timestamp
+  const mediaUrl = `${publicUrl(`daily/${latest.date}.webp`)}?v=${new Date(latest.chosen_at).getTime()}`;
 
   let handle: string | null = null;
   let uploadedAt: string | null = null;
@@ -49,7 +50,7 @@ Deno.serve(async (req) => {
 
   const archive = rows.slice(1).map(r => ({
     date: r.date,
-    thumb: publicUrl(`daily/${r.date}.webp`),
+    thumb: `${publicUrl(`daily/${r.date}.webp`)}?v=${new Date(r.chosen_at).getTime()}`,
     title: r.source === "wikimedia" ? (r.wm_description || r.wm_title || "") : "User photo",
   }));
 
