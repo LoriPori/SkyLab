@@ -1,0 +1,27 @@
+name = "aged-mountain-a883"
+main = "worker.js"
+compatibility_date = "2026-09-30"
+preview_urls = false
+
+[triggers]
+crons = ["*/30 * * * *"]
+
+[vars]
+GFS_BASE = "https://pxwlmgzepmgjccecjkkf.supabase.co/storage/v1/object/public/gfs"
+SITE_URL = "https://loripori.github.io/SkyLab/"
+TRUSTED_IPS = "46.102.21.126"
+VAPID_PUBLIC = "BEi3m1XgxB1Euxl0vZvvr2qBs2-YC9aOIAGY6hbzcE87F7t7wbbfI92nzogYBV5NUleOfPqATyfiG3JKoW0hEyg"
+VAPID_SUBJECT = "https://loripori.github.io/SkyLab"
+
+[[d1_databases]]
+binding = "DB"
+database_id = "e9595f99-3058-4ddc-aa79-12631cf23805"
+
+[observability]
+enabled = true
+
+[observability.issues]
+enabled = true
+
+[observability.logs]
+enabled = true

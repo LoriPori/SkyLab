@@ -1047,6 +1047,49 @@ commands
   out.table(['VARIABLE','MIN','MAX','MEAN','MEDIAN','σ','TREND','SHAPE'], rows, ['l','r','r','r','r','r','r','l']);
   out.dim(`window: ${times[0]} → ${times[times.length-1]} (${times.length} h)`);
  }})
+
+commands.register('photo', {
+  group:'data', usage:'photo [archive|submit|report]',
+  summary:'Show today\'s Photo of the Day, or open archive/submit/report',
+  maxArgs:1,
+  run({ out, args }){
+    const p = window.SkyLabPhoto;
+    if(!p || !p.data) return out.err('photo: manifest unavailable');
+    const sub = (args[0] || '').toLowerCase();
+    if(sub === 'archive'){
+      const a = p.archive().slice(0, 10);
+      if(!a.length) return out.dim('photo archive: empty');
+      out.table(['DATE','TITLE'], a.map(d => [d.date, d.title || '—']), ['l','l']);
+      return;
+    }
+    if(sub === 'submit'){
+      if(window.PhotodayUpload){ window.PhotodayUpload.open(); out.ok('photo submit: drawer opened'); }
+      else out.err('photo submit: not available');
+      return;
+    }
+    if(sub === 'report'){
+      const t = p.today();
+      if(t && t.photo_id && window.PhotodayReport){
+        window.PhotodayReport.open({photo_id: t.photo_id, ...t});
+        out.ok('photo report: modal opened');
+      } else out.err('photo report: today\'s photo is not a user submission');
+      return;
+    }
+    const t = p.today();
+    if(!t) return out.dim('photo: no photo today');
+    if(t.source === 'wikimedia'){
+      const w = p.wikimedia() || {};
+      out.line(t.date + ' — ' + (w.description || 'Wikimedia image'));
+      out.line('  credit: ' + (w.artist || '?') + ' · ' + (w.license || '?'));
+      out.line('  url: ' + (w.page_url || ''));
+    } else {
+      out.line(t.date + ' — ' + ((t.credit && t.credit.handle) || 'Anonymous'));
+      out.line('  uploaded: ' + ((t.credit && t.credit.uploaded_at) || '?'));
+      out.line('  media: ' + ((t.media && t.media.full) || ''));
+    }
+  }
+});
+
 /* =====================================================================
  ADVANCED ATMOSPHERIC SIMULATION ENGINE (Inversion, Plume, Parcel)
  ===================================================================== */

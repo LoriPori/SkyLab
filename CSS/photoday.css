@@ -1,0 +1,44 @@
+.photoday-hero{position:relative;overflow:hidden;isolation:isolate;border-radius:32px;margin:24px 0 8px;
+  min-height:min(78vh,720px);background:#0b1a2b;color:#fff;
+  box-shadow:0 30px 80px -40px rgba(5,20,50,.7),inset 0 1px 0 rgba(255,255,255,.06)}
+.photoday-hero[hidden]{display:none}
+.photoday-hero__media{position:absolute;inset:0;overflow:hidden}
+.photoday-hero__img{width:100%;height:100%;object-fit:cover;display:block;will-change:transform,filter,opacity}
+.photoday-hero__overlay{position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(5,15,30,.15) 0%,transparent 22%),linear-gradient(0deg,rgba(5,15,30,.78) 0%,rgba(5,15,30,.28) 38%,transparent 68%)}
+.photoday-hero__content{position:relative;z-index:2;min-height:inherit;display:flex;flex-direction:column;justify-content:flex-end;
+  padding:clamp(28px,5vw,64px);gap:10px}
+.photoday-hero__eyebrow{font-size:11px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:rgba(255,255,255,.78);margin:0;text-shadow:0 2px 14px rgba(0,0,0,.5)}
+.photoday-hero__title{font-family:var(--serif);font-size:clamp(32px,5vw,64px);line-height:1.02;margin:0;color:#fff;letter-spacing:-.01em;text-shadow:0 3px 22px rgba(0,0,0,.55);max-width:22ch}
+.photoday-hero__credit{margin:6px 0 0;font-size:14px;color:rgba(255,255,255,.82);text-shadow:0 2px 12px rgba(0,0,0,.5)}
+.photoday-hero__credit a{color:#fff;text-decoration:underline;text-underline-offset:3px}
+.photoday-hero__report{align-self:flex-start;margin-top:14px;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);color:#fff;font:600 12.5px var(--sans);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:background .2s}
+.photoday-hero__report:hover{background:rgba(255,255,255,.24)}
+@media (max-width:768px){.photoday-hero{min-height:min(62vh,520px);border-radius:24px}.photoday-hero__title{font-size:clamp(26px,8vw,40px)}}
+@media (prefers-reduced-motion:reduce){.photoday-hero__img{transform:none!important;filter:none!important}}
+
+.photoday-drawer{position:fixed;inset:0;z-index:2100;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(6,20,36,.72);backdrop-filter:blur(6px)}
+.photoday-drawer.on{display:flex;animation:pdFade .22s both}
+@keyframes pdFade{from{opacity:0}}
+.pd-box{width:min(480px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:#fff;color:#14314f;border-radius:22px;padding:22px 22px 18px;box-shadow:0 30px 80px -20px rgba(0,0,0,.7);display:flex;flex-direction:column;gap:12px}
+.pd-h{font-family:var(--serif);font-size:26px;margin:0}
+.pd-sub{margin:0;font-size:13px;color:#4c6a85;line-height:1.5}
+.pd-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:26px 16px;border:2px dashed rgba(20,49,79,.22);border-radius:16px;cursor:pointer;background:rgba(51,176,234,.05);transition:border-color .2s,background .2s;font-size:13px;color:#4c6a85}
+.pd-drop:hover,.pd-drop.hot{border-color:#33b0ea;background:rgba(51,176,234,.1)}
+.pd-drop input{display:none}
+.pd-preview{max-width:100%;max-height:240px;border-radius:12px;object-fit:cover;margin:0 auto}
+.pd-err{margin:6px 0 0;padding:9px 12px;border-radius:10px;background:#ffe9e6;color:#9e1b25;font-size:13px}
+.pd-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.pd-actions button{padding:10px 18px;border-radius:999px;font:600 13.5px var(--sans)}
+.pd-actions .pd-cancel{background:rgba(20,49,79,.08);color:#14314f}
+.pd-actions .pd-go{background:#14314f;color:#fff}
+.pd-actions .pd-go[disabled]{opacity:.5;cursor:default}
+
+.photoday-archive{max-width:1100px;margin:0 auto;padding:28px 20px 80px}
+.photoday-archive h1{font-family:var(--serif);font-size:clamp(38px,6vw,64px);margin:0 0 8px;color:#fff;text-shadow:0 3px 20px rgba(10,30,60,.35)}
+.photoday-archive .pd-sub{color:rgba(255,255,255,.85);margin:0 0 24px}
+.photoday-archive__grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.photoday-archive__item{position:relative;aspect-ratio:4/5;border-radius:16px;overflow:hidden;display:block;text-decoration:none;color:#fff;background:rgba(255,255,255,.08)}
+.photoday-archive__item img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s}
+.photoday-archive__item:hover img{transform:scale(1.06)}
+.photoday-archive__item span{position:absolute;left:12px;bottom:12px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.55);backdrop-filter:blur(6px)}
