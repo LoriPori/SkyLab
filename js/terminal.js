@@ -1052,6 +1052,7 @@ commands.register('photo', {
   group:'data', usage:'photo [archive|submit|report]',
   summary:'Show today\'s Photo of the Day, or open archive/submit/report',
   maxArgs:1,
+  examples:['photo', 'photo archive', 'photo submit', 'photo report'],
   run({ out, args }){
     const p = window.SkyLabPhoto;
     if(!p || !p.data) return out.err('photo: manifest unavailable');
