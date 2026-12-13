@@ -1,4 +1,4 @@
-/* Skylab · photoday-hero.js — populates the Photo of the Day section on the landing page */
+/* Skylab · photoday-hero.js — populates the Photo of the Day section */
 (function(){
   'use strict';
   const safe = s => String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -38,18 +38,14 @@
     
     if(reduce){ gsap.set([title,credit], {opacity:1}); gsap.from(img, {opacity:0, duration:0.3}); return; }
     
-    gsap.set(img, {scale:1.12, opacity:0.4, filter:'blur(6px)'});
-    gsap.set([title, credit], {opacity:0, y:18});
+    // Simple scale and fade, NO pinning
+    gsap.set(img, {scale:1.1, opacity:0.6});
+    gsap.set([title, credit], {opacity:0, y:15});
     
-    const tl = gsap.timeline({scrollTrigger:{trigger:el, start:'top 85%', toggleActions:'play none none none'}});
-    tl.to(img, {scale:1, opacity:1, filter:'blur(0px)', duration:1.2, ease:'power2.out'})
-      .to(title, {opacity:1, y:0, duration:0.7, ease:'power2.out'}, '+=0.5')
-      .to(credit, {opacity:1, y:0, duration:0.7, ease:'power2.out'}, '-=0.4');
-      
-    if(window.ScrollTrigger && !matchMedia('(max-width: 768px)').matches){
-      ScrollTrigger.create({trigger:el, start:'top bottom', end:'+=80%', pin:true, scrub:1});
-      gsap.to(img, {scale:1.06, ease:'none', scrollTrigger:{trigger:el, start:'top bottom', end:'+=80%', scrub:1}});
-    }
+    const tl = gsap.timeline({scrollTrigger:{trigger:el, start:'top 90%', toggleActions:'play none none none'}});
+    tl.to(img, {scale:1, opacity:1, duration:1.2, ease:'power2.out'})
+      .to(title, {opacity:1, y:0, duration:0.6, ease:'power2.out'}, '-=0.6')
+      .to(credit, {opacity:1, y:0, duration:0.6, ease:'power2.out'}, '-=0.4');
   }
 
   function bindReport(el, data){
@@ -62,7 +58,7 @@
 
   async function mount(){
     const el = document.getElementById('photoday');
-    if(!el) return; // Not on landing page
+    if(!el) return; 
 
     if(!window.SkyLabPhoto) return;
     await window.SkyLabPhoto.load();
@@ -70,7 +66,6 @@
     if(!today) return;
 
     render(el, today);
-
     if(window.ScrollTrigger) setTimeout(() => ScrollTrigger.refresh(), 100);
   }
 
