@@ -60,7 +60,7 @@
 }
 
 .terms-shell {
-  width: min(100% - 32px, 820px);
+  width: min(100% - 32px, 760px);
   margin-inline: auto;
   padding: 0 0 28px;
 }
@@ -81,34 +81,68 @@
   transform: translateY(0);
 }
 
-.terms-header {
+.terms-main {
+  padding: 0 0 10px;
+}
+
+.terms-bar {
   position: sticky;
   z-index: 10;
   top: 0;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  min-height: 68px;
-  padding: 10px max(16px, calc((100vw - 820px) / 2));
-  border-radius: 0 0 20px 20px;
-  border-bottom: 1px solid rgba(255,255,255,.4);
-  background: rgba(255,255,255,.28);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  gap: 10px;
+  width: 100%;
+  min-height: 60px;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 18px 10px;
+  border-radius: 0 0 22px 22px;
+  background: rgba(255,255,255,.2);
+  box-shadow: 0 8px 30px rgba(10,40,90,.12);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
 }
 
-.terms-brand {
-  color: #fff !important;
-  font-family: var(--serif);
-  font-size: 29px;
-  font-weight: 400 !important;
-  line-height: 1;
+.terms-page .pv-back {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px 9px 10px;
+  border: 1px solid rgba(255,255,255,.5);
+  border-radius: 999px;
+  color: #fff;
+  background: rgba(255,255,255,.26);
+  font-size: 14px;
+  font-weight: 600;
   text-decoration: none;
+  transition: background .2s;
+}
+
+.terms-page .pv-back:hover {
+  background: rgba(255,255,255,.4);
+}
+
+.terms-page .pv-logo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  margin: 0 auto 0 4px;
+  color: #fff;
+  font-family: var(--serif);
+  font-size: 26px;
   text-shadow: 0 2px 14px rgba(10,30,60,.25);
 }
 
-/* The control intentionally matches the Privacy page's .pv-seg control. */
+.terms-page .pv-logo .lg {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff 0 8%, #8cdaff 10% 25%, #2087c4 47%, #15466f 72%);
+  box-shadow: inset -3px -3px 6px rgba(7,38,78,.35), 0 2px 8px rgba(10,30,60,.24);
+}
+
 .terms-page .pv-seg {
   display: inline-flex;
   flex: none;
@@ -137,78 +171,164 @@
   background: #fff;
 }
 
-.terms-main {
-  padding: 30px 0 10px;
+.terms-page .pv-main {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 26px 18px 48px;
 }
 
-.terms-hero {
-  margin: 0 0 22px;
-  padding: 8px 4px 0;
+.terms-page .pv-hero,
+.terms-page .pv-card {
+  min-width: 0;
+  max-width: 100%;
 }
 
-.terms-kicker {
+.terms-page .pv-hero {
+  margin-bottom: 22px;
+}
+
+.terms-page .pv-kicker {
   margin: 0 0 8px;
   font-size: 12px;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: .14em;
   text-transform: uppercase;
-  opacity: .9;
+  opacity: .85;
 }
 
-.terms-hero h1 {
-  margin: 0 0 12px;
-  font: 400 clamp(42px, 8vw, 64px)/.98 var(--serif);
-  letter-spacing: -.015em;
+.terms-page .pv-hero h1 {
+  margin: 8px 0 12px;
+  font-family: var(--serif);
+  font-size: clamp(38px, 8vw, 60px);
+  font-weight: 400;
+  line-height: 1.02;
   text-shadow: 0 2px 18px rgba(10,30,60,.22);
 }
 
-.terms-lead {
-  max-width: 62ch;
+.terms-page .pv-lead {
+  max-width: 60ch;
   margin: 0 0 10px;
-  font-size: 17px;
+  font-size: 16.5px;
   line-height: 1.55;
+  text-shadow: 0 1px 8px rgba(10,30,60,.2);
 }
 
-.terms-updated {
-  margin: 0 0 18px;
+.terms-page .pv-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.terms-page .pv-chips li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px 6px 9px;
+  border: 1px solid rgba(255,255,255,.4);
+  border-radius: 999px;
+  background: rgba(255,255,255,.2);
   font-size: 13px;
+  font-weight: 600;
+  backdrop-filter: blur(10px);
+}
+
+.terms-page .pv-s {
+  margin: 8px 0 14px;
+  font-size: 12px;
   opacity: .9;
 }
 
-.terms-card {
-  margin: 12px 0;
-  padding: clamp(18px, 3vw, 24px);
-  scroll-margin-top: 88px;
-  border: 1px solid rgba(255,255,255,.62);
-  border-radius: 22px;
-  color: var(--ink);
-  background: rgba(255,255,255,.93);
-  box-shadow: 0 10px 34px rgba(10,40,90,.14);
+.terms-page .pv-toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
-.terms-card h2 {
+.terms-page .terms-toc-label {
+  flex-basis: 100%;
+  margin: 0 0 2px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  opacity: .86;
+}
+
+.terms-page .pv-toc a {
+  padding: 5px 11px;
+  border-radius: 999px;
+  color: #fff;
+  background: rgba(9,30,60,.22);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background .2s;
+}
+
+.terms-page .pv-toc a:hover {
+  background: rgba(9,30,60,.38);
+}
+
+.terms-page .pv-card {
+  margin: 12px 0;
+  padding: clamp(18px, 3vw, 22px);
+  scroll-margin-top: 84px;
+  border: 1px solid rgba(255,255,255,.62);
+  border-radius: 24px;
+  color: var(--ink);
+  background: rgba(255,255,255,.9);
+  box-shadow: 0 10px 34px rgba(10,40,90,.14);
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.terms-page .pv-card h2 {
   display: flex;
   align-items: baseline;
+  flex-wrap: wrap;
   gap: 10px;
-  margin: 0 0 10px;
+  margin: 0 0 8px;
   color: var(--ink);
-  font: 400 clamp(23px, 4vw, 29px)/1.12 var(--serif);
+  font-family: var(--serif);
+  font-size: 27px;
+  font-weight: 400;
+  line-height: 1.1;
 }
 
-.terms-number {
+.terms-page .pv-n {
   flex: none;
   padding: 3px 8px;
   border-radius: 999px;
   color: var(--acc);
   background: rgba(20,49,79,.08);
-  font: 750 11px/1.45 var(--sans);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 700;
   letter-spacing: .08em;
 }
 
-.terms-card p {
-  margin: 9px 0 0;
+.terms-page .pv-card p {
+  margin: 8px 0;
+  color: var(--ink);
   font-size: 14.5px;
-  line-height: 1.68;
+  line-height: 1.6;
+}
+
+.terms-page .pv-card a {
+  color: var(--acc);
+  font-weight: 600;
+}
+
+.terms-page .pv-card code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(20,49,79,.08);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: .9em;
   overflow-wrap: anywhere;
 }
 
@@ -218,7 +338,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px 24px;
-  margin-top: 28px;
+  margin-top: 12px;
   padding: 18px 4px 6px;
   border-top: 1px solid rgba(255,255,255,.45);
   font-size: 13px;
@@ -245,29 +365,93 @@
 
 @media (max-width: 520px) {
   .terms-shell {
-    width: min(100% - 22px, 820px);
+    width: min(100% - 22px, 760px);
   }
 
-  .terms-header {
-    min-height: 62px;
-    padding-inline: 14px;
+  .terms-bar {
+    min-height: 58px;
+    gap: 8px;
+    padding-inline: 12px;
   }
 
-  .terms-main {
-    padding-top: 22px;
+  .terms-page .pv-back span {
+    display: none;
   }
 
-  .terms-card {
-    border-radius: 18px;
+  .terms-page .pv-back {
+    padding: 9px 11px;
   }
 
-  .terms-card p {
-    font-size: 14px;
+  .terms-page .pv-logo {
+    margin-left: 0;
+  }
+
+  .terms-page .pv-main {
+    padding: 20px 14px 40px;
+  }
+
+  .terms-page .pv-card {
+    margin: 10px 0;
+    padding: 16px 15px;
+    border-radius: 22px;
+  }
+
+  .terms-page .pv-card h2 {
+    font-size: 24px;
   }
 
   .terms-footer {
     align-items: flex-start;
     flex-direction: column;
+  }
+}
+
+/* The standalone Terms page uses the same winter palette as the app's Christmas theme. */
+html.xmas body.terms-page {
+  --a: #25427c;
+  --b: #2f7f86;
+  --acc: #b3202a;
+  --ink: #14314f;
+  --mut: rgba(20,49,79,.68);
+  background: linear-gradient(178deg, #0f1f45 0%, #25427c 46%, #5f5a9a 80%, #b97a8e 100%) fixed !important;
+  color: #fff8e8;
+}
+
+html.xmas .terms-page .pv-logo,
+html.xmas .terms-page .pv-hero h1 {
+  font-family: "Mountains of Christmas", var(--serif);
+  font-weight: 700;
+  color: #fff8e8;
+  text-shadow: 0 3px 0 #b3202a, 0 0 24px rgba(255,216,107,.38);
+}
+
+html.xmas .terms-page .pv-card {
+  background: rgba(255,248,232,.96);
+  outline: 1.5px dashed rgba(179,32,42,.42);
+  outline-offset: -7px;
+}
+
+html.xmas .terms-page .pv-card:nth-of-type(even) {
+  outline-color: rgba(31,122,77,.48);
+}
+
+html.xmas .terms-page .pv-toc a:hover {
+  background: rgba(179,32,42,.78);
+}
+
+html.xmas .terms-page .pv-back:focus-visible,
+html.xmas .terms-page button:focus-visible,
+html.xmas .terms-page a:focus-visible {
+  outline-color: #ffd86b;
+}
+
+@media (max-width: 380px) {
+  .terms-page .pv-logo {
+    font-size: 22px;
+  }
+
+  .terms-page .pv-seg button {
+    padding-inline: 9px;
   }
 }
 
