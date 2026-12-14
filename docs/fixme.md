@@ -117,3 +117,11 @@ causes false "missing asset" reports — those are excluded here.
 - **GFS temp/pressure fell back to Open-Meteo (wind OK)** — the client judged tile freshness by the manifest's nominal run time (	s, 00/06/12/18Z), which lags the actual upload by ~3.5-5 h, so Date.now()-ts exceeded the 14 h limit and rejected fresh tiles ([Tiles] desatualizado). Fix: judge by the manifest's issued (actual upload ms) with a 24 h window (js/radar.js 	lFresh). Tiles (wind/temp/pmsl) then load directly; /pressure is no longer hit. Verified: manifest issued ~08:57Z, fields 200 (wind 2.3 MB, temp 1.0 MB, pmsl 0.9 MB).
 - **Mobile temperature radar scale unreadable (stacked numbers)** — 	empLegend() now renders only the scale min/max on mobile (.mn/.mx end-aligned), full ticks on desktop.
 
+
+## Landing-page scan — 2026-12-13
+
+Scope for this pass: `js/landing.js` and `landing.css` only. The following defects were confirmed while tracing the landing forecast-score and live-data flows:
+
+- **LAND-01 · MEDIUM · `js/landing.js` (`lxUpdateScore`, former lines 222–225)** — SkyScore searched hourly forecasts by `HH:MM` only. Near the end of the day, no remaining hour may be greater than the current clock; the search then returned `-1`, which was coerced to index `0`, causing the score panel to rank past hours as upcoming conditions. **Fixed:** compare complete Open-Meteo local timestamps and show an explicit no-future-hours state if the forecast has no matching timestamp.
+- **LAND-02 · LOW · `js/landing.js` (`lxWorldLoad`, lines 181–184)** — when offline, the world-city request returns before changing the status label, which can continue to say `OPEN-METEO · LIVE` although no live data was loaded. Follow-up: set an offline status and preserve any already-rendered readings.
+- **LAND-03 · LOW · `js/landing.js` (`lxInitTerminal`, lines 173–179)** — the landing terminal's initial `exec()` promise has a success handler but no rejection handler. A rejected command can produce an unhandled rejection and leave the terminal status at its loading text. Follow-up: catch the rejection and render the existing localized failure state.

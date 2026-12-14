@@ -219,9 +219,19 @@ function lxUpdateScore(hourly, currentTime) {
     return { when: $('#lxScoreWhen' + i), activity: $('#lxScoreActivity' + i), value: $('#lxScoreValue' + i) };
   });
   if (!hourly || !hourly.time || !rows[0].when) return;
-  const localClock = currentTime ? currentTime.slice(11, 16) : new Date().toTimeString().slice(0, 5);
-  const start = hourly.time.findIndex(function (time) { return time.slice(11, 16) >= localClock; });
-  const first = Math.max(0, start);
+  // Compare complete local timestamps: comparing only HH:MM wraps incorrectly at midnight.
+  const first = currentTime ? hourly.time.findIndex(function (time) { return time >= currentTime; }) : 0;
+  if (first < 0) {
+    rows.forEach(function (row) {
+      if (!row.when) return;
+      row.when.textContent = T2('No future forecast hours available', 'Não há horas futuras na previsão');
+      row.activity.textContent = T2('Try the forecast again later', 'Consulta a previsão mais tarde');
+      row.value.textContent = '—';
+    });
+    const status = $('#lxScoreStatus');
+    if (status) status.textContent = T2('No future forecast hours are available.', 'Não há horas futuras na previsão.');
+    return;
+  }
   const end = Math.min(hourly.time.length, first + 24);
   const clamp = function (v) { return Math.max(0, Math.min(10, v)); };
   const sets = [

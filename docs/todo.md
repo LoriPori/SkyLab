@@ -69,3 +69,8 @@ verify with `node --check js/<file>` before committing.
 - [ ] Re-run the four-way audit after P0–P1 land; update `fixme.md`.
 - [ ] Add a "known landmines" section to `agent.md` as new ones are found.
 
+
+## Landing-page scan
+- [x] **LAND-01** `js/landing.js` — compare full timestamps in `lxUpdateScore`; avoid scoring past hours at late-day/midnight boundaries and report when no future forecast hours remain.
+- [ ] **LAND-02** `js/landing.js` — show offline state in `lxWorldLoad` instead of leaving the live label unchanged.
+- [ ] **LAND-03** `js/landing.js` — catch rejection from the landing terminal's initial `exec()` promise.
