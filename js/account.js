@@ -1,6 +1,8 @@
 /* Skylab · account.js — auth client, Turnstile, preference sync, notifications, quick tools · load order 22/28 (classic script, shared global scope) */
 /* ═══════════ ACCOUNT — auth client, Turnstile, preference sync, notifications ═══════════ */
 /* ============ Skylab Auth Client ============ */
+function avatarBackground(url){try{const u=new URL(url);return u.protocol==='https:'?`url("${u.href}")`:''}catch(e){return''}}
+
 const AUTH_CONFIG = {
   apiUrl: (typeof ATMO !== 'undefined' && ATMO.base) 
     ? ATMO.base.replace(/\/v1\/?$/, '/api/auth') 
@@ -241,7 +243,7 @@ function updateAuthUI(){
   const rawName=currentUser.username.trim();
   const av=$('#authAv');
   if(av){
-   if(currentUser.avatar_url){av.textContent='';av.style.backgroundImage=`url("${String(currentUser.avatar_url).replace(/"/g,'%22')}")`}
+   if(currentUser.avatar_url){av.textContent='';av.style.backgroundImage=avatarBackground(currentUser.avatar_url)}
    else{av.style.backgroundImage='';av.textContent=(rawName[0]||'?').toUpperCase()}
   }
   const displayName=rawName.length>15?rawName.slice(0,15):rawName;
@@ -275,16 +277,16 @@ async function sendUserWeatherStatus() {
     const title = `Skylab · ${place.name}: ${tStr}`;
     const body = `${condStr} · Vento: ${wStr} · Humidade: ${c.relative_humidity_2m}%`;
 
-    skyNotify(title,{body,tag:'skylab-user-live-weather'});
-  } else if (navigator.geolocation) {
-    // Caso ainda não tenha dados, obtém a localização atual
-    navigator.geolocation.getCurrentPosition(p => {
-      show(+p.coords.latitude.toFixed(3), +p.coords.longitude.toFixed(3));
-    });
+    await skyNotify(title,{body,tag:'skylab-user-live-weather'});
   }
 }
 
-function startUserWeatherLoop() {} //Antiga, já não é usada, mas mantida para referência //
+function startUserWeatherLoop(){
+  stopUserWeatherLoop();
+  let enabled=false;try{enabled=localStorage.getItem('pushOn')==='1'}catch(e){}
+  if(!enabled||!currentUser||!('Notification' in window)||Notification.permission!=='granted')return;
+  userWeatherTimer=setInterval(()=>{if(currentUser&&Notification.permission==='granted')sendUserWeatherStatus().catch(e=>console.warn('[Weather notification]',e))},10*60*1000);
+}
 
 
 
@@ -955,7 +957,7 @@ async function authTriggerGoogle(){
       }
     }
   });
-  client.requestAccessToken({ prompt: 'select_account' });
+  try{Promise.resolve(client.requestAccessToken({prompt:'select_account'})).catch(e=>authShowAlert(e.message||'Could not start Google Sign-In. Please try again.'))}catch(e){authShowAlert(e.message||'Could not start Google Sign-In. Please try again.')}
 }
 
 addEventListener('keydown',e=>{

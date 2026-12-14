@@ -313,3 +313,22 @@ I am an indie developer based in Portugal, where I work on several projects from
 <sub>Made with love and curiosity in Lisbon (and some coffee aswell!) 🇵🇹<br>If SkyLab helped you understand the sky a bit better, a ⭐ on the repo is the best thank-you. Hope you enjoy the app, don't forget to share it with friends!</sub>
 
 </div>
+
+## Terms of Service page
+
+The bilingual Terms page is a draft for legal review; it is not legal advice. Before publication, replace every bracketed placeholder in `terms.html` in both language blocks with the approved value:
+
+- `[EFFECTIVE_DATE]` — date the Terms take effect.
+- `[MINIMUM_AGE]` — approved minimum age.
+- `[LIABILITY_CAP]` — approved liability cap and currency/measurement period, or revise the clause to match counsel's advice.
+- `[GOVERNING_LAW]` — governing law.
+- `[COURTS_OR_DISPUTE_FORUM]` — competent court or dispute forum.
+- `[DISPUTE_PROCESS]` — any mandatory pre-litigation process, or state that none applies after review.
+
+The known support address `skylab.support@gmail.com` is used for account, appeal, copyright, and Terms correspondence. Confirm it is appropriate for legal notices before publication. Review all third-party terms links and the translated EU-Portuguese text before release.
+
+Files changed for this work: `terms.html`, `css/terms.css`, `js/terms.js`, `js/privacy.js`, `index.html`, and this README. The footer is embedded in `index.html` (there is no `skylab-footer.html` in this repository); its Terms link is `terms.html` from the root. If the same footer is placed in a `photoday/` page, use `../terms.html`.
+
+Language persistence uses the existing `localStorage` key `lang`, shared with SkyLab's main language setting; its value is JSON-serialized, matching `lsGet`/`lsSet` in `js/core.js`. The Terms page defaults to English when there is no saved preference; a saved `en` or `pt` choice is used on later visits. The PT `hreflang` alternate uses the `#terms-pt` fragment to address the Portuguese-language block. No language query parameter is used because the existing Privacy control has none. The Privacy switch now persists its selection through the same `lang` key and updates `<html lang>`; the visible segmented control markup is unchanged.
+
+The Terms page uses external `css/terms.css` and `js/terms.js` only, with no inline scripts, event handlers, or styles. Its CSP permits only same-origin scripts, styles, fonts, workers, and connections, denies frames and objects, and does not allow `unsafe-inline` or `unsafe-eval`. The main site's existing CSP is separate and still contains its pre-existing allowances.

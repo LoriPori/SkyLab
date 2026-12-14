@@ -616,7 +616,7 @@ async function verifyTurnstile(sec, token, expectedAction) {
     if (!j.success) return false;
     // Se o cliente enviou uma action, tem de coincidir. Sem isto, um token obtido
     // no formulário poderia ser reutilizado no botão Google (e vice-versa).
-    if (expectedAction && j.action !== expectedAction) return false;
+    if (expectedAction && (!j.action || j.action !== expectedAction)) return false;
     return true;
   } catch { return false; }
 }
@@ -1081,7 +1081,9 @@ async function routePushTest(sec, request) {
   const missing = ['VAPID_PRIVATE_JWK', 'VAPID_PUBLIC', 'VAPID_SUBJECT'].filter(k => !env[k]);
   if (missing.length) { console.error('[push] faltam variáveis:', missing.join(',')); return jsonResponse({ error: 'Notificações indisponíveis de momento.' }, 500, cors); }
 
-  const tb = await bodyOr(sec, request).then(x => x.body || {});
+  const parsed = await bodyOr(sec, request);
+  if (parsed.res) return parsed.res;
+  const tb = parsed.body;
   const sub = typeof tb.endpoint === 'string'
     ? await env.DB.prepare('SELECT * FROM push_subs WHERE user_id = ? AND endpoint = ?').bind(user.id, tb.endpoint).first()
     : await env.DB.prepare('SELECT * FROM push_subs WHERE user_id = ? ORDER BY created DESC LIMIT 1').bind(user.id).first();

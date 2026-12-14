@@ -28,9 +28,6 @@ animation:aur 28s ease-in-out infinite alternate}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 
 
-#orb.moon{width:76px;height:76px;background:radial-gradient(circle at 35% 35%,#fff,#e4eaff 55%,#c5cfee);box-shadow:0 0 80px 22px rgba(210,220,255,.45);animation:glow 6s ease-in-out infinite}
-@keyframes glow{50%{transform:translate(-50%,-50%) scale(1.12)}}
-
 .wrap{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:12px 20px 26px}
 
 /* header */
@@ -169,9 +166,6 @@ header.stuck{background:rgba(255,255,255,.2);backdrop-filter:blur(18px);box-shad
  position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;
  padding:10px 20px;background:#ffffff;border-bottom:1px solid rgba(15,23,42,.08);gap:10px;flex-wrap:wrap;
 }
-.term-tabs{display:inline-flex;gap:4px;padding:3px;background:#f1f5f9;border-radius:10px}
-.term-tab{padding:6px 14px;border-radius:8px;font-size:12px;font-weight:600;color:#64748b;transition:all .2s}
-.term-tab.active{background:#fff;color:#0f172a;box-shadow:0 2px 8px rgba(15,23,42,.08)}
 .term-actions{display:flex;gap:8px}
 .term-act-btn{
  display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;

@@ -73,6 +73,7 @@ const PT={
  'No pollen data is available for this location.':'Não há dados de pólen para este local.','Pollen data couldn’t be loaded right now.':'Não foi possível carregar os dados de pólen agora.',
   /* misc/radar/search/offline */
   'Back':'Voltar','No exact match for':'Nenhum resultado exato para','Here are the closest cities we could find.':'Aqui estão as cidades mais próximas que encontrámos.',
+  'Tools & Preferences':'Ferramentas e preferências','Locate Me':'Localizar-me','Surprise Location':'Local surpresa','Hurricane tracker':'Monitor de furacões','Terminal View':'Vista de Terminal','Clear':'Limpar','Install App':'Instalar app',
   'Could not load the forecast':'Não foi possível carregar a previsão','You’re offline':'Estás offline','This forecast hasn’t been saved on this device yet.':'Esta previsão ainda não foi guardada neste dispositivo.','Check your connection and try again.':'Verifica a ligação e tenta outra vez.',
   'World conditions are unavailable right now. Search for a city above.':'As condições mundiais estão indisponíveis neste momento. Procura uma cidade acima.',
   'Installing Skylab…':'A instalar o Skylab…','No problem, maybe later':'Sem problema, talvez mais tarde','Skylab installed':'Skylab instalado',
@@ -93,6 +94,7 @@ const PT={
  /* radar */
  'Weather radar map':'Mapa do radar meteorológico','Radar time':'Hora do radar','Pause':'Pausar','Play':'Reproduzir','Clouds':'Nuvens','Satellite':'Satélite',
  'Light':'Fraca','Heavy':'Forte','Rain rate':'Intensidade da chuva','light':'fraca','heavy':'forte','Current':'Atual','daily':'diário','Calm':'Calmo','Storm':'Tempestade',
+ 'Loading IPMA radar…':'A carregar o radar IPMA…','IPMA radar unavailable right now.':'Radar IPMA indisponível neste momento.','IPMA radar · 5 min resolution · Portugal':'Radar IPMA · resolução de 5 min · Portugal',
  'Loading wind layer…':'A carregar a camada de vento…','Wind layer needs OWM_KEY in the worker.':'A camada de vento precisa da OWM_KEY no worker.',
  'Wind speed · OpenWeatherMap · updated regularly':'Velocidade do vento · OpenWeatherMap · atualizado regularmente',
  'Loading cloud layer…':'A carregar a camada de nuvens…','Global cloud cover · OpenWeatherMap · updated regularly':'Cobertura global de nuvens · OpenWeatherMap · atualizado regularmente',

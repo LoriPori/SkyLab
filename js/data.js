@@ -1,6 +1,10 @@
 /* Skylab · data.js — weather fetching, offline cache, show/locate/error · load order 06/28 (classic script, shared global scope) */
 /* ============ fetching ============ */
 const bootWait=p=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),2500))]);
+async function fetchJSONTimed(url,options={},timeoutMs=12000){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
+ try{const response=await fetch(url,{...options,signal:controller.signal}),data=response.ok?await response.json():null;return{response,data}}finally{clearTimeout(timer)}
+}
 async function getWeather(lat,lon){
  const bt=window.__skyBoot;   // pedido ao worker (/boot) lançado pelo early.js enquanto o app.js descarregava
  if(bt&&!bt.used&&bt.key===lat+','+lon&&Date.now()-bt.t<9e4){
@@ -10,17 +14,17 @@ async function getWeather(lat,lon){
  const cur = 'temperature_2m,apparent_temperature,relative_humidity_2m,is_day,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure,dew_point_2m,pressure_msl,wind_gusts_10m,wind_speed_80m,wind_direction_80m,shortwave_radiation,direct_normal_irradiance,diffuse_radiation,uv_index,vapor_pressure_deficit';
  const hourly = 'temperature_2m,weather_code,precipitation_probability,is_day,surface_pressure,dew_point_2m,relative_humidity_2m,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,wind_speed_80m,wind_direction_80m,shortwave_radiation,direct_normal_irradiance,diffuse_radiation,uv_index,vapor_pressure_deficit,boundary_layer_height';
  const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=${cur}&hourly=${hourly}&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max&minutely_15=precipitation&forecast_minutely_15=8&timezone=auto&forecast_days=7`;
- const r=await fetch(u);if(!r.ok)throw new Error('Weather service unavailable');return r.json();
+ const {response:r,data}=await fetchJSONTimed(u,{},15000);if(!r.ok)throw new Error('Weather service unavailable');return data;
 }
 async function reverse(lat,lon){
  const bt=window.__skyBoot;
  if(bt&&!bt.revUsed&&bt.key===lat+','+lon){bt.revUsed=true;try{const j=await bootWait(bt.p);if(j&&j.rev&&j.rev.name)return j.rev}catch(e){}}
  try{
-  const r=await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=${LANG}`);const j=await r.json();
+  const {data:j}=await fetchJSONTimed(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=${LANG}`);
     return{name:j.locality||j.city||'Your location',sub:[j.principalSubdivision,j.countryName].filter(Boolean).join(', ')};   // locality = freguesia/localidade (Castanheira); city = concelho (Vila Franca de Xira)
  }catch(e){return{name:'Your location',sub:''}}
 }
-const geo=async(n,c=5)=>((await(await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(n)}&count=${c}&language=${LANG}`)).json()).results||[]).map(x=>({lat:x.latitude,lon:x.longitude,name:x.name,sub:[x.admin1,x.country].filter(Boolean).join(', ')}));
+const geo=async(n,c=5)=>(((await fetchJSONTimed(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(n)}&count=${c}&language=${LANG}`)).data).results||[]).map(x=>({lat:x.latitude,lon:x.longitude,name:x.name,sub:[x.admin1,x.country].filter(Boolean).join(', ')}));
 /* ============ offline: última previsão guardada + faixa "sem ligação" ============ */
 const WX_KEY='skylab_lastwx';
 function wxSave(){try{localStorage.setItem(WX_KEY,JSON.stringify({t:Date.now(),place,data}))}catch(e){}}   // fora do lsSet: não vai para a nuvem

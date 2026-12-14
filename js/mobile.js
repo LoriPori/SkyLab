@@ -83,7 +83,7 @@ if(IS_MOBILE)(function(){
   if(k==='humidity'){const r=c.relative_humidity_2m;return{v:Math.round(r),u:'%',tag:rhCat(r),sub:rhCat(r),s:ser('relative_humidity_2m'),fmt:x=>Math.round(x)+'%'}}
   if(k==='pressure'){const p=pMSL(),t=ptend();const f=unit!=='c',q=f?HPA_INHG:1;return{v:f?+(p*q).toFixed(2):Math.round(p),u:pU(),tag:t.t,sub:t.t+(t.d?' · '+(t.d>0?'+':'')+pdS(t.d)+'/3h':''),s:ser('pressure_msl').map(x=>x==null?x:x*q),fmt:x=>f?x.toFixed(2):Math.round(x)}}
   if(k==='uv'){const u=d.uv_index_max[0];return{v:Math.round(u),u:'',tag:uvCat(u),sub:uvCat(u)+' · '+T2('peak today','máx. hoje'),uv:u}}
-  if(k==='rain'){const s=ser('precipitation_probability'),m=Math.max(...s.filter(isFinite)),at=s.indexOf(m);
+  if(k==='rain'){const s=ser('precipitation_probability'),valid=s.map((v,i)=>({v,i})).filter(x=>isFinite(x.v));if(!valid.length)return{v:'—',u:'%',tag:T2('Unavailable','Indisponível'),sub:T2('Rain forecast unavailable','Previsão de chuva indisponível'),s:[],bars:1,fmt:x=>Math.round(x)+'%'};const {v:m,i:at}=valid.reduce((a,b)=>b.v>a.v?b:a);
    return{v:Math.round(m),u:'%',tag:m<20?T2('Unlikely','Improvável'):m<50?T2('Possible','Possível'):m<80?T2('Likely','Provável'):T2('Very likely','Muito provável'),sub:m<20?T2('Dry next 24 h','Seco nas próximas 24 h'):T2('Peak around','Pico por volta das')+' '+h.time[idx0()+at].slice(11,13)+'h',s,bars:1,fmt:x=>Math.round(x)+'%'}}
   if(k==='dew'){const t=c.dew_point_2m;return{v:T(t),u:'°',tag:dewCat(t),sub:dewCat(t),s:ser('dew_point_2m').map(x=>unit=='c'?x:x*9/5+32),fmt:x=>Math.round(x)+'°'}}
  }
@@ -132,10 +132,10 @@ if(IS_MOBILE)(function(){
    what:T2('Ultraviolet radiation weighted by how much it harms skin (erythema), on the WHO scale from 0 to 11+.','Radiação ultravioleta ponderada pelo dano que causa na pele (eritema), na escala da OMS de 0 a 11+.'),
    why:T2('It depends on the Sun’s height, clouds and the ozone layer. From 3 upwards use protection; from 8, avoid the midday Sun. Clouds can still let most UV through.','Depende da altura do Sol, das nuvens e do ozono. A partir de 3 convém proteção; a partir de 8, evitar o sol do meio-dia. As nuvens podem deixar passar boa parte do UV.'),
    how:'UVI = 40 m²/W × E_eri\n'+`${T2('Today’s peak','Máximo de hoje')}: UVI ${Math.round(u)} → E_eri ≈ ${fN(u/40,2)} W/m²`}}
-  if(k==='rain'){const s=ser('precipitation_probability'),m=Math.max(...s.filter(isFinite));return{
+  if(k==='rain'){const s=ser('precipitation_probability'),valid=s.filter(isFinite),m=valid.length?Math.max(...valid):NaN;return{
    what:T2('The share of weather-model scenarios (an ensemble) that put more than 0.1 mm of rain in that hour.','A fatia de cenários dos modelos de previsão (um conjunto) que põem mais de 0,1 mm de chuva nessa hora.'),
    why:T2('Probability is not amount: 80 % can still mean a few drops, and 20 % a short heavy shower. Check the nowcast bars for intensity.','Probabilidade não é quantidade: 80 % pode ser só uns pingos e 20 % um aguaceiro forte e curto. Vê as barras do nowcast para a intensidade.'),
-   how:T2('P = scenarios with rain / total scenarios\n','P = cenários com chuva / total de cenários\n')+`${T2('Highest in 24 h','Máximo em 24 h')}: ${Math.round(m)} %`}}
+   how:T2('P = scenarios with rain / total scenarios\n','P = cenários com chuva / total de cenários\n')+`${T2('Highest in 24 h','Máximo em 24 h')}: ${isFinite(m)?Math.round(m)+' %':T2('Unavailable','Indisponível')}`}}
  }
  let sciKey='';
  function sciOpen(k){
@@ -165,7 +165,7 @@ ${k==='uv'?`<div class="m-uvbar" style="margin:14px 0 8px" aria-hidden="true"><i
  }
  function menuHTML(){
   const ab=$('#authBtn'),inn=!!(ab&&ab.classList.contains('is-in')),av=$('#authAv'),nm=$('#authTxt')?$('#authTxt').textContent.trim():'';
-  const bg=inn&&av&&av.style.backgroundImage?`style="background-image:${av.style.backgroundImage}"`:'';
+  const bg=inn&&av&&av.style.backgroundImage?`style="background-image:${escH(av.style.backgroundImage)}"`:'';
   const ini=inn&&av&&!av.style.backgroundImage?escH(av.textContent):'';
   const hb=$('#hbtn'),hn=hb&&hb.dataset.n,hot=hb&&hb.classList.contains('hot');
   const wr=$('#wrn'),wOn=wr&&!wr.hidden&&/\d/.test(wr.textContent);
@@ -281,7 +281,7 @@ ${k==='uv'?`<div class="m-uvbar" style="margin:14px 0 8px" aria-hidden="true"><i
    const day=c.querySelector('b').textContent,ic=c.querySelector('.dic').innerHTML,hi=c.querySelector('.hi').textContent,lo=c.querySelector('.lo').textContent,rn=c.querySelector('small').textContent.trim();
    const bar=c.querySelector('.dbar i'),s=bar?bar.style:null,L=s?parseFloat(s.getPropertyValue('--lo')):0,H=s?parseFloat(s.getPropertyValue('--h')):0;
    const m=s&&(s.background||s.backgroundImage||'').match(/hsl\([^)]*\)/g),cHi=m?m[0]:'#f08a2c',cLo=m&&m[1]?m[1]:'#2f8df0';
-   const det=d.time[i]?`<div class="m-wd"><span>${svg(P.sun)}UV ${Math.round(d.uv_index_max[i]||0)}</span><span>↑ ${d.sunrise[i].slice(11,16)}</span><span>↓ ${d.sunset[i].slice(11,16)}</span><span>${svg(P.drop)}${Math.round((d.precipitation_probability_max||[])[i]||0)}%</span></div>`:'';
+   const det=d.time[i]?`<div class="m-wd"><span>${svg(P.sun)}UV ${Math.round((d.uv_index_max||[])[i]||0)}</span>${d.sunrise&&d.sunrise[i]?`<span>↑ ${d.sunrise[i].slice(11,16)}</span>`:''}${d.sunset&&d.sunset[i]?`<span>↓ ${d.sunset[i].slice(11,16)}</span>`:''}<span>${svg(P.drop)}${Math.round((d.precipitation_probability_max||[])[i]||0)}%</span></div>`:'';
    return`<button type="button" class="m-wr" style="--n:${i}" aria-expanded="false"><span class="d">${day}</span><span class="e">${ic}</span><span class="p">${rn}</span><span class="lo">${lo}</span><span class="bar"><i style="left:${L}%;width:${H}%;background:linear-gradient(90deg,${cLo},${cHi})"></i></span><span class="hi">${hi}</span></button>${det}`;
   }).join('');
   wk.dataset.m=1;wk.classList.add('m-week');wk.innerHTML=rows;

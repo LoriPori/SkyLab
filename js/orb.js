@@ -18,7 +18,7 @@ function orbHTML(){return(typeof data!=='undefined'&&data&&window.SkyOrb)?SkyOrb
            pt:['calções e t-shirt leve','uma t-shirt','roupa de manga comprida','um casaco quente','casaco grosso, gorro e luvas']};
  function plan(){
   const c=data.current,h=data.hourly,i0=idx0(),pt=P(),nm=NM[pt?'pt':'en'];
-  const hr=i=>+h.time[i].slice(11,13),H=i=>pt?hr(i)+'h':hr(i)+':00',dt=i=>h.time[i].slice(0,10);
+  const hr=i=>+h.time[clamp(i,0,h.time.length-1)].slice(11,13),H=i=>pt?hr(i)+'h':hr(i)+':00',dt=i=>h.time[i].slice(0,10);
   // depois das 21 h o conselho é para amanhã (7 h–21 h); antes, vai até às 23 h de hoje. Nunca mistura a madrugada.
   const tom=hr(i0)>=21,ix=[];
   if(tom){for(let i=i0;i<h.time.length&&ix.length<15;i++)if(dt(i)>dt(i0)&&hr(i)>=7&&hr(i)<=21)ix.push(i)}
@@ -31,12 +31,12 @@ function orbHTML(){return(typeof data!=='undefined'&&data&&window.SkyOrb)?SkyOrb
     :(pt?`A partir das ${H(ix[s.k])}, passa para ${nm[s.l]}.`:`From ${H(ix[s.k])}, switch to ${nm[s.l]}.`));
   const ex=[],pp=k=>h.precipitation_probability[ix[k]]||0;
   let a=-1,b=-1;for(let k=0;k<N;k++){if(pp(k)>=50){if(a<0)a=k;b=k}else if(a>=0)break}
-  if(a>=0){const e=H(ix[b]+1);ex.push(a===0&&!tom?(pt?`Leva guarda-chuva: deve chover até às ${e}.`:`Take an umbrella: rain is likely until ${e}.`)
+  if(a>=0){const e=H(Math.min(ix[b]+1,h.time.length-1));ex.push(a===0&&!tom?(pt?`Leva guarda-chuva: deve chover até às ${e}.`:`Take an umbrella: rain is likely until ${e}.`)
                        :(pt?`Leva guarda-chuva entre as ${H(ix[a])} e as ${e}.`:`Take an umbrella from ${H(ix[a])} to ${e}.`))}
   const uv=data.daily.uv_index_max[tom?1:0]||0,sw=h.shortwave_radiation||[],day=dt(ix[0]);
   if(uv>=3&&sw.length){let mx=0;for(let i=0;i<h.time.length;i++)if(dt(i)===day)mx=Math.max(mx,sw[i]||0);
    let s=-1,e=-1;for(let i=0;i<h.time.length;i++){if(dt(i)!==day)continue;if((sw[i]||0)>=mx*.5&&h.is_day[i]){if(s<0)s=i;e=i}}
-   if(s>=0&&e>=ix[0])ex.push(pt?`Protetor solar e óculos das ${H(Math.max(s,ix[0]))} às ${H(e+1)}.`:`Sunscreen and sunglasses ${H(Math.max(s,ix[0]))}–${H(e+1)}.`)}
+   if(s>=0&&e>=ix[0])ex.push(pt?`Protetor solar e óculos das ${H(Math.max(s,ix[0]))} às ${H(Math.min(e+1,h.time.length-1))}.`:`Sunscreen and sunglasses ${H(Math.max(s,ix[0]))}–${H(Math.min(e+1,h.time.length-1))}.`)}
   let wi=-1;for(let k=0;k<N;k++){const g=h.wind_gusts_10m?h.wind_gusts_10m[ix[k]]:h.wind_speed_10m[ix[k]];if(g>=50){wi=k;break}}
   if(wi>=0)ex.push(pt?`Leva um corta-vento: rajadas fortes por volta das ${H(ix[wi])}.`:`Bring a windproof layer: strong gusts around ${H(ix[wi])}.`);
   const tv=ix.map(i=>h.temperature_2m[i]);
@@ -54,7 +54,7 @@ function orbHTML(){return(typeof data!=='undefined'&&data&&window.SkyOrb)?SkyOrb
  const CALM={en:'Okay… I am calm now. Please do not push it.',pt:'Pronto… já passou. Mas não abuses.'};
  function weatherLines(){
   const c=data.current,h=data.hourly,d=data.daily,i0=idx0(),pt=P(),L=[];
-  const hr=i=>+h.time[i].slice(11,13),H=i=>pt?hr(i)+'h':hr(i)+':00';
+  const hr=i=>+h.time[clamp(i,0,h.time.length-1)].slice(11,13),H=i=>pt?hr(i)+'h':hr(i)+':00';
   L.push(pt?`Estão ${T(c.temperature_2m)}° agora, com sensação de ${T(c.apparent_temperature)}°.`:`It is ${T(c.temperature_2m)}° now and feels like ${T(c.apparent_temperature)}°.`);
   const pr=h.precipitation_probability.slice(i0,i0+12),m=Math.max(...pr),at=pr.indexOf(m);
   L.push(m<20?(pt?'Sem chuva à vista nas próximas horas.':'No rain in sight for the next few hours.'):(pt?`${m}% de probabilidade de chuva por volta das ${H(i0+at)}.`:`${m}% chance of rain around ${H(i0+at)}.`));
@@ -124,14 +124,15 @@ function orbHTML(){return(typeof data!=='undefined'&&data&&window.SkyOrb)?SkyOrb
   }
   E.frame=ts=>{
    if(!E.alive)return;
-   if(!document.body.contains(cv)){E.alive=false;return}
+   if(!document.body.contains(cv)){E.stop();return}
    E.raf=requestAnimationFrame(E.frame);
    if(document.hidden||!E.vis)return;
    if(ts-E.last<33)return;E.last=ts;draw(ts);
   };
   E.once=()=>draw(performance.now());
-  E.stop=()=>{E.alive=false;cancelAnimationFrame(E.raf)};
-  if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{E.vis=es[0].isIntersecting});io.observe(cv)}
+  let io=null;
+  E.stop=()=>{E.alive=false;cancelAnimationFrame(E.raf);if(io){io.disconnect();io=null}};
+  if('IntersectionObserver' in window){io=new IntersectionObserver(es=>{E.vis=!!(es[0]&&es[0].isIntersecting)});io.observe(cv)}
   return E
  }
 

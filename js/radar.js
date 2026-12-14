@@ -444,6 +444,7 @@ function clearRadarLayers(){
 }
 
 function radarStop(){
+ radarWarmOff.forEach(([l,fn])=>{try{l.off('load',fn)}catch(e){}});radarWarmOff=[];
  radarTok++;clearTimeout(radarTimer);
  ncDrop();
  clearRadarLayers();
@@ -494,7 +495,9 @@ function radarTick(){
 }
 
 /* pré-carrega todas as frames: ficam no mapa com opacidade 0 */
+let radarWarmOff=[];
 function radarWarm(){
+  radarWarmOff.forEach(([l,fn])=>{try{l.off('load',fn)}catch(e){}});radarWarmOff=[];
   const layers=radarLayers,n=layers.length,note=$('#rnote');
   if(!radarMap||n<2||!note)return;
   const base=note.textContent;
@@ -505,7 +508,7 @@ function radarWarm(){
   };
   for(let k=0;k<n;k++){
     const l=layers[(radarIdx+k)%n];                     // começa na frame atual
-    l.on('load',upd);
+    l.on('load',upd);radarWarmOff.push([l,upd]);
     const add=()=>{if(layers!==radarLayers||!radarMap)return;if(!radarMap.hasLayer(l)){l.setOpacity(0);l.addTo(radarMap)}};
     if(k===0)add();else setTimeout(add,k*450);          // uma frame de cada vez, não 6 de uma vez
   }
@@ -546,7 +549,7 @@ const mapOpts = isPT
    lsSet('radarScope',radarScope);
    $$('#rscope button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.rs===radarScope));
    radarStop();
-   radarInit();
+   radarInit().catch(()=>{});
  };
  $('#rplay').onclick=()=>{radarPlay=!radarPlay;radarBtn();radarTick()};
  $('#rsl').oninput=e=>{radarPlay=false;radarBtn();clearTimeout(radarTimer);radarShow(+e.target.value)};
@@ -559,53 +562,9 @@ const mapOpts = isPT
  radarBtn();
  radarLoadKind(radarKind);
 }
-/* NASA IMERG: find the newest available times, then build an animation */
-const nasaISO=t=>new Date(t).toISOString().slice(0,19)+'Z';
-const NASA_URL=t=>`https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/IMERG_Precipitation_Rate_30min/default/${nasaISO(t)}/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png`;
-const NASA_PROBE=t=>NASA_URL(t).replace('{z}','0').replace('{y}','0').replace('{x}','0');
-let nasaCache=null;
-function imgOK(url){
- return new Promise(res=>{
-  const im=new Image(),to=setTimeout(()=>{im.src='';res(false)},6000);
-  im.onload=()=>{clearTimeout(to);res(true)};
-  im.onerror=()=>{clearTimeout(to);res(false)};
-  im.src=url;
- });
-}
-/* keep only frames whose image content is really different */
-async function nasaDistinct(times){
- const sig=await Promise.all(times.map(async t=>{
-  try{
-   const r=await fetch(NASA_PROBE(t));
-   if(!r.ok)return null;
-   const b=new Uint8Array(await r.arrayBuffer());
-   let h=2166136261;for(let i=0;i<b.length;i++){h^=b[i];h=Math.imul(h,16777619)}
-   return(h>>>0)+':'+b.length;
-  }catch(e){return undefined}   // undefined = couldn't check (e.g. CORS)
- }));
- if(sig.every(s=>s===undefined)){console.warn('[NASA IMERG] could not compare frames, keeping all');return times}
- const seen=new Set(),out=[];
- times.forEach((t,i)=>{if(sig[i]&&!seen.has(sig[i])){seen.add(sig[i]);out.push(t)}});
- console.info('[NASA IMERG] distinct frames:',out.length,'of',times.length);
- return out;
-}
-
-async function nasaTimes(){
- if(nasaCache&&Date.now()-nasaCache.at<9e5)return nasaCache.times;
- const step=30*60e3;
- try{
-  const r=await fetch(ATMO.base.replace('/v1','')+'/imerg-latest');
-  if(!r.ok)throw new Error('HTTP '+r.status);
-  const latest=Date.parse((await r.json()).latest);
-  if(!isFinite(latest))throw new Error('bad date');
-  console.info('[NASA IMERG] newest frame:',nasaISO(latest),'=',((Date.now()-latest)/36e5).toFixed(1),'h ago');
-  const times=await nasaDistinct(Array.from({length:12},(_,k)=>latest-(11-k)*step));
-  nasaCache={at:Date.now(),times};return times;
- }catch(e){console.warn('[NASA IMERG] latest lookup failed:',e.message);return[]}
-}
 const satCache={};
 const satURL=(id,j,t)=>{
-  const ts=j.stepMs>=864e5?new Date(t).toISOString().slice(0,10):nasaISO(t);   // daily layers use YYYY-MM-DD
+  const ts=j.stepMs>=864e5?new Date(t).toISOString().slice(0,10):new Date(t).toISOString().slice(0,19)+'Z';   // daily layers use YYYY-MM-DD
   return `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/${id}/default/${ts}/${j.tms}/{z}/{y}/{x}.${j.ext}`;
 };
 async function satInfo(id){
@@ -625,33 +584,6 @@ async function satInfo(id){
   satCache[id]={at:Date.now(),v};return v;
 }
 
-let nasaLeg=null;
-async function nasaLegend(){
-  if(!nasaLeg){
-    const urls=['https://gibs.earthdata.nasa.gov/colormaps/v1.3/IMERG_Precipitation_Rate.xml',
-                ATMO.base.replace('/v1','')+'/colormap'];
-    for(const u of urls){
-      try{
-        const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);
-        const x=new DOMParser().parseFromString(await r.text(),'text/xml'),lg=x.querySelector('Legend');
-        let cols=[...x.querySelectorAll('LegendEntry')].map(e=>e.getAttribute('rgb')).filter(Boolean);
-        if(cols.length<2)cols=[...x.querySelectorAll('ColorMapEntry')].filter(e=>e.getAttribute('transparent')!='true').map(e=>e.getAttribute('rgb')).filter(Boolean);
-        if(cols.length<2)throw new Error('no colours');
-        const n=Math.min(24,cols.length);
-        cols=Array.from({length:n},(_,i)=>cols[Math.round(i*(cols.length-1)/(n-1))]);
-        nasaLeg={cols,min:lg&&lg.getAttribute('minLabel'),max:lg&&lg.getAttribute('maxLabel')};
-        break;
-      }catch(e){console.warn('[NASA legend] failed:',u,e.message)}
-    }
-    if(!nasaLeg)nasaLeg={cols:null};
-  }
-  const bar=$('#rlbar');if(!bar)return;
-  if(nasaLeg.cols)bar.style.background=`linear-gradient(90deg,${nasaLeg.cols.map(c=>`rgb(${c})`).join(',')})`;
-  const min=+nasaLeg.min||0,max=+nasaLeg.max||0;
-  const fmt=v=>v<1?v.toFixed(2):v<10?v.toFixed(1):Math.round(v);
-  $('#rlmin').textContent=nasaLeg.min!=null?rateS(min):'light';
-  $('#rlmax').textContent=nasaLeg.max!=null?rateS(max):'heavy';
-}
 
 
 async function radarLoadKind(k){
@@ -693,10 +625,10 @@ async function radarLoadKind(k){
 async function loadRainPT(stale){
   const note=$('#rnote'),sl=$('#rsl'),pl=$('#rplay');
   sl.disabled=true;pl.disabled=true;
-  note.textContent='Loading IPMA radar…';
+  note.textContent=tr('Loading IPMA radar…');
   const frames=await ipmaRadarFrames();
   if(stale())return;
-  if(!frames||!frames.length){note.textContent='IPMA radar unavailable right now.';return}
+  if(!frames||!frames.length){note.textContent=tr('IPMA radar unavailable right now.');return}
   await ipmaResolvePrefix(frames[0].path);
   const sliced=frames.slice(-12);
   const IPMA_CORNERS = {
@@ -706,7 +638,7 @@ async function loadRainPT(stale){
   radarLayers=sliced.map(f=>L.imageOverlay.fourCorners(ipmaRadarURL(f.path), IPMA_CORNERS, {opacity:0,pane:'radar',className:'rlayer'}));
   radarFrames=sliced.map(f=>({time:f.time/1000,fc:false}));
   sl.disabled=false;pl.disabled=false;sl.max=radarFrames.length-1;
-  note.textContent='IPMA radar · 5 min resolution · Portugal';
+  note.textContent=tr('IPMA radar · 5 min resolution · Portugal');
   $('#rlmin').textContent=rateS(.1);
   $('#rlmax').textContent='> '+rateS(30);
   $('#rlbar').style.background='linear-gradient(90deg,#c8e6c9,#81c784,#4caf50,#ffeb3b,#ff9800,#f44336,#9c27b0)';
@@ -735,7 +667,7 @@ async function loadRainGlobal(stale){
   $('#rlbar').style.background='linear-gradient(90deg,#88ddee,#36bae5,#00a3e0,#007fb4,#005588,#c2b482,#cec087,#ffee00,#ffd200,#ffaa00,#ff8100,#ff4400)';
   $('#rlsrc').textContent=NC_SRC;                                    // rodapé: há nowcast + previsão LK
   const nb=$('#rnc');if(nb){nb.hidden=false;nb.disabled=false;nb.title=NC_TITLE}
-  ncEngineLoad();                                                    // deixa o motor pronto para o 1.º clique
+  ncEngineLoad().catch(()=>{});                                     // deixa o motor pronto para o 1.º clique
   radarShow(0);radarWarm();radarBtn();radarTick();
 }
 
@@ -816,7 +748,8 @@ async function ncToggle(){
  ncBusy=true;if(btn){btn.disabled=true;btn.setAttribute('aria-pressed','true')}
  /* o motor pode ainda não estar cá: carrega-se agora, sem depender do index.html */
  if(typeof NC==='undefined'&&note)note.textContent=T2('Loading the nowcast engine…','A carregar o motor do nowcast…');
- if(!(await ncEngineLoad())||tok!==ncTok){ 
+  let engineReady=false;try{engineReady=await ncEngineLoad()}catch(e){}
+ if(!engineReady||tok!==ncTok){
   if(tok===ncTok){if(note)note.textContent=T2('Nowcast engine unavailable (js/nowcast.js).','Motor do nowcast indisponível (js/nowcast.js).');
    if(btn){btn.setAttribute('aria-pressed','false');btn.disabled=false}}
   ncBusy=false;return;
