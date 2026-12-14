@@ -6,6 +6,8 @@
   var root = document.documentElement;
   var blocks = Array.prototype.slice.call(document.querySelectorAll('.terms-content[data-language]'));
   var controls = Array.prototype.slice.call(document.querySelectorAll('[data-pv-lang]'));
+  var translatedNodes = Array.prototype.slice.call(document.querySelectorAll('[data-en][data-pt]'));
+  var translatedLabels = Array.prototype.slice.call(document.querySelectorAll('[data-en-aria][data-pt-aria]'));
   var description = document.querySelector('meta[name="description"]');
   var copy = {
     en: {
@@ -49,6 +51,12 @@
     });
     controls.forEach(function (button) {
       button.setAttribute('aria-pressed', String(button.dataset.pvLang === selected));
+    });
+    translatedNodes.forEach(function (node) {
+      node.textContent = node.getAttribute('data-' + selected);
+    });
+    translatedLabels.forEach(function (node) {
+      node.setAttribute('aria-label', node.getAttribute('data-' + selected + '-aria'));
     });
 
     root.lang = selected;
