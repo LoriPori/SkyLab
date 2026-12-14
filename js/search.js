@@ -78,12 +78,12 @@ async function showSearchResultsPage(query, apiCandidates=[]){
     lsSet('recent',[c,...(lsGet('recent')||[]).filter(x=>!(x.name==c.name&&x.sub==c.sub))].slice(0,5));
     show(c.lat,c.lon,c.name,c.sub);
   });
-  list.forEach(async(c,i)=>{
-    try{
-      const w = await getWeather(c.lat,c.lon);
-      const cur = w.current;
-      const el = document.getElementById('srcWx'+i);
-      if(el) el.innerHTML = `${emoji(cur.weather_code, cur.is_day)}<b>${T(cur.temperature_2m)}°</b>`;
-    }catch(e){}
-  });
+  for(let start=0;start<list.length;start+=3){
+    await Promise.all(list.slice(start,start+3).map(async(c,j)=>{
+      const i=start+j;try{
+        const w=await getWeather(c.lat,c.lon),cur=w.current,el=document.getElementById('srcWx'+i);
+        if(el)el.innerHTML=`${emoji(cur.weather_code,cur.is_day)}<b>${T(cur.temperature_2m)}°</b>`;
+      }catch(e){}
+    }));
+  }
 }

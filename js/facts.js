@@ -221,8 +221,14 @@ function qNew(prev){
  let o;
  if(fresh.length>=QZ_GAME)o=qShuffle(fresh).slice(0,QZ_GAME);          // só perguntas ainda não vistas
  else{                                                                  // quase não há novas: usa as que restam e completa com outras
-  const extra=qShuffle(all.filter(i=>seen.includes(i))).slice(0,QZ_GAME-fresh.length);
-  o=qShuffle([...fresh,...extra]);seen=[];                              // novo ciclo
+  const previous=new Set(prev&&Array.isArray(prev.o)?prev.o:[]);
+  const need=QZ_GAME-fresh.length,extraPool=all.filter(i=>seen.includes(i)&&!previous.has(i));
+  const extra=qShuffle(extraPool).slice(0,need);
+  if(extra.length<need){
+   const used=new Set([...fresh,...extra]),fallback=qShuffle(all.filter(i=>seen.includes(i)&&!used.has(i)));
+   extra.push(...fallback.slice(0,need-extra.length));
+  }
+  o=qShuffle([...fresh,...extra]);                         // mantém `seen`; resposta dada acrescenta-se ao histórico
  }
  return{v:3,o,i:0,r:0,a:null,seen};     // i = pergunta atual, r = certas, a = resposta dada (null = ainda não respondeu), seen = já respondidas
 }

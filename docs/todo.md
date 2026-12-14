@@ -1,76 +1,74 @@
 # TODO — Fix checklist
 
-Derived from `fixme.md`. Work top-down; tick items as they land. Keep each fix minimal and
-verify with `node --check js/<file>` before committing.
+Derived from `fixme.md`. This checklist is reconciled against the current code on 2026-12-13. All confirmed defect entries are resolved; historical checklist items are not assumed to be pending without verifying their implementation.
 
 ## P0 — crashes / broken features
-- [x] **H1** skyscore.js — add `moon`/`daylight` to `SKY_WHY` (or guard `SKY_WHY[k]||[k,k]`).
-- [x] **H2** account.js:715/728 — rename local `data`→`resData`; set global `data=null`.
+- [x] **H1** `js/skyscore.js` — provide `moon`/`daylight` SkyScore reasons.
+- [x] **H2** `js/account.js` — keep account-deletion response local and clear global weather state.
 
 ## P1 — visible wrong behaviour
-- [x] **Mobile orb** — keep the orb's mobile tap target stationary by disabling its floating transform animation on mobile.
-- [x] **Signup error feedback** — show localized connection errors and actionable status for invalid or unsuccessful API responses.
-- [x] **M1** tabs.js:802 — pass scalar to `AQ_LV` in `aqTrend` (sparkline colour).
-- [x] **M2** tabs.js — call `loadStation()` so `#station` populates.
-- [x] **M3** tabs.js:774/781 — mutate `extras` instead of reassigning.
-- [x] **M4** sky-fx.js:58 — lazy `$('#orb')` inside `setOrb`.
-- [x] **M6** radar.js:693 — wire `loadRainPT` for `radarScope==='pt'` (or delete dead path).
-- [x] **M8** misc.js:57 — guard `dy` in `favCard`.
-- [x] **M9** sw.js:18 — return `Response.error()` on cache miss.
+- [x] **Mobile orb** — keep the mobile tap target stationary.
+- [x] **Signup error feedback** — report connection failures and invalid/non-success responses.
+- [x] **M1** AQ trend passes scalar AQI to the level/color logic.
+- [x] **M2** Load the weather station on Today.
+- [x] **M3** Preserve extras/station fields when switching tabs.
+- [x] **M4** Look up the orb lazily for sky effects.
+- [x] **M5** Translate audited live radar status strings.
+- [x] **M6** Dispatch Portugal rain to the Portugal provider.
+- [x] **M7** Translate fuzzy-search result-page strings.
+- [x] **M8** Guard missing daily data in favourite cards.
+- [x] **LAND-01** Compare full forecast timestamps in SkyScore.
+- [x] **LAND-02** Show offline status in the landing world-city section.
 
-## P1 — i18n gaps (add keys to `PT` in js/i18n.js)
-- [x] **M5** radar.js live strings (RainViewer/layer/clouds).
-- [x] **M7** search.js: "Back", "No exact match for", "Here are the closest cities we could find."
-- [x] **L3** data.js offline strings.
-- [x] **L13** landing.js world-unavailable string.
-- [x] **L24** misc.js install strings.
-- [ ] **L32** index.html static strings (Tools & Preferences, Locate Me, Surprise Location,
-      Hurricane tracker, Terminal View, Clear, Install App).
-- [x] **L2** i18n.js:298 language-toggle label built from current `LANG`.
-- [x] **Landing i18n/units** `setLang`/`setUnit` now re-render `main.lnd` (WebGL landing PT ↔ EN works); landing GPS denial keeps the page (`lxLocate`).
+## P1 — i18n gaps
+- [x] **L2** Language-toggle label reflects the current language.
+- [x] **L3** Translate offline forecast messages.
+- [x] **L13** Translate the landing world-unavailable message.
+- [x] **L24** Translate PWA install messages.
+- [x] **L32** Translate the audited static header/tool labels.
+- [x] Landing language/unit changes rerender the landing experience; GPS denial preserves it.
 
-## P2 — security
-- [x] **M10** index.html CSP — add `https://www.gstatic.com`.
-- [ ] **M11** worker.js:619 — require Turnstile `action` match.
-- [ ] **M12** worker.js:1084 — honour 413 (`x.res`).
-- [ ] **L18** account.js/mobile.js — avatar CSS injection → `img.src`/`CSS.escape`.
+## P2 — security / Worker responses
+- [x] **M9** Service-worker cache miss returns a controlled error response.
+- [x] **M10** Add Google Identity Services' static host to CSP.
+- [x] **M11** Require the expected Turnstile action.
+- [x] **M12** Return `bodyOr()` errors from the push-test route.
+- [x] **L18** Safely construct and insert account avatar URLs.
 
 ## P3 — robustness / unhandled rejections
-- [ ] **L4** data.js — AbortController timeout on fetches.
-- [x] **L5** render.js:12 — `.catch` on `radarInit()`.
-- [ ] **L6** hero.js:24 — try/catch around `ncEngineLoad`.
-- [ ] **L20** account.js:952 — try/catch `requestAccessToken`.
-- [ ] **L22** misc.js `pushToggle` — try/catch.
-- [ ] **L23** misc.js:311 — `.catch` on `hurrGet`.
-- [ ] **L30** start.js:11 — `.catch` on `pp`.
-- [x] **L14** interactions.js:153 — null-check before `.click()`.
-- [ ] **L25** mobile.js:87 — return early when `at<0`.
-- [ ] **L26** mobile.js:283 — guard `d.sunrise`.
-- [ ] **L28** orb.js:34,39 — clamp hour index.
-- [x] **L21** terminal.js:636 — empty-line check before `block()`.
-- [x] **L31** index.html:170 — add `</body>`.
+- [x] **L1** Guard polar sunrise/sunset nulls.
+- [x] **L4** Add request timeouts to weather and geocoding data fetches.
+- [x] **L5** Catch radar initialization rejection at render, tab-init, and scope-change call sites.
+- [x] **L6** Catch nowcast engine-load rejection.
+- [x] **L14** Null-check the click target.
+- [x] **L19** Run the signed-in weather notification loop only while push is enabled/granted; stop it on disable and avoid a geolocation side effect.
+- [x] **L20** Catch Google access-token acquisition errors.
+- [x] **L21** Avoid terminal output blocks for empty commands.
+- [x] **L22** Catch push-toggle errors and refresh push UI.
+- [x] **L23** Catch initial and periodic hurricane requests.
+- [x] **L25** Handle missing finite rain-probability values.
+- [x] **L26** Guard optional weekly sunrise/sunset entries.
+- [x] **L28** Clamp clothing-advisor forecast indices.
+- [x] **L30** Catch cloud preference-sync rejection.
+- [x] **L31** Close the document body before the HTML element.
+- [x] **LAND-03** Catch rejection from the landing terminal's initial command.
 
 ## P4 — leaks / dead code / cleanup
-- [ ] **L8** sky-explained.js — single document listener / remove on leave.
-- [ ] **L29** orb.js:134 — disconnect observer in `E.stop()`.
-- [ ] **L11** radar.js:508 — `l.off('load',upd)`.
-- [ ] **L9** tabs.js — remove dead `harvest`/`pretty`/`normalize`.
-- [ ] **L10** radar.js — remove dead NASA satellite code.
-- [ ] **L15** warnings.js — populate or drop stale/partial branches.
-- [ ] **L16** warnings.js:286 — finite `maxBounds`.
-- [ ] **L17** globe.js — null-guard `pinEl`.
-- [ ] **L27** mobile.js:354 — fix `#hero.lnd`→`#hero.land`.
-- [ ] **L33** styles.css — drop dead selectors.
-- [ ] **L7** facts.js:225 — keep `seen` history.
-- [ ] **L12** search.js:81 — concurrency pool.
-- [ ] **L19** account.js — implement or remove dead weather-loop.
+- [x] **L7** Retain quiz history, prefer questions outside the preceding game, and fill the 30-question game when reuse is unavoidable.
+- [x] **L8** Use one delegated spark-tooltip touch listener rather than one listener per open.
+- [x] **L9** Remove unused legacy pollen parser/normalizer while keeping active helpers.
+- [x] **L10** Remove unused NASA IMERG animation helpers while keeping live satellite-layer support.
+- [x] **L11** Remove radar frame-load handlers on re-warm/stop.
+- [x] **L12** Limit concurrent city-search forecast requests to batches of three.
+- [x] **L15** Preserve stale/partial storm metadata so notices can render.
+- [x] **L16** Use finite hurricane-map longitude bounds.
+- [x] **L17** Confirmed stale inventory item: the current globe code has no pin-element lookup to guard.
+- [x] **L27** Confirmed already corrected: no obsolete `#hero.lnd` selector remains.
+- [x] **L29** Disconnect the orb observer on stop/removal.
+- [x] **L33** Remove confirmed orphaned orb/terminal selectors; retain still-used privacy and mobile selectors.
 
-## Docs / process
-- [ ] Re-run the four-way audit after P0–P1 land; update `fixme.md`.
-- [ ] Add a "known landmines" section to `agent.md` as new ones are found.
-
-
-## Landing-page scan
-- [x] **LAND-01** `js/landing.js` — compare full timestamps in `lxUpdateScore`; avoid scoring past hours at late-day/midnight boundaries and report when no future forecast hours remain.
-- [ ] **LAND-02** `js/landing.js` — show offline state in `lxWorldLoad` instead of leaving the live label unchanged.
-- [ ] **LAND-03** `js/landing.js` — catch rejection from the landing terminal's initial `exec()` promise.
+## Validation / process
+- [x] Reconcile the full `fixme.md` list against current source and update the inventory.
+- [x] Run `node --check` for every `js/*.js` file and `cloudflare/worker.js`.
+- [x] Run `git diff --check`.
+- [ ] Add a "known landmines" section to `agent.md` as new ones are found (separate documentation follow-up; not a pending confirmed defect).

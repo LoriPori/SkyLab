@@ -21,7 +21,7 @@ async function ncHero(){
  const box=$('#ncbox');
  if(!box||!data||!place||!navigator.onLine)return;
  if(typeof NC==='undefined'){                                       // motor pode não estar no index: carrega-se
-  if(typeof ncEngineLoad!=='function'||!(await ncEngineLoad()))return;
+  try{if(typeof ncEngineLoad!=='function'||!(await ncEngineLoad()))return}catch(e){return}
  }
  const p=data.minutely_15&&data.minutely_15.precipitation;
  if(!p||!p.length||!p.some(x=>(x||0)>=.05))return;                 // nada a caminho: a API chega

@@ -646,6 +646,7 @@ function pressureSparkSVG(){
  </div>`;
 }
 
+let sparkTooltipTouchBound=false;
 function initSparkTooltip(){
  const wrap=document.querySelector('.sparkWrap');
  if(!wrap)return;
@@ -672,9 +673,10 @@ function initSparkTooltip(){
    show(pt, t.clientX-r.left, t.clientY-r.top);
   },{passive:true});
  });
- document.addEventListener('touchstart',e=>{
-  if(!wrap.contains(e.target))tip.classList.remove('show');
- },{passive:true});
+ if(!sparkTooltipTouchBound){
+  document.addEventListener('touchstart',e=>{const w=document.querySelector('.sparkWrap'),t=w&&w.querySelector('.sp-tooltip');if(t&&!w.contains(e.target))t.classList.remove('show')},{passive:true});
+  sparkTooltipTouchBound=true;
+ }
 }
 
 function expMetricsHTML(s){

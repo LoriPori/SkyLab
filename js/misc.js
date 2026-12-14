@@ -277,9 +277,11 @@ function pushUI(){
 }
 async function pushToggle(){
   if(!isUserAuth())return;
-  if(pushIsOn()){await pushDisable();toast(T2('Weather notifications off for this device.','Notificações do tempo desligadas neste dispositivo.'))}
-  else await pushEnable();
-  pushUI();
+  try{
+    if(pushIsOn()){await pushDisable();stopUserWeatherLoop();toast(T2('Weather notifications off for this device.','Notificações do tempo desligadas neste dispositivo.'))}
+    else{await pushEnable();if(pushIsOn())startUserWeatherLoop()}
+  }catch(e){console.warn('[Push]',e);toast(T2('Could not update notifications. Check your connection and try again.','Não foi possível atualizar as notificações. Verifica a ligação e tenta outra vez.'))}
+  finally{pushUI()}
 }
 {const pb=$('#pushBtn');if(pb)pb.onclick=pushToggle}
 const _uai2=updateAuthUI;updateAuthUI=function(){_uai2();pushUI()};

@@ -181,7 +181,7 @@ async function hurrFetch() {
     try {
         const j = await fetchJSON(WORKER + '/storms', undefined, 8000);
         if (j && Array.isArray(j.storms)) {
-            return { storms: j.storms.map(hClean).filter(Boolean), at: Date.parse(j.updated) || Date.now() };
+            return { storms: j.storms.map(hClean).filter(Boolean), at: Date.parse(j.updated) || Date.now(), stale:!!j.stale, staleAge:Number(j.staleAge)||0, partial:j.partial||null };
         }
     } catch (e) {
         console.info('[Hurricanes] rota /storms indisponível no worker (' + (e.name === 'AbortError' || e.name === 'TimeoutError' ? 'timeout' : e.message) + '); a tentar o GDACS diretamente');
@@ -283,7 +283,7 @@ async function hurrMap(){
  try{await loadLeaflet()}catch(e){const m=$('#hmap');if(m)m.textContent=hT('The map library couldn’t load.','Não foi possível carregar o mapa.');return}
  const box=$('#hmap');if(tok!==hTok||!hOpen||!box)return;
  box.textContent='';if(box._leaflet_id)delete box._leaflet_id;
- hMap=L.map(box,{minZoom:2,maxZoom:8,worldCopyJump:true,scrollWheelZoom:false,maxBounds:[[-85,-Infinity],[85,Infinity]],maxBoundsViscosity:1.0});
+ hMap=L.map(box,{minZoom:2,maxZoom:8,worldCopyJump:true,scrollWheelZoom:false,maxBounds:[[-85,-180],[85,180]],maxBoundsViscosity:1.0});
  L.tileLayer('https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=cb1_4644_2_e1ddc0590e0bf3595329dba5',{maxZoom:19}).addTo(hMap);
  hMap.attributionControl.addAttribution('© <a href="https://www.openstreetmap.org/copyright">OSM</a> · © <a href="https://carto.com/">CARTO</a>');
  hMap.on('click focus',()=>hMap.scrollWheelZoom.enable());

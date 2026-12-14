@@ -58,8 +58,9 @@ function lab(){
  const F=tC*9/5+32;let heat=null;
  if(F>=80&&rh>=40)heat=(-42.379+2.04901523*F+10.14333127*rh-.22475541*F*rh-.00683783*F*F-.05481717*rh*rh+.00122874*F*F*rh+.00085282*F*rh*rh-.00000199*F*F*rh*rh-32)*5/9;
  const feel=chill!==null?['Wind chill',T(chill)+'°','Wind strips heat from skin']:heat!==null?['Heat index',T(heat)+'°','Humidity slows sweat']:['Body heat','Neutral','No chill or heat stress'];
-  const sr=d.sunrise[0],ss=d.sunset[0],sr2=d.sunrise[1],ss2=d.sunset[1];
-  const dl=(sr&&ss)?(new Date(ss)-new Date(sr))/6e4:0,dl2=(sr2&&ss2)?(new Date(ss2)-new Date(sr2))/6e4:dl,df=Math.round((dl2-dl)*60);
+  const sr=d.sunrise&&d.sunrise[0],ss=d.sunset&&d.sunset[0],sr2=d.sunrise&&d.sunrise[1],ss2=d.sunset&&d.sunset[1];
+  const daylight=(a,b)=>a&&b&&isFinite(Date.parse(a))&&isFinite(Date.parse(b))?Math.max(0,(Date.parse(b)-Date.parse(a))/6e4):null;
+  const dl=daylight(sr,ss),dl2=daylight(sr2,ss2),df=dl!==null&&dl2!==null?Math.round((dl2-dl)*60):null;
 
  // 1. Densidade do ar
  const pVal = c.surface_pressure || 1013.25;
@@ -92,7 +93,7 @@ const soundTxt=unit=='c'?Math.round(soundMs*3.6)+' km/h':Math.round(soundMs*1.94
  ['Air density',rho+' kg/m³',rhoSub],
  ['Barometric trend',pTrendVal,pTrendTxt],
  ['Speed of sound',soundTxt,'Faster in warm air'],
- ['Daylight',hm(dl),`Tomorrow ${df>=0?'+':'−'}${Math.abs(df)}s`],
+ ['Daylight',dl===null?'—':hm(dl),df===null?'Sunrise or sunset unavailable':`Tomorrow ${df>=0?'+':'−'}${Math.abs(df)}s`],
  ['Pressure',pf(pVal),pVal<1005?'Low, unsettled':pVal>1020?'High, settled':'Near average']
  ];
 

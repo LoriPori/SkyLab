@@ -9,5 +9,5 @@
   if(sh){clearHash();show(sh.lat,sh.lon,sh.name,sh.sub)}
   else if(saved)show(saved.lat,saved.lon,saved.name,saved.sub);else{landing();if(!navigator.onLine)offlineBar(true,0)}
   if(pp)pp.then(sp=>{ if(prefsMerge(sp)){ const np=lsGet('place'); prefsApplied();
-    if(np&&lastTry&&!sh&&(np.lat!==lastTry.lat||np.lon!==lastTry.lon))show(np.lat,np.lon,np.name,np.sub) } });
+    if(np&&lastTry&&!sh&&(np.lat!==lastTry.lat||np.lon!==lastTry.lon))show(np.lat,np.lon,np.name,np.sub) } }).catch(e=>console.warn('[Prefs] cloud sync failed',e));
 })();

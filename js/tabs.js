@@ -9,7 +9,7 @@ function moveInd(){
  i.style.left=b.offsetLeft+'px';i.style.width=b.offsetWidth+'px';
 }
 const PANES={today:()=>todayPane(),week:()=>weekPane(),radar:()=>radarPane(),uv:()=>uvPane(),air:()=>airPane(),sky:()=>skyPane(),sci:()=>sciPane()};
-const INIT={today:()=>{scrub();loadStation()},radar:()=>radarInit()};
+const INIT={today:()=>{scrub();loadStation()},radar:()=>radarInit().catch(()=>{})};
 function setTab(k){
  radarStop();
  tab=k;$$('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==k));moveInd();
@@ -826,40 +826,8 @@ async function loadAir(){
 }
 
 /* Pollen: Atmospore first, Open-Meteo as fallback */
-const POLLEN_RX=/pollen|tree|grass|weed|birch|alder|oak|olive|ragweed|mugwort|hazel|cypress|pine|plane|poplar|ash|elm|nettle|plantain|cedar|maple|mold|mould|spore|fungi|alternaria|cladosporium/i;
-const CATS={none:0,'very low':0,low:0,moderate:1,medium:1,high:2,'very high':3,extreme:3,severe:3};
-const numOf=o=>{for(const k of['index','level','value','count','concentration','risk','score']){const v=o[k];if(typeof v=='number')return v;if(typeof v=='string'&&v.trim()!==''&&!isNaN(+v))return+v}return null};
-const catOf=o=>{for(const k of['category','label','risk','level','status','description']){const v=o[k];if(typeof v=='string'&&CATS[v.toLowerCase()]!==undefined)return v.toLowerCase()}return null};
-function harvest(node,out,depth=0){
- if(node==null||depth>7)return;
- if(Array.isArray(node)){node.forEach(n=>harvest(n,out,depth+1));return}
- if(typeof node!='object')return;
- const nm=['name','type','plant','species','allergen','displayName','display_name','code'].map(k=>node[k]).find(v=>typeof v=='string');
- if(nm&&POLLEN_RX.test(nm)){const v=numOf(node),c=catOf(node);if(v!==null||c){out.push({n:nm,v,c});return}}
- for(const[k,v]of Object.entries(node)){
-  if(typeof v=='number'&&POLLEN_RX.test(k)&&!/lat|lon|time/i.test(k))out.push({n:k,v,c:null});
-  else if(typeof v=='string'&&POLLEN_RX.test(k)&&CATS[v.toLowerCase()]!==undefined)out.push({n:k,v:null,c:v.toLowerCase()});
-  else if(v&&typeof v=='object'&&!Array.isArray(v)&&POLLEN_RX.test(k)&&(numOf(v)!==null||catOf(v)))out.push({n:k,v:numOf(v),c:catOf(v)});
-  else harvest(v,out,depth+1);
- }
-}
-const pretty=s=>{s=s.replace(/[_-]+/g,' ').replace(/\bpollen\b/i,'').trim();return s?s[0].toUpperCase()+s.slice(1).toLowerCase():'Pollen'};
-function pLevel(v){if(v<=20)return 0;if(v<=50)return 1;if(v<=100)return 2;return 3}
 const LVL=['Low','Moderate','High','Very high'];
-function normalize(list){
- const m=new Map();
- list.forEach(x=>{const k=pretty(x.n).toLowerCase(),o=m.get(k);if(!o||(x.v??-1)>(o.v??-1))m.set(k,{...x,n:pretty(x.n)})});
- const arr=[...m.values()],vals=arr.map(x=>x.v).filter(v=>v!==null),mx=vals.length?Math.max(...vals):0,scale=mx<=5?5:mx<=10?10:null;
- return arr.map(x=>{
-  let lvl,pct,label;
-  if(x.v!==null){
-   if(scale){const f=x.v/scale;lvl=f<=.3?0:f<=.6?1:f<=.8?2:3;pct=f*100}
-   else{lvl=pLevel(x.v);pct=Math.min(100,x.v/1.2)}
-   label=x.v===0?'None':LVL[lvl];
-  }else{lvl=CATS[x.c];label=x.c[0].toUpperCase()+x.c.slice(1);pct=[18,45,75,100][lvl]}
-  return{n:x.n,label,lvl,pct:Math.max(pct,5)};
- }).sort((a,b)=>b.lvl-a.lvl||b.pct-a.pct);
-}
+const pLevel=v=>v<=20?0:v<=50?1:v<=100?2:3;
 async function fetchJSON(url, headers, timeoutMs = 12000) {
     const ac = new AbortController();
     const t = setTimeout(() => {
