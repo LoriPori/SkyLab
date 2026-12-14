@@ -113,18 +113,21 @@
   display: inline-flex;
   flex: none;
   padding: 3px;
-  border: 1px solid rgba(255,255,255,.62);
+  border: 1px solid rgba(255,255,255,.5);
   border-radius: 999px;
-  background: rgba(255,255,255,.24);
+  background: rgba(255,255,255,.22);
 }
 
 .terms-page .pv-seg button {
-  padding: 7px 12px;
+  padding: 6px 12px;
   border: 0;
   border-radius: 999px;
-  color: rgba(255,255,255,.95);
+  color: rgba(255,255,255,.9);
   background: transparent;
-  font: 700 13px/1.2 var(--sans);
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: normal;
   letter-spacing: .03em;
   cursor: pointer;
 }
