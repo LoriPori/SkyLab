@@ -41,7 +41,7 @@ function pvShow(){
  if(!p){p=document.createElement('div');p.id='privPage';p.setAttribute('role','dialog');p.setAttribute('aria-modal','true');p.setAttribute('aria-label','Privacy');p.hidden=true;document.body.appendChild(p);
   p.addEventListener('click',e=>{
    if(e.target.closest('[data-priv-close]')){closePrivacy();return}
-   const l=e.target.closest('[data-pv-lang]');if(l){p.dataset.lang=l.dataset.pvLang;pvRender();return}
+   const l=e.target.closest('[data-pv-lang]');if(l){const language=l.dataset.pvLang;if(typeof setLang==='function'){const previous=LANG;setLang(language);if(previous===language&&typeof lsSet==='function')lsSet('lang',language)}else{try{localStorage.setItem('lang',JSON.stringify(language))}catch(e){}}document.documentElement.lang=language;p.dataset.lang=language;pvRender();return}
    const a=e.target.closest('a[href^="#pv-"]');if(a){e.preventDefault();const t=p.querySelector(a.getAttribute('href'));if(t)t.scrollIntoView({behavior:'smooth',block:'start'})}
   })}
  if(!p.hidden)return;
