@@ -1879,6 +1879,12 @@ function termClose(){
 /* Event bindings */
 const termBtnEl = $('#termBtn');
 if(termBtnEl) termBtnEl.onclick = () => termOpen();
+document.addEventListener('click', e => {
+ const trigger = e.target.closest && e.target.closest('[data-term]');
+ if(!trigger) return;
+ e.preventDefault();
+ termOpen();
+});
 document.addEventListener('keydown', e => {
  if(e.key !== 'Escape' || !termIsOpen) return;
  const i = $('#cliIn');
