@@ -2031,13 +2031,13 @@ html.is-mobile.hlock #toast{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 #privPage{overflow-x:hidden;overflow-y:auto;max-width:100%;text-align:left;overscroll-behavior:contain;scroll-behavior:auto;
   padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);box-sizing:border-box}
 #privPage *,#privPage *::before,#privPage *::after{box-sizing:border-box}
-#privPage .pv-bar{margin:0;width:100%;min-width:0;gap:8px;flex-wrap:nowrap;
-  padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,calc((100% - 760px)/2)) 10px}
-#privPage .pv-logo{min-width:0;margin:0 auto 0 2px}
-#privPage .pv-main{width:100%;max-width:760px;margin:0 auto;min-width:0;padding:26px 18px calc(48px + env(safe-area-inset-bottom,0px))}
+#privPage .pv-bar{margin:0;width:100%;min-width:0;gap:10px;flex-wrap:nowrap;
+  padding:calc(10px + env(safe-area-inset-top,0px)) 18px 10px}
+#privPage .pv-logo{min-width:0;margin:0 auto 0 4px}
+#privPage .pv-main{width:100%;max-width:760px;margin:0 auto;min-width:0;padding:26px 18px 48px}
 #privPage .pv-card,#privPage .pv-hero{min-width:0;max-width:100%}
 #privPage .pv-card{text-align:left;overflow-wrap:anywhere;word-break:normal}
-#privPage .pv-card h2{align-items:center;flex-wrap:wrap}
+#privPage .pv-card h2{align-items:baseline;flex-wrap:wrap}
 #privPage .pv-lead,#privPage .pv-kicker,#privPage .pv-s{text-align:left;overflow-wrap:anywhere}
 #privPage .pv-btn{max-width:100%;word-break:break-word;overflow-wrap:anywhere;text-align:center}
 #privPage .pv-tags{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr))}
@@ -2046,12 +2046,42 @@ html.is-mobile.hlock #toast{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 #privPage .pv-list{padding-left:20px}
 #privPage::before{animation:none}           /* o fundo animado por baixo de uma barra com blur obrigava a repintar tudo a cada frame */
 html.is-mobile #privPage{background:linear-gradient(170deg,var(--a),var(--b))}
-html.is-mobile #privPage .pv-bar{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(18,52,96,.78);border-radius:0 0 18px 18px}
-html.is-mobile #privPage .pv-main{padding:20px 14px calc(40px + env(safe-area-inset-bottom,0px))}
+html.is-mobile #privPage .pv-bar{-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);background:rgba(255,255,255,.2);border-radius:0 0 22px 22px}
+html.is-mobile #privPage .pv-main{padding:20px 14px 40px}
 html.is-mobile #privPage .pv-card{padding:16px 15px;margin:10px 0}
 html.is-mobile #privPage .pv-chips li,html.is-mobile #privPage .pv-chips li{-webkit-backdrop-filter:none;backdrop-filter:none}
-html.is-mobile #privPage .pv-hero h1{font-size:clamp(34px,10.5vw,46px)}
+html.is-mobile #privPage .pv-hero h1{font-size:clamp(38px,8vw,60px)}
 @media (max-width:380px){#privPage .pv-logo{font-size:22px}#privPage .pv-seg button{padding:6px 9px}}
+
+/* Privacy and Terms share the same legal-page frame; only the notice content differs. */
+#privPage .terms-shell{width:min(100% - 32px,760px);margin:0 auto;padding:0 0 28px}
+#privPage .terms-bar{min-height:60px;border-radius:0 0 22px 22px;background:rgba(255,255,255,.2)}
+#privPage .pv-back{flex:none;color:#fff;text-decoration:none}
+#privPage .pv-seg{flex:none}
+#privPage .pv-logo .lg{display:inline-block;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 8%,#8cdaff 10% 25%,#2087c4 47%,#15466f 72%);box-shadow:inset -3px -3px 6px rgba(7,38,78,.35),0 2px 8px rgba(10,30,60,.24)}
+#privPage .pv-seg button{padding:6px 12px;border:0;border-radius:999px;color:rgba(255,255,255,.9);background:transparent;font-family:var(--sans);font-size:13px;font-weight:700;line-height:normal;letter-spacing:.03em;cursor:pointer}
+#privPage .pv-seg button[aria-pressed="true"]{color:var(--acc);background:#fff}
+#privPage .pv-kicker{margin:0 0 8px}
+#privPage .pv-lead{margin:0 0 10px}
+#privPage .pv-s{opacity:.9}
+#privPage .pv-card{padding:clamp(18px,3vw,22px);border:1px solid rgba(255,255,255,.62)}
+#privPage .pv-n{flex:none}
+#privPage .terms-toc-label{flex-basis:100%;margin:0 0 2px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.86}
+#privPage .terms-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;margin-top:12px;padding:18px 4px 6px;border-top:1px solid rgba(255,255,255,.45);font-size:13px}
+#privPage .terms-footer nav{display:flex;flex-wrap:wrap;gap:8px 20px}
+#privPage .terms-footer a{color:#14314f;font-weight:650}
+#privPage .terms-footer a[aria-current="page"]{text-decoration-thickness:2px;text-underline-offset:4px}
+#privPage .terms-footer p{margin:0}
+@media(max-width:520px){
+  #privPage .terms-shell{width:min(100% - 22px,760px)}
+  #privPage .terms-bar{min-height:58px;gap:8px;padding-inline:12px}
+  #privPage .pv-main{padding:20px 14px 40px}
+  #privPage .pv-card{padding:16px 15px;margin:10px 0}
+  #privPage .terms-footer{align-items:flex-start;flex-direction:column}
+}
+html.xmas #privPage,html.xmas.is-mobile #privPage{background:linear-gradient(178deg,#0f1f45 0%,#25427c 46%,#5f5a9a 80%,#b97a8e 100%)}
+html.xmas #privPage{color:#fff8e8}
+html.xmas #privPage .pv-logo,html.xmas #privPage .pv-hero h1{font-family:"Mountains of Christmas",var(--serif);font-weight:700;color:#fff8e8;text-shadow:0 3px 0 #b3202a,0 0 24px rgba(255,216,107,.38)}
 
 /* 3) Ligação «Privacidade» no rodapé da landing (telemóvel): ficava na cor de destaque, quase invisível sobre o fundo escuro */
 html.is-mobile body:has(main.lnd) footer .priv-link,

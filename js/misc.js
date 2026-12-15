@@ -300,6 +300,14 @@ $('#inst').onclick=async()=>{
  installEv=null;$('#inst').hidden=true;
   toast(r.outcome=='accepted'?tr('Installing Skylab…'):tr('No problem, maybe later'));
 };
+document.addEventListener('click',e=>{
+ const trigger=e.target.closest&&e.target.closest('.skylab-footer [data-act="install"]');
+ if(!trigger)return;
+ e.preventDefault();
+ const installButton=$('#inst');
+ if(installEv&&installButton)installButton.click();
+ else toast(LANG==='pt'?'A instalação ainda não está disponível neste navegador.':'Install is not available in this browser yet.');
+});
 addEventListener('appinstalled',()=>{installEv=null;$('#inst').hidden=true;toast(tr('Skylab installed'))});
 if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost' || location.hostname==='127.0.0.1')) {
   navigator.serviceWorker.register('sw.js').catch(e => console.warn('[SW Registration Error]', e));
