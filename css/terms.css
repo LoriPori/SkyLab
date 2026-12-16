@@ -62,7 +62,7 @@
 .terms-shell {
   width: min(100% - 32px, 760px);
   margin-inline: auto;
-  padding: 0 0 28px;
+  padding: 0;
 }
 
 .terms-skip {
