@@ -2054,7 +2054,7 @@ html.is-mobile #privPage .pv-hero h1{font-size:clamp(38px,8vw,60px)}
 @media (max-width:380px){#privPage .pv-logo{font-size:22px}#privPage .pv-seg button{padding:6px 9px}}
 
 /* Privacy and Terms share the same legal-page frame; only the notice content differs. */
-#privPage .terms-shell{width:min(100% - 32px,760px);margin:0 auto;padding:0 0 28px}
+#privPage .terms-shell{width:min(100% - 32px,760px);margin:0 auto;padding:0}
 #privPage .terms-bar{min-height:60px;border-radius:0 0 22px 22px;background:rgba(255,255,255,.2)}
 #privPage .pv-back{flex:none;color:#fff;text-decoration:none}
 #privPage .pv-seg{flex:none}

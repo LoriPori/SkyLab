@@ -28,10 +28,22 @@ self.addEventListener('push',e=>{
 });
 self.addEventListener('notificationclick',e=>{
   e.notification.close();
-  let url=(e.notification.data&&e.notification.data.url)||'./';
-  try{ if(new URL(url,location.href).origin!==location.origin) url='./'; }catch(_){ url='./'; }   // só abre páginas do próprio site
-  e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>{
-    for(const c of l) if('focus' in c) return c.focus();
-    return clients.openWindow(url);
+  let target;
+  try{
+    target=new URL((e.notification.data&&e.notification.data.url)||'./',location.href);
+    if(target.origin!==location.origin) target=new URL('./',location.href);
+  }catch(_){ target=new URL('./',location.href); }   // só abre páginas do próprio site
+  e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(async list=>{
+    const client=list.find(c=>'focus' in c);
+    if(client){
+      if('navigate' in client){
+        try{
+          const navigated=await client.navigate(target.href);
+          if(navigated)return navigated.focus();
+        }catch(_){}
+      }
+      return client.focus();
+    }
+    return clients.openWindow(target.href);
   }));
 });

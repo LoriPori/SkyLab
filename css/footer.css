@@ -1,3 +1,12 @@
+/* Keep the footer surface flush with the document edge; its own safe-area padding is inside the footer. */
+.wrap:has(> footer.skylab-footer:not([hidden])) {
+  padding-bottom: 0;
+}
+
+body.landing-shell .wrap:has(.lx-landing):has(> footer.skylab-footer:not([hidden])) {
+  padding-bottom: 0;
+}
+
 /* Skylab footer · compact weather-observatory horizon */
 .skylab-footer {
   --sf-accent: var(--acc);
