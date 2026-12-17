@@ -112,12 +112,15 @@ html.xmas .xm-field--skylab{padding-bottom:0!important}
 @keyframes xmBob{50%{transform:translateY(-2px) rotate(1deg)}}
 .xm-chars .r2{animation:none!important}
 @media (max-width:480px){.xm-chars svg:nth-child(n+5){display:none}}
-html.xmas footer:not(.skylab-footer):not(.terms-footer){position:relative;z-index:2;margin:0!important;padding:16px 18px 66px!important;border-radius:20px!important;background:rgba(255,250,240,.97)!important;color:#35506f!important;text-shadow:none!important;transform:rotate(-1deg) translateY(12px);box-shadow:0 14px 26px -14px rgba(10,40,70,.55);outline:1.5px dashed rgba(179,32,42,.3);outline-offset:-6px;line-height:1.7}
-html.xmas footer:not(.skylab-footer):not(.terms-footer) a,html.xmas footer:not(.skylab-footer):not(.terms-footer) .priv-link,html.xmas.is-mobile body footer:not(.skylab-footer):not(.terms-footer) .priv-link,html.xmas.is-mobile body:has(main.lnd) footer:not(.skylab-footer):not(.terms-footer) a,html.xmas.is-mobile body:has(main.lnd) footer:not(.skylab-footer):not(.terms-footer) .priv-link,html.xmas.is-mobile body:has(main.lnd) footer:not(.skylab-footer):not(.terms-footer) .priv-link:visited{color:var(--xm-red)!important;font-weight:700}
-html.xmas footer:not(.skylab-footer):not(.terms-footer)::before{content:"";position:absolute;left:8px;right:8px;top:-9px;height:14px;border-radius:14px 14px 4px 4px;pointer-events:none;
+html.xmas footer:not(.skylab-footer){position:relative;z-index:2;margin:0!important;padding:16px 18px 66px!important;border-radius:20px!important;background:rgba(255,250,240,.97)!important;color:#35506f!important;text-shadow:none!important;transform:rotate(-1deg) translateY(12px);box-shadow:0 14px 26px -14px rgba(10,40,70,.55);outline:1.5px dashed rgba(179,32,42,.3);outline-offset:-6px;line-height:1.7}
+html.xmas footer:not(.skylab-footer) a,html.xmas footer:not(.skylab-footer) .priv-link,html.xmas.is-mobile body footer:not(.skylab-footer) .priv-link,html.xmas.is-mobile body:has(main.lnd) footer:not(.skylab-footer) a,html.xmas.is-mobile body:has(main.lnd) footer:not(.skylab-footer) .priv-link,html.xmas.is-mobile body:has(main.lnd) footer:not(.skylab-footer) .priv-link:visited{color:var(--xm-red)!important;font-weight:700}
+html.xmas footer:not(.skylab-footer)::before{content:"";position:absolute;left:8px;right:8px;top:-9px;height:14px;border-radius:14px 14px 4px 4px;pointer-events:none;
   background:radial-gradient(circle at 12px 12px,#fff 0 9px,transparent 10px) 0 0/30px 14px repeat-x,#fff;box-shadow:0 -2px 0 #fff;-webkit-mask:linear-gradient(#000 60%,transparent);mask:linear-gradient(#000 60%,transparent)}
-html.xmas footer:not(.skylab-footer):not(.terms-footer)::after{content:"";position:absolute;left:-60vw;right:-60vw;bottom:-90px;height:134px;z-index:5;pointer-events:none;
+html.xmas footer:not(.skylab-footer)::after{content:"";position:absolute;left:-60vw;right:-60vw;bottom:-90px;height:134px;z-index:5;pointer-events:none;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 440 25' preserveAspectRatio='none'%3E%3Cpath d='M0 25V12C50 0 100 0 150 10s90 10 140 0 90-10 150 4v11z' fill='%23fff'/%3E%3C/svg%3E") repeat-x top/440px 25px,linear-gradient(#fff,#fff) 0 24px/100% 100% no-repeat}
+/* Keep the Christmas footer look on legal pages, but contain its snow and spacing inside the footer box. */
+html.xmas footer.terms-footer{margin:12px 0 0!important;padding:16px 18px 30px!important;transform:none!important}
+html.xmas footer.terms-footer::after{left:0;right:0;bottom:0;height:24px}
 html.xmas .db-badge{color:#35506f}
 
 @media (prefers-reduced-motion:reduce){.xm-lights::before,.xm-lights::after,.xm-chars svg{animation:none}}
