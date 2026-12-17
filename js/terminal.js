@@ -603,9 +603,9 @@ class Out{
    8. TERMINAL CLASS  — state, input handling, routing
    ===================================================================== */
 class Terminal{
- constructor({ outEl, inEl, psEl, scrollEl }){
-  const HIST0 = (Array.isArray(lsGet('termHist')) ? lsGet('termHist') : []).filter(x => typeof x === 'string').slice(-CFG.histMax);
-  Object.assign(this, { outEl, inEl, psEl, scrollEl, history:HIST0, hIdx:HIST0.length, draft:'', ctx:null, busy:false, lastText:'', theme:'modern' });
+ constructor({ outEl, inEl, psEl, scrollEl, submitHandler = null, historyKey = 'termHist' }){
+  const HIST0 = (Array.isArray(lsGet(historyKey)) ? lsGet(historyKey) : []).filter(x => typeof x === 'string').slice(-CFG.histMax);
+  Object.assign(this, { outEl, inEl, psEl, scrollEl, submitHandler, historyKey, history:HIST0, hIdx:HIST0.length, draft:'', ctx:null, busy:false, lastText:'', theme:'modern' });
   this.inEl.addEventListener('keydown', e => this.onKey(e));
   const hlSpan = inEl.parentElement && inEl.parentElement.querySelector('.cli-hl > span');
   if(hlSpan){                                                   // camada colorida por baixo do <input> (texto do input é transparente)
@@ -629,14 +629,16 @@ class Terminal{
  scroll(){ this.scrollEl.scrollTop = this.scrollEl.scrollHeight; }
  setBusy(v){ this.busy = v; this.inEl.disabled = v; this.inEl.closest('.cli-prompt').classList.toggle('busy', v); if(!v) this.inEl.focus(); }
 
- async exec(raw){
+ async exec(raw, { recordHistory = true } = {}){
   let line = String(raw||'').trim();
   const bang = /^!(!|\d+)$/.exec(line);
   if(bang){ const i = bang[1] === '!' ? this.history.length : +bang[1]; line = this.history[i-1] || ''; if(!line){ this.block(raw).err('history: event not found'); return; } }
   if(!line) return;
   const out = this.block(line);
-if(this.history[this.history.length-1] !== line){ this.history.push(line); if(this.history.length > CFG.histMax) this.history.shift(); lsSet('termHist', this.history); }
-  this.hIdx = this.history.length; this.draft = '';
+if(recordHistory){
+   if(this.history[this.history.length-1] !== line){ this.history.push(line); if(this.history.length > CFG.histMax) this.history.shift(); lsSet(this.historyKey, this.history); }
+   this.hIdx = this.history.length; this.draft = '';
+  }
   let tokens;
   try{ tokens = tokenize(line); }catch(e){ out.err(`parse error: ${e.message}`); return; }
       if(!tokens.length) return;
@@ -744,9 +746,14 @@ if(this.history[this.history.length-1] !== line){ this.history.push(line); if(th
   }
  }
 
+ submit(raw){
+  if(typeof this.submitHandler === 'function') return this.submitHandler(String(raw || ''), this);
+  return this.exec(raw);
+ }
+
  onKey(e){
   const el = this.inEl;
-  if(e.key === 'Enter'){ e.preventDefault(); if(this.busy) return; const v = el.value; el.value = ''; this.exec(v); }
+  if(e.key === 'Enter'){ e.preventDefault(); if(this.busy) return; const v = el.value; el.value = ''; this.submit(v); }
   else if(e.key === 'ArrowUp'){
    e.preventDefault(); if(!this.history.length) return;
    if(this.hIdx === this.history.length) this.draft = el.value;
@@ -1834,11 +1841,16 @@ function termShell(){
  return ov;
 }
 
-function termOpen(){
+function termOpen(importedHistory){
  if(!isUserAuth()){
   authOpen();
   toast(LANG==='pt'?'Terminal restrito a utilizadores registados. Inicia sessão.':'Terminal restricted to registered users. Please sign in.');
   return;
+ }
+ if(Array.isArray(importedHistory)){
+  const history=importedHistory.filter(x=>typeof x==='string').slice(-(SkyTerm.CFG.histMax||200));
+  lsSet('termHist',history);
+  if(termInst){termInst.history=history.slice();termInst.hIdx=history.length;termInst.draft=''}
  }
  /* Na landing ainda não há cidade ativa: usa a cidade principal do utilizador ou Lisboa, em vez de ficar à espera para sempre */
  const hc = (typeof homeCity==='function') ? homeCity() : null;
@@ -1862,6 +1874,7 @@ function termOpen(){
  SkyTerm.setTheme(th);
  termInst.boot(place ? '' : `${pl.lat},${pl.lon}`);
  setTimeout(() => { const i = $('#cliIn'); if(i && termIsOpen) i.focus(); }, 380);
+ return true;
 }
 
 function termClose(){

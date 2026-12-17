@@ -61,6 +61,51 @@ const EXTREMES=[['Oymyakon','Sakha, Russia',63.46,142.79],['Cherrapunji','Meghal
 
 // Landing redesign pass: real instrument readouts, working terminal, and slower arrival.
 let lxLandingTerminal = null;
+const LX_TERMINAL_PREVIEW_KEY = 'lxTermPreviewCount';
+const LX_TERMINAL_USER_COUNT_KEY = 'lxTermUserCount';
+const LX_TERMINAL_HANDOFF_KEY = 'lxTermHandoffDone';
+const LX_TERMINAL_PREVIEW_MAX = 5;
+function lxTerminalStoredCount(key){
+  const value=Number(lsGet(key));
+  return Number.isFinite(value)?Math.max(0,Math.floor(value)):0;
+}
+function lxTerminalPreviewCount(){return lxTerminalStoredCount(LX_TERMINAL_PREVIEW_KEY)}
+function lxTerminalAuthenticated(){return typeof isUserAuth==='function'&&isUserAuth()}
+function lxTerminalUserKey(){
+  const user=typeof currentUser!=='undefined'&&currentUser?String(currentUser.id||currentUser.username||'user'):'guest';
+  return user.toLowerCase();
+}
+function lxTerminalUserCountKey(){return LX_TERMINAL_USER_COUNT_KEY+':'+lxTerminalUserKey()}
+function lxTerminalHandoffKey(){return LX_TERMINAL_HANDOFF_KEY+':'+lxTerminalUserKey()}
+function lxUpdateTerminalAccess(root){
+  const label=$('#lxTermAccess',root||document);
+  if(!label)return;
+  const count=lxTerminalPreviewCount(),left=Math.max(0,LX_TERMINAL_PREVIEW_MAX-count);
+  label.textContent=lxTerminalAuthenticated()
+    ?T2('FULL ACCESS · WINDOW OPENS AFTER COMMAND 5','ACESSO TOTAL · JANELA ABRE APÓS O COMANDO 5')
+    :left>0?T2('GUEST PREVIEW · '+left+' COMMAND'+(left===1?'':'S')+' LEFT','TESTE · RESTAM '+left+' COMANDO'+(left===1?'':'S'))
+    :T2('PREVIEW USED · SIGN IN FOR FULL ACCESS','TESTE ESGOTADO · INICIA SESSÃO PARA ACEDER');
+}
+async function lxSubmitLandingCommand(raw,terminal,root){
+  const line=String(raw||'').trim();
+  if(!line||!terminal||terminal.busy)return false;
+  const authenticated=lxTerminalAuthenticated();
+  const count=authenticated?lxTerminalStoredCount(lxTerminalUserCountKey()):lxTerminalPreviewCount();
+  if(!authenticated&&count>=LX_TERMINAL_PREVIEW_MAX){
+    if(typeof authOpen==='function')authOpen();
+    toast(T2('Preview limit reached. Sign in to continue in the full Terminal.','Limite de teste atingido. Inicia sessão para continuar no Terminal completo.'));
+    lxUpdateTerminalAccess(root);
+    return false;
+  }
+  const next=count+1;
+  lsSet(authenticated?lxTerminalUserCountKey():LX_TERMINAL_PREVIEW_KEY,next);
+  lxUpdateTerminalAccess(root);
+  await terminal.exec(line);
+  if(authenticated&&next===LX_TERMINAL_PREVIEW_MAX&&!lsGet(lxTerminalHandoffKey())){
+    if(termOpen(terminal.history.slice()))lsSet(lxTerminalHandoffKey(),true);
+  }
+  return true;
+}
 let lxWorldInterval = null;
 let lxTelemetryInterval = null;
 let lxPendingScrollFrame = 0;
@@ -150,7 +195,7 @@ function lxUpgradeLanding(root) {
   if (oldTerm) {
     oldTerm.className = 'lx-terminal-window term-drawer lx-inline-terminal';
     oldTerm.setAttribute('aria-label', T2('Interactive Skylab command line with live weather data', 'Linha de comandos interativa do Skylab com dados meteorológicos em direto'));
-    oldTerm.innerHTML = '<div class="lx-term-top"><span><i></i><i></i><i></i></span><b>SKYLAB TERMINAL</b><small>LIVE · OPEN-METEO</small></div><div class="lx-term-session"><span>' + T2('Connected to the real Skylab command engine', 'Ligado ao motor real de comandos do Skylab') + '</span><span id="lxTermState">' + T2('Loading Lisbon context…', 'A carregar o contexto de Lisboa…') + '</span></div><div class="term-body cli lx-term-body" id="lxTermBody"><div class="cli-out lx-term-output" id="lxTermOutput" aria-live="polite"></div><div class="cli-prompt"><label class="cli-ps1" id="lxTermPs1" for="lxTermInput"></label><div class="cli-inw"><div class="cli-hl" aria-hidden="true"><span></span></div><input id="lxTermInput" class="lx-term-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="' + T2('Type a Skylab Terminal command', 'Escreve um comando do Terminal Skylab') + '"></div></div></div><div class="lx-term-quick" role="group" aria-label="' + T2('Example commands', 'Exemplos de comandos') + '"><span>' + T2('TRY', 'EXPERIMENTA') + '</span><button type="button" data-lx-command="now">now</button><button type="button" data-lx-command="daily">daily</button><button type="button" data-lx-command="calc dew_point">calc dew_point</button><button type="button" data-lx-command="help">help</button></div><div class="lx-term-foot">' + T2('Type any command · ↑ and ↓ browse history · Tab completes commands', 'Escreve um comando · ↑ e ↓ percorrem o histórico · Tab completa comandos') + '</div>';
+    oldTerm.innerHTML = '<div class="lx-term-top"><span><i></i><i></i><i></i></span><b>SKYLAB TERMINAL</b><small>LIVE · OPEN-METEO</small></div><div class="lx-term-session"><span id="lxTermAccess"></span><span id="lxTermState">' + T2('Loading Lisbon context…', 'A carregar o contexto de Lisboa…') + '</span></div><div class="term-body cli lx-term-body" id="lxTermBody"><div class="cli-out lx-term-output" id="lxTermOutput" aria-live="polite"></div><div class="cli-prompt"><label class="cli-ps1" id="lxTermPs1" for="lxTermInput"></label><div class="cli-inw"><div class="cli-hl" aria-hidden="true"><span></span></div><input id="lxTermInput" class="lx-term-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="' + T2('Type a Skylab Terminal command', 'Escreve um comando do Terminal Skylab') + '"></div></div></div><div class="lx-term-quick" role="group" aria-label="' + T2('Example commands', 'Exemplos de comandos') + '"><span>' + T2('TRY', 'EXPERIMENTA') + '</span><button type="button" data-lx-command="now">now</button><button type="button" data-lx-command="daily">daily</button><button type="button" data-lx-command="calc dew_point">calc dew_point</button><button type="button" data-lx-command="help">help</button></div><div class="lx-term-foot">' + T2('Type any command · ↑ and ↓ browse history · Tab completes commands', 'Escreve um comando · ↑ e ↓ percorrem o histórico · Tab completa comandos') + '</div>';
   }
 
   const santa = $('.lx-santa', root);
@@ -174,8 +219,9 @@ function lxInitTerminal(root) {
   if (!window.SkyTerm || !SkyTerm.Terminal) return;
   const outEl = $('#lxTermOutput', root), inEl = $('#lxTermInput', root);
   if (!outEl || !inEl) return;
-  lxLandingTerminal = new SkyTerm.Terminal({ outEl: outEl, inEl: inEl, psEl: $('#lxTermPs1', root), scrollEl: $('#lxTermBody', root) });
-  const request = lxLandingTerminal.exec('fetch -loc 38.7223,-9.1393');
+  lxLandingTerminal = new SkyTerm.Terminal({ outEl: outEl, inEl: inEl, psEl: $('#lxTermPs1', root), scrollEl: $('#lxTermBody', root), historyKey: 'lxTermHistory', submitHandler: function (line, terminal) { return lxSubmitLandingCommand(line, terminal, root); } });
+  lxUpdateTerminalAccess(root);
+  const request = lxLandingTerminal.exec('fetch -loc 38.7223,-9.1393', { recordHistory: false });
   request.then(function () { const state = $('#lxTermState', root); if (state) state.textContent = lxLandingTerminal.ctx ? T2('LISBON · CONTEXT READY', 'LISBOA · CONTEXTO PRONTO') : T2('REQUEST FAILED · TRY FETCH -LOC LISBON', 'ERRO NA CONSULTA · TENTA FETCH -LOC LISBON'); }).catch(function () { const state = $('#lxTermState', root); if (state) state.textContent = T2('REQUEST FAILED · TRY FETCH -LOC LISBON', 'ERRO NA CONSULTA · TENTA FETCH -LOC LISBON'); });
 }
 async function lxWorldLoad(root) {
@@ -442,7 +488,7 @@ function lxLandingClick(e) {
     const input = $('#lxTermInput');
     if (input && lxLandingTerminal && !lxLandingTerminal.busy) {
       input.value = button.dataset.lxCommand;
-      lxLandingTerminal.exec(input.value);
+      lxLandingTerminal.submit(input.value);
       input.value = '';
       input.focus();
     }
