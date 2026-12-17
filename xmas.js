@@ -73,7 +73,7 @@
 
  function buildField(){
   var ft=doc.querySelector('footer');if(!ft||ft.parentNode.classList.contains('xm-field'))return;
-  var f=el('div','xm-field');ft.parentNode.insertBefore(f,ft);
+  var f=el('div','xm-field'+(ft.classList.contains('skylab-footer')?' xm-field--skylab':''));ft.parentNode.insertBefore(f,ft);
   f.appendChild(el('div','xm-bg'));
   f.appendChild(el('div','xm-chars',sm('s1','#c0392b')+dr('r1','#ff2a2a')+sm('s2','#1f7a4d')+dr('r2','#c0392b')+sm('s1','#2457c5')+dr('r1','#c0392b')));
   f.appendChild(ft);
