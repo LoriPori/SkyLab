@@ -341,6 +341,10 @@
   overflow-wrap: anywhere;
 }
 
+.terms-page > .terms-shell > .terms-footer {
+  margin-bottom: 0 !important;
+}
+
 .terms-footer {
   display: flex;
   flex-wrap: wrap;

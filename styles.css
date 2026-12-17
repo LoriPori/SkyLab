@@ -1840,6 +1840,8 @@ html.is-mobile .ticker{margin:0;padding:14px 16px;min-height:56px;border-radius:
 html.is-mobile .ticker .spark{color:var(--acc)}
 html.is-mobile .ticker .tkb{opacity:1;color:#35506f;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical}
 html.is-mobile footer:not(.skylab-footer){margin:var(--m-gap) 0 calc(var(--m-bar) + 4px);padding:14px 16px;border-radius:20px;background:var(--m-card);color:var(--m-mut);text-shadow:none;font-size:12.5px;line-height:1.6;text-align:center}
+/* Privacy is a fixed full-screen page; do not reserve the app's fixed mobile-nav space beneath its footer. */
+html.is-mobile #privPage footer.terms-footer{margin-bottom:0!important}
 html.is-mobile footer:not(.skylab-footer) a{color:var(--acc);font-weight:600}
 html.is-mobile body:has(main.lnd) footer:not(.skylab-footer){margin-bottom:calc(22px + env(safe-area-inset-bottom,0px));background:rgba(9,30,60,.4);color:#fff}
 html.is-mobile body:has(main.lnd) footer:not(.skylab-footer) a{color:#fff;text-decoration:underline}
@@ -2067,7 +2069,7 @@ html.is-mobile #privPage .pv-hero h1{font-size:clamp(38px,8vw,60px)}
 #privPage .pv-card{padding:clamp(18px,3vw,22px);border:1px solid rgba(255,255,255,.62)}
 #privPage .pv-n{flex:none}
 #privPage .terms-toc-label{flex-basis:100%;margin:0 0 2px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.86}
-#privPage .terms-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;margin-top:12px;padding:18px 4px 6px;border-top:1px solid rgba(255,255,255,.45);font-size:13px}
+#privPage .terms-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;margin-top:12px;margin-bottom:0!important;padding:18px 4px 6px;border-top:1px solid rgba(255,255,255,.45);font-size:13px}
 #privPage .terms-footer nav{display:flex;flex-wrap:wrap;gap:8px 20px}
 #privPage .terms-footer a{color:#14314f;font-weight:650}
 #privPage .terms-footer a[aria-current="page"]{text-decoration-thickness:2px;text-underline-offset:4px}

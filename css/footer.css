@@ -1,5 +1,5 @@
-/* Keep the footer surface flush with the document edge; its own safe-area padding is inside the footer. */
-.wrap:has(> footer.skylab-footer:not([hidden])) {
+/* Explicit page class avoids relying on :has() for the viewport-height/footer edge layout. */
+.wrap.skylab-page {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
@@ -7,11 +7,15 @@
   padding-bottom: 0 !important;
 }
 
-.wrap:has(> #main + footer.skylab-footer:not([hidden])) > #main {
+.wrap.skylab-page > #main {
   flex: 1 0 auto;
 }
 
-body.landing-shell .wrap:has(.lx-landing):has(> footer.skylab-footer:not([hidden])) {
+.wrap.skylab-page > footer.skylab-footer {
+  margin-bottom: 0 !important;
+}
+
+body.landing-shell .wrap.skylab-page {
   padding-bottom: 0 !important;
 }
 
