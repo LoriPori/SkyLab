@@ -1,3 +1,24 @@
+/* Explicit page class avoids relying on :has() for the viewport-height/footer edge layout. */
+.wrap.skylab-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-bottom: 0 !important;
+}
+
+.wrap.skylab-page > #main {
+  flex: 1 0 auto;
+}
+
+.wrap.skylab-page > footer.skylab-footer {
+  margin-bottom: 0 !important;
+}
+
+body.landing-shell .wrap.skylab-page {
+  padding-bottom: 0 !important;
+}
+
 /* Skylab footer · compact weather-observatory horizon */
 .skylab-footer {
   --sf-accent: var(--acc);
