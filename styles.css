@@ -2034,7 +2034,7 @@ html.is-mobile.hlock #toast{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 #privPage .pv-bar{margin:0;width:100%;min-width:0;gap:10px;flex-wrap:nowrap;
   padding:calc(10px + env(safe-area-inset-top,0px)) 18px 10px}
 #privPage .pv-logo{min-width:0;margin:0 auto 0 4px}
-#privPage .pv-main{width:100%;max-width:760px;margin:0 auto;min-width:0;padding:26px 18px 48px}
+#privPage .pv-main{flex:1 0 auto;width:100%;max-width:760px;margin:0 auto;min-width:0;padding:26px 18px 48px}
 #privPage .pv-card,#privPage .pv-hero{min-width:0;max-width:100%}
 #privPage .pv-card{text-align:left;overflow-wrap:anywhere;word-break:normal}
 #privPage .pv-card h2{align-items:baseline;flex-wrap:wrap}
@@ -2054,7 +2054,7 @@ html.is-mobile #privPage .pv-hero h1{font-size:clamp(38px,8vw,60px)}
 @media (max-width:380px){#privPage .pv-logo{font-size:22px}#privPage .pv-seg button{padding:6px 9px}}
 
 /* Privacy and Terms share the same legal-page frame; only the notice content differs. */
-#privPage .terms-shell{width:min(100% - 32px,760px);margin:0 auto;padding:0}
+#privPage .terms-shell{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;width:min(100% - 32px,760px);margin:0 auto;padding:0}
 #privPage .terms-bar{min-height:60px;border-radius:0 0 22px 22px;background:rgba(255,255,255,.2)}
 #privPage .pv-back{flex:none;color:#fff;text-decoration:none}
 #privPage .pv-seg{flex:none}

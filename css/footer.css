@@ -1,10 +1,18 @@
 /* Keep the footer surface flush with the document edge; its own safe-area padding is inside the footer. */
 .wrap:has(> footer.skylab-footer:not([hidden])) {
-  padding-bottom: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-bottom: 0 !important;
+}
+
+.wrap:has(> #main + footer.skylab-footer:not([hidden])) > #main {
+  flex: 1 0 auto;
 }
 
 body.landing-shell .wrap:has(.lx-landing):has(> footer.skylab-footer:not([hidden])) {
-  padding-bottom: 0;
+  padding-bottom: 0 !important;
 }
 
 /* Skylab footer · compact weather-observatory horizon */
