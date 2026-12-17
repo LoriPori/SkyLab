@@ -151,7 +151,7 @@ async function handle(request, env, ctx, url) {
   }
 
   // ---- ROTAS METEOROLÓGICAS: limite em memória por IP ------------------
-  const cls = /^\/(clouds|owm|rv)\//.test(p) ? ['tiles', 900] : p.startsWith('/gfs/') ? ['gfs', 60] : p === '/grid' ? ['grid', 150] : (p === '/marine' || p === '/normals') ? ['om', 40] : ['misc', 120];
+  const cls = /^\/(clouds|owm|rv)\//.test(p) ? ['tiles', 900] : p.startsWith('/gfs/') ? ['gfs', 240] : p === '/grid' ? ['grid', 150] : (p === '/marine' || p === '/normals') ? ['om', 40] : ['misc', 120];
   const lim = memLimit(cls[0] + '|' + sec.ipHash, cls[1], 60000);
   if (lim.retry) {
     if (lim.severe) recordFailure(sec, 'flood', cls[0], 3);
@@ -280,7 +280,7 @@ async function handle(request, env, ctx, url) {
   if (rv) return rvRoute(rv, cors);
 
   if (p === '/boot') return bootRoute(url, env, cors);
-  if (p === '/gfs/manifest' || p.startsWith('/gfs/f/')) return gfsRoute(p, env, cors);
+  if (p === '/gfs/manifest' || p.startsWith('/gfs/f/') || p.startsWith('/gfs/a/')) return gfsRoute(p, env, cors);
   if (p === '/pressure') return pressureRoute(env, cors);
   if (p === '/marine') return marineRoute(url, env, cors);
   if (p === '/normals') return normalsRoute(url, env, cors);
@@ -1770,6 +1770,7 @@ async function pressureRoute(env, cors) {
    Variável do worker (Settings → Variables): GFS_BASE = https://<projeto>.supabase.co/storage/v1/object/public/gfs
      /gfs/manifest                    → manifest.json do ciclo mais recente (cache 5 min)
      /gfs/f/<AAAAMMDDHH>/<campo>.bin  → <ciclo>/<campo>.bin.gz, imutável (o ciclo faz parte do URL); servido em gzip (o cliente descomprime)
+     /gfs/a/<AAAAMMDDHH>/<nome>.bin   → <ciclo>/a/<nome>.bin.gz (mapas por hora, perfis e histórico SLA2), mesma regra
    Se a variável faltar ou o ciclo não existir: 503/404 e o cliente cai no método antigo (/grid e /pressure). */
 async function gfsRoute(p, env, cors) {
   const jh = { ...cors, 'Content-Type': 'application/json; charset=utf-8' };
@@ -1786,6 +1787,14 @@ async function gfsRoute(p, env, cors) {
       const r = await get('manifest.json', 300);
       if (!r.ok) return new Response(JSON.stringify({ error: 'sem dados' }), { status: 404, headers: jh });
       return new Response(r.body, { headers: { ...jh, 'Cache-Control': 'public, max-age=300' } });
+    }
+    // atmos (SLA2): /gfs/a/<ciclo>/<mapa m006_wind | perfil p_r3c11 | histórico h_r3c11>.bin → <ciclo>/a/<nome>.bin.gz, imutável
+    const am = /^\/gfs\/a\/(\d{10})\/(m\d{3}_(?:wind|temp|pmsl)|[ph]_r[0-5]c(?:[0-9]|1[01]))\.bin$/.exec(p);
+    if (am) {
+      const ra = await get(`${am[1]}/a/${am[2]}.bin.gz`, 31536000);
+      if (!ra.ok) return new Response(JSON.stringify({ error: 'sem dados' }), { status: 404, headers: jh });
+      return new Response(ra.body, { headers: { ...cors, 'Content-Type': 'application/octet-stream',
+        'Cache-Control': 'public, max-age=31536000, immutable' } });
     }
     const m = /^\/gfs\/f\/(\d{10})\/(wind|temp|pmsl)\.bin$/.exec(p);
     if (!m) return new Response(JSON.stringify({ error: 'Not found' }), { status: 404, headers: jh });

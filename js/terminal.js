@@ -1891,3 +1891,67 @@ document.addEventListener('keydown', e => {
  if(i && i.value){ i.value = ''; return; }
  termClose();
 });
+
+/* ============ CLI: gfs — estado dos tiles GFS (manifest + teste do contrato SLA2) ============ */
+SkyTerm.commands.register('gfs', {
+  group: 'data',
+  usage: 'gfs [--status] [--lat <deg> --lon <deg>]',
+  summary: 'GFS tile service: manifest, data age and a decode test of the atmosphere tiles',
+  flags: {
+    status: { type: 'bool', help: 'Print the manifest and run the contract check (default)' },
+    lat: { type: 'str', help: 'Latitude for the tile test (default: current city)' },
+    lon: { type: 'str', help: 'Longitude for the tile test (default: current city)' }
+  },
+  examples: ['gfs', 'gfs --status', 'gfs --lat 38.7 --lon -9.1'],
+  complete() { return ['--status', '--lat', '--lon']; },
+
+  async run({ term, out, flags }) {
+    if (typeof SkyAtm === 'undefined') throw new Error('The atmosphere engine (atmos.js) is not loaded.');
+    const ref = term.ctx && term.ctx.place ? term.ctx.place : (typeof place !== 'undefined' ? place : null);
+    let lat = ref ? Number(ref.lat) : NaN, lon = ref ? Number(ref.lon) : NaN;
+    const num = (v, name, lo, hi) => {
+      const x = Number(v);
+      if (String(v).trim() === '' || !Number.isFinite(x) || x < lo || x > hi)
+        throw new Error(`invalid --${name} '${v}' (expected a number from ${lo} to ${hi})`);
+      return x;
+    };
+    if (flags.lat !== undefined || flags.lon !== undefined) {
+      if (flags.lat === undefined || flags.lon === undefined) throw new Error('--lat and --lon must be given together.');
+      lat = num(flags.lat, 'lat', -90, 90);
+      lon = num(flags.lon, 'lon', -180, 360);
+    }
+    out.dim('Reading /gfs/manifest and decoding the profile and history tiles for the point…');
+    const s = await SkyAtm.status(lat, lon);
+    const age = ms => ms < 36e5 ? Math.round(ms / 6e4) + ' min' : (ms / 36e5).toFixed(1) + ' h';
+    const iso = ms => new Date(ms).toISOString().replace(':00.000Z', 'Z');
+    const mb = b => (b / 1e6).toFixed(1) + ' MB';
+    if (s.v1) {
+      out.section('SURFACE (v1)');
+      out.kv([['run', s.v1.run], ['valid', iso(s.v1.ts)], ['published', iso(s.v1.issued) + ' (' + age(Date.now() - s.v1.issued) + ' ago)']]);
+    }
+    if (s.atmos) {
+      const a = s.atmos;
+      out.section('ATMOS (av 2)');
+      out.kv([
+        ['cycle', a.cycle], ['valid', iso(a.ts) + ' (' + age(a.cycleAgeMs) + ' old)'],
+        ['published', iso(a.issued) + ' (' + age(a.issuedAgeMs) + ' ago)'],
+        ['levels (hPa)', a.levels.join(' ')], ['forecast hours', a.hours[0] + '…' + a.hours[a.hours.length - 1] + ' step ' + (a.hours[1] - a.hours[0])],
+        ['map files', a.maps + ' hours × 3 fields · ' + mb(a.bytes.maps)],
+        ['profile tiles', a.profileTiles + ' · ' + mb(a.bytes.profile)],
+        ['history tiles', a.historyTiles + ' · ' + a.historyCycles + ' analyses · ' + mb(a.bytes.history)]
+      ]);
+    }
+    for (const kind of ['profile', 'history']) {
+      const r = s[kind];
+      if (!r) continue;
+      out.section(kind.toUpperCase() + ' TILE ' + r.key + ' @ ' + s.point.lat.toFixed(2) + ', ' + s.point.lon.toFixed(2));
+      const f = (v, d) => v == null ? '—' : v.toFixed(d);
+      const rows = [['grid', r.nx + '×' + r.ny + ' · ' + r.nt + ' times · ' + r.npl + ' planes'], ['load + decode', r.ms + ' ms'], ['times (h)', r.times.join(' ')]];
+      if (kind === 'profile') rows.push(['T2 / Td2', f(r.sample.t2, 1) + ' / ' + f(r.sample.td2, 1) + ' °C'], ['surface pressure', f(r.sample.ps, 1) + ' hPa'], ['T850', f(r.sample.t850, 1) + ' °C'], ['Z500', f(r.sample.z500, 0) + ' gpm'], ['GFS CAPE', f(r.sample.cape, 0) + ' J/kg'], ['PWAT', f(r.sample.pwat, 1) + ' mm']);
+      else rows.push(['T850 oldest → newest', f(r.sample.t850_oldest, 1) + ' → ' + f(r.sample.t850_newest, 1) + ' °C']);
+      out.kv(rows);
+    }
+    if (s.errors.length) { out.line(); s.errors.forEach(e => out.err('✗ ' + e)); out.dim('A failing check means the pipeline output and the client disagree: see the [Atmos] lines in the browser console.'); }
+    else out.ok('✓ manifest, byte counts, headers and tile sizes all match.');
+  }
+});

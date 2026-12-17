@@ -1,13 +1,14 @@
-const C='skylab-v30';   // sobe sempre que mudares index.html / styles.css / js/: apaga a cache antiga no 'activate'
+const C='skylab-v31';   // sobe sempre que mudares index.html / styles.css / js/: apaga a cache antiga no 'activate'
+const KEEP=/^skylab-atmos/;   // cache dos tiles GFS (gerida pelo js/atmos.js, não pelo SW): nunca a apagues aqui
 /* A lista do 'install' tem de existir TODA, senão caches.addAll falha e o SW nunca activa (era o caso do app.js).
    Por isso: poucos ficheiros essenciais, cada um tolerante a falha; o resto entra na cache à medida que é usado. */
-const SHELL=['./','index.html','styles.css','landing.css','early.js','js/nowcast.js','js/nowcast_worker.js'];
+const SHELL=['./','index.html','styles.css','landing.css','early.js','js/nowcast.js','js/nowcast_worker.js','js/atmos.js'];
 self.addEventListener('install',e=>{
  self.skipWaiting();
  e.waitUntil(caches.open(C).then(c=>Promise.all(SHELL.map(u=>c.add(u).catch(()=>{})))));
 });
 self.addEventListener('activate',e=>e.waitUntil(
-  caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>clients.claim())
+  caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C&&!KEEP.test(k)).map(k=>caches.delete(k)))).then(()=>clients.claim())
 ));
 self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url);
