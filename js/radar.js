@@ -82,7 +82,11 @@ function tlBil(m,f,lat,lon){
   return f[r0+x0]*(1-tx)*(1-ty)+f[r0+x1]*tx*(1-ty)+f[r1+x0]*(1-tx)*ty+f[r1+x1]*tx*ty;
 }
 const tlTempReady=()=>!!(tlMan&&tlF.temp&&tlF.temp.run===tlMan.run);
-function tlTempAt(lat,lon){return tlTempReady()?tlBil(tlMan,tlF.temp.planes[0],lat,lon):NaN}
+let tlHr=0,tlTT=null,tlPT=null,tlN=0,tlTok=0,tlDeb=0,tlPlaying=false,tlAtm=null;   // M2: hora escolhida (h à frente de «agora»), grelhas da hora, nº de horas, ciclo
+function tlTempAt(lat,lon){
+  if(tlTT&&tlHr>0&&radarKind==='temp')return SkyAtm.bil(tlTT,0,lat,lon);        // M2: hora de previsão (tlTT só existe com a grelha pronta)
+  return tlTempReady()?tlBil(tlMan,tlF.temp.planes[0],lat,lon):NaN;
+}
 /* vento: grelha global em km/h, no formato que windSample/windBuild já usam (g.global) */
 async function tlWindGrid(){
   const c=await tlField('wind'),m=tlMan;if(!c||!m||c.run!==m.run)return null;
@@ -94,12 +98,121 @@ async function tlWindGrid(){
 }
 /* pressão: 1 nó em cada 3 (0,75°) → mesmo formato do /pressure (hPa, linha 0 = sul) */
 async function tlPressureGrid(){
+  if(tlPT&&tlHr>0&&radarKind==='temp')return tlPT;                  // M2: pressão da hora escolhida
   const c=await tlField('pmsl'),m=tlMan;if(!c||!m||c.run!==m.run)return null;
   if(tlPG&&tlPG.rid===c.run){tlPG.at=Date.now();return tlPG}
   const S=3,w=Math.floor(m.w/S),h=Math.floor((m.h-1)/S)+1,p=new Float32Array(w*h),f=c.planes[0];
   for(let y=0;y<h;y++)for(let x=0;x<w;x++)p[y*w+x]=f[y*S*m.w+x*S];
   tlPG={rid:c.run,w,h,st:m.st*S,lat0:m.lat0,lon0:m.lon0,p,at:Date.now(),run:new Date(m.ts).toISOString(),src:m.src||'NOAA/NCEP GFS 0.25°',ext:[]};
   return tlPG;
+}
+/* ============ M2 · barra de tempo GFS (vento e temperatura) ============
+   A barra reutiliza o #rsl/#rplay/#rtime dos radares. Valor = horas À FRENTE de «agora»: 0 = a análise v1 de hoje (caminho de código inalterado),
+   >0 = campos do bloco `atmos` (SkyAtm) interpolados no tempo. Isóbaras seguem a barra só no mapa de temperatura. Sem atmos → barra desativada, tudo como antes. */
+const tlFh=hr=>(tlAtm?Math.max(0,(Date.now()-tlAtm.ts)/36e5):0)+hr;
+const tlOn=()=>radarKind==='wind'||radarKind==='temp';
+const tlV0=name=>async()=>{const c=await tlField(name),m=tlMan;return c&&m&&c.run===m.run?{w:m.w,h:m.h,st:m.st,lat0:m.lat0,lon0:m.lon0,planes:c.planes}:null};
+let tlPlayId=0;
+async function tlTimeWind(hr){                                     // grelha de vento (km/h) no formato de windSample/windBuild
+  const g=await SkyAtm.fieldAt('wind',tlFh(hr),tlV0('wind'));
+  if(g.planes.length<2)throw new Error('vento sem 2 planos (u,v)');
+  const n=g.w*g.h,u=new Float32Array(n),v=new Float32Array(n),a=g.planes[0],b=g.planes[1];
+  for(let k=0;k<n;k++){u[k]=a[k]*3.6;v[k]=b[k]*3.6}
+  return{global:true,run:g.cycle,hr,s:g.lat0,n:g.lat0+(g.h-1)*g.st,w:g.lon0,e:g.lon0+360,rows:g.h,cols:g.w,st:g.st,u,v,z:99,t:Date.now()};
+}
+async function tlTimeTemp(hr){const g=await SkyAtm.fieldAt('temp',tlFh(hr),tlV0('temp'));g.hr=hr;return g}
+async function tlTimePress(hr){                                    // pressão: ~0,75°, mesmo formato do /pressure
+  const g=await SkyAtm.fieldAt('pmsl',tlFh(hr),tlV0('pmsl')),S=Math.max(1,Math.round(.75/g.st)),w=Math.floor(g.w/S),h=Math.floor((g.h-1)/S)+1,p=new Float32Array(w*h),f=g.planes[0];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++)p[y*w+x]=f[y*S*g.w+x*S];
+  return{rid:g.cycle+'|'+hr,hr,w,h,st:g.st*S,lat0:g.lat0,lon0:g.lon0,p,at:Date.now(),run:new Date(Date.now()+hr*36e5).toISOString(),src:'NOAA/NCEP GFS',ext:[]};
+}
+function tlPaint(){
+  const t=$('#rtime'),g=$('#rgfs');if(!t||!g||!tlAtm||!tlOn())return;
+  const L=LOC(),hhmm=d=>d.toLocaleTimeString(L,{hour:'2-digit',minute:'2-digit'});
+  if(tlHr>0){
+    const d=new Date(Math.round((Date.now()+tlHr*36e5)/36e5)*36e5);
+    t.textContent=`${d.toLocaleDateString(L,{weekday:'short'})} ${hhmm(d)} · +${tlHr} h`;
+    t.title='UTC '+d.toISOString().slice(0,16).replace('T',' ');
+  }else{t.textContent=tr('Current')+' · '+hhmm(new Date(tlAtm.ts));t.title=''}
+  const ageH=Math.max(0,Math.round((Date.now()-tlAtm.ts)/36e5)),cy=tlAtm.cycle.slice(8)+'Z';
+  g.hidden=false;
+  g.textContent=T2(`NOAA GFS run ${cy} · data ${ageH} h old · ${tlHr>0?'forecast':'analysis'}`,`NOAA GFS ciclo ${cy} · dados de há ${ageH} h · ${tlHr>0?'previsão':'análise'}`);
+}
+async function tlWindRefresh(){
+  if(windRaf&&windFld&&windGrid&&windCv){                           // partículas em andamento: troca só o campo e mantém-nas (sem piscar)
+    const keep=windP;windColour();windBuild(windFld.W,windFld.H);if(keep.length===windP.length)windP=keep;
+  }else await updateWindVectors();
+}
+async function tlApply(){
+  if(!tlOn()||!tlAtm)return;
+  const tok=++tlTok,hr=tlHr,kind=radarKind,live=()=>tok===tlTok&&kind===radarKind&&!!radarMap;
+  radarBuffering(true);
+  try{
+    if(kind==='wind'){
+      const g=hr>0?await tlTimeWind(hr):null;
+      if(!live())return;
+      windGrid=g;                                                   // null → windFetchGrid() volta à análise v1
+      await tlWindRefresh();
+    }else{
+      let tt=null,pt=null;
+      if(hr>0){const r=await Promise.all([tlTimeTemp(hr),tlTimePress(hr).catch(e=>{console.warn('[Atmos] isóbaras',e&&e.message);return null})]);tt=r[0];pt=r[1]}
+      if(!live())return;
+      tlTT=tt;tlPT=pt;
+      tempRender();tempStatus();
+      PG=null;PGp=null;PGfail=0;isoUpdate();                        // isóbaras e A/B recalculados para a hora escolhida
+    }
+    tlPaint();
+  }catch(e){
+    console.warn('[Atmos]',(e&&e.kind)||'erro',e&&e.message);
+    if(!live()||hr===0)return;
+    tlHr=0;tlTT=null;tlPT=null;tlPlaying=false;radarPlay=false;radarBtn();
+    const sl=$('#rsl');if(sl)sl.value=0;
+    const n=$('#rnote');if(n)n.textContent=T2('GFS forecast unavailable — showing the current analysis.','Previsão GFS indisponível — a mostrar a análise atual.');
+    tlApply();
+  }finally{if(tok===tlTok)radarBuffering(false)}
+}
+function tlSet(o,now){
+  if(!tlN)return;
+  tlHr=Math.max(0,Math.min(tlN,Math.round(+o)||0));
+  const sl=$('#rsl');if(sl&&+sl.value!==tlHr)sl.value=tlHr;
+  tlPaint();clearTimeout(tlDeb);
+  if(now)return tlApply();
+  tlDeb=setTimeout(tlApply,160);                                    // durante o arrasto só a última posição pede dados
+}
+async function tlPlayToggle(){
+  if(!tlN)return;
+  tlPlaying=!tlPlaying;radarPlay=tlPlaying;radarBtn();
+  if(!tlPlaying)return;
+  const id=++tlPlayId;
+  while(tlPlaying&&id===tlPlayId&&tlOn()&&radarMap){
+    await tlSet(tlHr+3>tlN?0:tlHr+3,true);                          // passos de 3 h; espera que cada hora esteja desenhada
+    await sleep(900);
+  }
+  if(id===tlPlayId){tlPlaying=false;radarPlay=false;radarBtn()}
+}
+function tlReset(){                                                  // ao trocar de camada ou fechar o mapa: volta a «agora»
+  const had=tlHr>0||!!tlTT||!!tlPT;
+  tlTok++;tlPlayId++;clearTimeout(tlDeb);tlPlaying=false;tlHr=0;tlTT=null;tlPT=null;tlN=0;
+  if(had){PG=null;PGp=null;PGfail=0}                                // isóbaras voltam à análise
+  const g=$('#rgfs');if(g){g.hidden=true;g.textContent=''}
+  const sl=$('#rsl');if(sl)sl.setAttribute('aria-label','Radar time');
+}
+async function tlBarInit(stale){
+  tlHr=0;tlTT=null;tlPT=null;tlN=0;tlAtm=null;tlPlaying=false;
+  const sl=$('#rsl'),pl=$('#rplay');
+  if(typeof SkyAtm==='undefined'||!sl||!pl)return;
+  try{
+    const{atmos:a}=await SkyAtm.manifest();
+    if(stale()||!tlOn())return;
+    const hs=a.hours.map(Number).filter(Number.isFinite),last=Math.max(...hs),ageH=Math.max(0,(Date.now()-a.ts)/36e5),N=Math.floor(last-ageH);
+    if(!(N>=1))return;                                              // ciclo demasiado antigo: não há horas à frente
+    tlAtm={ts:a.ts,issued:a.issued,cycle:a.cycle};tlN=N;
+    sl.min=0;sl.max=N;sl.step=1;sl.value=0;sl.disabled=false;pl.disabled=false;
+    sl.setAttribute('aria-label',T2('Forecast hours ahead (NOAA GFS)','Horas de previsão à frente (NOAA GFS)'));
+    radarPlay=false;radarBtn();
+    tlPaint();
+    SkyAtm.preload(radarKind==='wind'?['wind']:['temp','pmsl'],ageH).catch(()=>{});   // hora atual e vizinhas; o resto vem ao arrastar
+  }catch(e){console.warn('[Atmos]',e&&e.message)}                    // sem atmos: a barra fica desativada, tudo como antes
 }
 /* ===== Vento: partículas animadas (substitui as setas) ===== */
 let windTok=0,windT=0,windColL=null,windColG=null,windCv=null,windCx=null,windRaf=0,windLast=0,windGrid=null,windFld=null,windP=[];
@@ -134,6 +247,7 @@ function windEnsure(){
 
 /* grelha de vento sobre a área visível (+35% de margem), numa só chamada à Open-Meteo */
 async function windFetchGrid(b){                                   // vento na mesma grelha (e cache) da temperatura
+  if(tlHr>0&&radarKind==='wind'){try{const tg=await tlTimeWind(tlHr);if(tg)return tg}catch(e){console.warn('[Atmos] vento',e&&e.message)}}   // M2: hora de previsão
   try{const tg=await tlWindGrid();if(tg)return tg}catch(e){console.warn('[Tiles] vento',e.message)}   // 1.º: tiles próprios (global, sem pedidos ao arrastar)
   const z=tempZ(),st=tempStepOf(z),N=Math.round(360/st),jm=Math.floor(84/st);
   const dl=b.getNorth()-b.getSouth(),dg=b.getEast()-b.getWest();
@@ -425,6 +539,7 @@ function radarPane(){
  </div>
  <div id="rmap" role="application" aria-label="Weather radar map">Loading map…</div>
  <div class="rctl"><button class="pill dk" id="rplay" aria-label="Pause">❚❚</button><button type="button" class="ncbtn" id="rnc" aria-pressed="false" aria-label="${tr('Rain nowcast (optical flow)')}" title="${tr('Extrapolate the radar 60 minutes with optical flow')}" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.4V12l3 1.9"/></svg><span>${tr('Nowcast')}</span></button><input type="range" id="rsl" min="0" max="0" value="0" aria-label="Radar time"><span class="rtime" id="rtime"></span></div>
+ <div class="rgfs" id="rgfs" hidden></div>
  <div class="rleg" id="rleg"><span>Light</span><i></i><span>Heavy</span></div>
  <div class="rleg rleg2" id="rleg2" hidden><span>Rain rate</span><span id="rlmin">— mm/h</span><i id="rlbar"></i><span id="rlmax">— mm/h</span><span id="rlsrc"></span></div>
   <div class="rleg rleg3" id="rleg3" hidden><span class="tunit" id="tunit">°C</span><div class="tscale"><div class="tbar" id="tbar"></div><div class="tticks" id="tticks"></div></div><a class="tsrc" href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a></div>
@@ -448,6 +563,7 @@ function radarStop(){
  radarTok++;clearTimeout(radarTimer);
  ncDrop();
  clearRadarLayers();
+ tlReset();
   if(radarMap){try{radarMap.remove()}catch(e){}radarMap=null}
   radarKey='';
   radarLayers=[];radarFrames=[];
@@ -558,8 +674,8 @@ const mapOpts = isPT
    radarStop();
    radarInit().catch(()=>{});
  };
- $('#rplay').onclick=()=>{radarPlay=!radarPlay;radarBtn();radarTick()};
- $('#rsl').oninput=e=>{radarPlay=false;radarBtn();clearTimeout(radarTimer);radarShow(+e.target.value)};
+ $('#rplay').onclick=()=>{if(tlOn()&&tlN){tlPlayToggle();return}radarPlay=!radarPlay;radarBtn();radarTick()};
+ $('#rsl').oninput=e=>{if(tlOn()&&tlN){tlPlaying=false;tlPlayId++;radarPlay=false;radarBtn();tlSet(e.target.value);return}radarPlay=false;radarBtn();clearTimeout(radarTimer);radarShow(+e.target.value)};
  const rnc=$('#rnc');if(rnc)rnc.onclick=ncToggle;
  radarMap.on('moveend',()=>{                                        // saiu da área do nowcast: volta ao radar
   if(!ncPrev||!ncRes)return;
@@ -603,6 +719,7 @@ async function radarLoadKind(k){
   clearTimeout(radarTimer);
   ncDrop();
   clearRadarLayers();
+  tlReset();
   radarLayers=[];radarFrames=[];
   radarKind=k;
   $$('#rsw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rk==k));
@@ -828,6 +945,7 @@ async function loadWind(stale){
   $('#rleg').hidden=false;
   radarShow(0);radarBtn();
   requestAnimationFrame(()=>requestAnimationFrame(updateWindVectors));
+  tlBarInit(stale);                                                // M2: barra de tempo (sem atmos fica desativada)
 }
 
 /* ---- Clouds (OpenWeatherMap) ---- */
@@ -1052,6 +1170,7 @@ function tempStatus(){
   const nt=$('#rnote'),tm=$('#rtime');
   if(nt)nt.textContent=tlTempReady()?tr('Air temperature · NOAA GFS 0.25° · hover for exact values'):tr('Air temperature · Open-Meteo · hover for exact values');
   if(tm)tm.textContent=tr('Current')+' · '+new Date(tempStamp||Date.now()).toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'});
+  tlPaint();                                                       // M2: com a barra ativa, mostra a hora escolhida
 }
 function tempSchedule(){
   clearTimeout(tempTimer);
@@ -1134,7 +1253,7 @@ async function tempName(lat,lon){
 }
 async function tempExact(h){                                       // nome do sítio sempre; valor exato só ao clicar (poupa pedidos)
   if(h!==tempHov||!radarMap||radarKind!=='temp')return;
-  const gen=tempGen,lat=Math.max(-85,Math.min(85,h.ll.lat)),lon=((h.ll.lng+180)%360+360)%360-180,key=lat.toFixed(2)+','+lon.toFixed(2);
+  const gen=tempGen,lat=Math.max(-85,Math.min(85,h.ll.lat)),lon=((h.ll.lng+180)%360+360)%360-180,key=lat.toFixed(2)+','+lon.toFixed(2)+'|'+(tlTT?tlHr:0);
   let v=tempExactC.get(key);
   const fresh=v&&v.at&&Date.now()-v.at<TEMP_TTL;
   try{
@@ -1189,6 +1308,7 @@ async function loadTemp(stale){
   if(stale())return;
   tempMount();
   tempBordersOn();
+  tlBarInit(stale);                                                // M2: barra de tempo (sem atmos fica desativada)
   await tempUpdate();
 }
 

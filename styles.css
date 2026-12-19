@@ -930,6 +930,8 @@ footer{margin-top:22px;font-size:12px;text-align:center;color:rgba(255,255,255,.
 .rtime.buf::after{content:' · loading…';font-weight:400;opacity:.7}
 .rleg{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:12px;color:var(--mut)}
 .rleg[hidden]{display:none}
+.rgfs{margin-top:6px;font-size:11.5px;line-height:1.35;color:var(--mut)}
+.rgfs[hidden]{display:none}
 .rleg i{flex:1;max-width:260px;height:6px;border-radius:9px;background:linear-gradient(90deg,#9ad7ff,#2f7ee0,#2fb34a,#f2d23a,#f08a2c,#d6342c)}
 .rpin i{display:block;position:relative;width:18px;height:18px;border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 .rpin i::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:2px solid var(--acc);animation:haloP 2.2s ease-out infinite}
@@ -1891,6 +1893,7 @@ html.is-mobile .rctl .pill{flex:none;width:48px;height:48px;padding:0;border-rad
 html.is-mobile .rctl input[type=range]{flex:1;min-width:0;height:44px;margin:0}
 html.is-mobile .rtime{flex:none;min-width:64px;font-size:12.5px;font-weight:650;text-align:right;color:var(--m-ink);font-variant-numeric:tabular-nums}
 html.is-mobile .rleg{order:4;padding:8px 14px 14px;font-size:12px;color:var(--m-mut)}
+html.is-mobile .rgfs{order:3;margin:0;padding:2px 14px 0;font-size:11.5px;color:var(--m-mut)}
 .m-mapchip{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:0 0 var(--m-gap);padding:0 16px;border-radius:22px;background:var(--m-card);color:var(--m-ink);font-size:14.5px;font-weight:650;box-shadow:0 8px 22px -12px rgba(5,25,55,.5)}
 .m-mapchip svg{width:20px;height:20px;fill:none;stroke:var(--acc);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .m-mapchip .bd{min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--acc);color:#fff;font-size:12.5px;display:grid;place-items:center}
