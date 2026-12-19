@@ -159,7 +159,7 @@ async function tlApply(){
       if(!live())return;
       tlTT=tt;tlPT=pt;
       tempRender();tempStatus();
-      PG=null;PGp=null;PGfail=0;isoUpdate();                        // isóbaras e A/B recalculados para a hora escolhida
+      PG=null;PGp=null;PGfail=0;isoGen++;isoUpdate();                 // isóbaras e A/B recalculados para a hora escolhida (invalida pedidos antigos)
     }
     tlPaint();
   }catch(e){
@@ -302,7 +302,7 @@ function windColour(){
       cx.putImageData(img,0,0);return c;                             // o canvas de 64 px é esticado para 256 px → transição suave
     }
   });
-  windColL=new Col({pane:'radar',opacity:.40,className:'wcol',tileSize:256,updateWhenZooming:false,keepBuffer:2}).addTo(radarMap);
+  windColL=new Col({pane:'radar',opacity:.40,className:'wcol',tileSize:256,updateWhenZooming:false,keepBuffer:2,fadeAnimation:false}).addTo(radarMap);
 }
 
 /* interpolação bilinear dos vetores (u,v) – nunca se interpolam ângulos */
@@ -449,7 +449,7 @@ const mkLayer=(url,opts)=>{
       return img;
     }
   });
-  return new CachedTiles(url,{pane:'radar',className:'rlayer',opacity:0,
+  return new CachedTiles(url,{pane:'radar',className:'rlayer',opacity:0,fadeAnimation:false,
     updateWhenZooming:false,updateWhenIdle:true,keepBuffer:2,...opts});
 };
 
@@ -574,12 +574,15 @@ function radarBtn(){const b=$('#rplay');if(b){b.textContent=radarPlay?'❚❚':'
 function radarShow(i){
   if(!radarMap||!radarLayers.length||!$('#rtime'))return;
   radarIdx=i;
-   const cur=radarLayers[i],op=(radarKind=='sat'||radarKind=='cloud'||OWM_KINDS[radarKind])?.95:.8;
+  const cur=radarLayers[i],op=(radarKind=='sat'||radarKind=='cloud'||OWM_KINDS[radarKind])?.95:.8;
+  /* blocky step transition: no opacity crossfade and no overlap between frames. The old frame stays
+     visible until the new one is ready, then both change in the same tick. */
+  const hideOthers=()=>{if(radarIdx!==i||!radarMap)return;radarLayers.forEach((l,j)=>{if(j!==i)l.setOpacity(0)})};
   if(!radarMap.hasLayer(cur))cur.addTo(radarMap);
-  cur.setOpacity(op);
-  /* as outras frames ficam no mapa (tiles já carregados), só ficam invisíveis */
-  const hide=()=>{if(radarIdx!==i||!radarMap)return;radarLayers.forEach((l,j)=>{if(j!==i)l.setOpacity(0)})};
-  if(cur._loading)cur.once('load',hide);else hide();
+  if(cur._loading){
+    cur.setOpacity(0);
+    cur.once('load',()=>{if(radarIdx===i&&radarMap&&radarLayers[i]===cur){cur.setOpacity(op);hideOthers()}});
+  }else{cur.setOpacity(op);hideOthers()}
 
   const f=radarFrames[i];$('#rsl').value=i;
   if(f.time){
@@ -648,11 +651,11 @@ const isPT = radarScope === 'pt';
 const mapOpts = isPT
  ? { center:[place.lat,place.lon], zoom:7, minZoom:6, maxZoom:11, maxBounds:[[36.0,-10.8],[42.8,-5.4]], maxBoundsViscosity:1.0 }
  : { center:[place.lat,place.lon], zoom:6, minZoom:3, maxZoom:9, maxBounds:[[-85,-180],[85,180]], maxBoundsViscosity:1.0 };
- radarMap=L.map('rmap',{scrollWheelZoom:false,...mapOpts});
+ radarMap=L.map('rmap',{scrollWheelZoom:false,fadeAnimation:false,...mapOpts});
  radarMap.createPane('radar').style.zIndex=250;
  const lp=radarMap.createPane('labels');lp.style.zIndex=260;lp.style.pointerEvents='none';
  const MAP_KEY='cb1_4644_2_e1ddc0590e0bf3595329dba5';
- L.tileLayer(`https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=${MAP_KEY}`,{maxZoom:19}).addTo(radarMap);
+ L.tileLayer(`https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=${MAP_KEY}`,{maxZoom:19,fadeAnimation:false}).addTo(radarMap);
  const att = radarScope === 'pt'
    ? '© <a href="https://www.openstreetmap.org/copyright">OSM</a> · © <a href="https://carto.com/">CARTO</a> · rain <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a> · wind/clouds <a href="https://openweathermap.org/">OpenWeatherMap</a> · sat <a href="https://earthdata.nasa.gov/gibs">NASA GIBS</a>'
    : '© <a href="https://www.openstreetmap.org/copyright">OSM</a> · © <a href="https://carto.com/">CARTO</a> · rain <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a> · wind/clouds <a href="https://openweathermap.org/">OpenWeatherMap</a> · sat <a href="https://earthdata.nasa.gov/gibs">NASA GIBS</a>';
@@ -820,7 +823,7 @@ function ncEngineLoad(){
  return ncEngineP;
 }
 
-function ncZoom(){const z=radarMap?radarMap.getZoom():7;return Math.max(6,Math.min(8,Math.round(z)))}
+function ncZoom(){const z=radarMap?radarMap.getZoom():7;return Math.max(6,Math.min(7,Math.round(z)))}
 /* o mosaico tem de cobrir o que se vê: 2–4 tiles por lado, no zoom que couber */
 function ncFit(){
  try{return NC.fit(radarMap.getBounds())}catch(e){return {z:ncZoom(),grid:3}}
@@ -1160,10 +1163,16 @@ function tempRender(){
   cx.putImageData(img,0,0);
   const bounds=L.latLngBounds(nw,se),ov=L.imageOverlay(cv.toDataURL('image/png'),bounds,{pane:'radar',className:'rlayer rtemp',opacity:0,interactive:false});
   ov._z=z;ov._b=bounds;ov._at=Date.now();
-  ov.addTo(radarMap);
-  requestAnimationFrame(()=>requestAnimationFrame(()=>ov.setOpacity(.8)));
   const old=tempOv;tempOv=ov;
-  if(old)setTimeout(()=>{try{radarMap&&radarMap.removeLayer(old)}catch(e){}},1100);   // o novo faz fade por cima do antigo
+  /* blocky step swap: the old frame stays until the new image is decoded, then both change
+     in the same tick (no crossfade, no overlapping temperature frames) */
+  ov.once('load',()=>{
+    if(tempOv!==ov||!radarMap)return;
+    if(old&&old!==ov){try{radarMap.removeLayer(old)}catch(e){}}
+    ov.setOpacity(.8);
+  });
+  ov.once('error',()=>{if(tempOv===ov){tempOv=old;try{radarMap&&radarMap.removeLayer(ov)}catch(e){}}});
+  ov.addTo(radarMap);
 }
 
 function tempStatus(){
@@ -1360,7 +1369,7 @@ async function tempBordersOn(){
   if(!radarMap||tempBd||tempLab)return;
   const map=radarMap,gen=tempGen;
   mkPane('rborders',254);
-  tempLab=L.tileLayer(`https://basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}.png?key=${BORDERS_KEY}`,{pane:'labels',maxZoom:19,opacity:.95}).addTo(map);
+  tempLab=L.tileLayer(`https://basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}.png?key=${BORDERS_KEY}`,{pane:'labels',maxZoom:19,opacity:.95,fadeAnimation:false}).addTo(map);
   try{
     const lines=await bordersLoad();
     if(gen!==tempGen||radarMap!==map)return;                         // mudou de radar entretanto
@@ -1615,7 +1624,7 @@ function isoBuild(g){
 }
 function isoDraw(M){
   if(!radarMap||!isoGrp)return;
-  const nu=L.layerGroup(),old=isoGrp;
+  const nu=L.layerGroup();
   if(M){
     const multi=M.lines.flatMap(l=>l.chains),o={pane:'isobars',className:'isoln',interactive:false,lineCap:'round',lineJoin:'round',smoothFactor:.6};
     if(multi.length){
@@ -1648,9 +1657,12 @@ function isoDraw(M){
         abPx.push(apt);
         L.marker(ll,{pane:'isolab',interactive:false,keyboard:false,zIndexOffset:500,icon:L.divIcon({className:'isoax '+(e.hi?'hi':'lo'),html:`<b>${e.hi?'A':'B'}</b><small>${Math.round(e.p)}</small>`,iconSize:[0,0]})}).addTo(nu)}});
   }
-  nu.addTo(radarMap);isoGrp=nu;                                    // o novo entra com fade; o antigo sai logo a seguir
-  isoOld.add(old);
-  setTimeout(()=>{isoOld.delete(old);try{radarMap&&radarMap.removeLayer(old)}catch(e){}},900);
+  /* blocky step swap: drop every previous isobar group before the new one appears, so old and new
+     lines never overlap while a forecast hour is scrubbed or played */
+  if(isoGrp){try{radarMap.removeLayer(isoGrp)}catch(e){}}
+  isoOld.forEach(g=>{try{radarMap.removeLayer(g)}catch(e){}});
+  isoOld.clear();
+  nu.addTo(radarMap);isoGrp=nu;
 }
 let isoRetry=0;
 async function isoLegacy(gen){                                       // reserva: blocos Open-Meteo (/grid) por zoom e ecrã

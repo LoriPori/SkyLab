@@ -269,7 +269,7 @@ Plane = namedtuple("Plane", "key code level off sc")
 
 LEVELS = [925, 850, 700, 500, 400, 300, 200]
 HOURS = list(range(0, 73, 6))                 # f000…f072
-HIST_N = 16                                   # análises no histórico (90 h)
+HIST_N = 17                                   # análises no histórico (96 h + análise atual)
 RES, TILE, HALO = 1, 30, 1                    # grelha de perfis: 1,0° · tiles 30°×30° · halo de 1 célula
 NLAT, NLON = 181, 360
 NTR, NTC = 180 // TILE, 360 // TILE           # 6 × 12 tiles

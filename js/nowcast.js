@@ -14,21 +14,45 @@ const DEF_WORKER = 'https://aged-mountain-a883.lourencoalvesfonseca2011.workers.
 const RV_JSON = 'https://api.rainviewer.com/public/weather-maps.json';
 const TILE = 256, DEF_Z = 7, NF = 6, TTL = 6 * 60e3, MAX_CACHE = 3;
 
-/* Universal Blue â€” RainViewer's colour scheme 2, dBZ 15â€¦65 (index 0 = 15 dBZ).
-   Partial-alpha pixels are edge antialiasing, not light rain: they are ignored on purpose. */
-const PALETTE = (
- '88ddee 6cd1eb 51c5e8 36bae5 1baee2 00a3e0 009ad5 0091ca 0088bf 007fb4 0077aa 0070a3 00699c 006295 005b8e 005588 005180 004e78 004a70 004768 ' +
- 'ffee00 ffe000 ffd200 ffc500 ffb700 ffaa00 ff9f00 ff9500 ff8b00 ff8100 ff4400 f23600 e62800 d91b00 cd0d00 c10000 a80000 8f0000 760000 5d0000 ' +
- 'ffaaff ff9fff ff95ff ff8bff ff81ff ff77ff ff6cff ff62ff ff58ff ff4eff ffffff'
+/* RainViewer Universal Blue (colour scheme 2) covers dBZ -10…65.
+   dBZ -10…14 are the semi-transparent grey/tan returns RainViewer draws as its "grey areas"
+   (light rain, drizzle, clear-air returns). They are real radar data, not edge antialiasing,
+   so they are decoded too and feed the optical flow / advection instead of being thrown away.
+   Each entry is RRGGBBAA. Index 0 = -10 dBZ; byte stored = dBZ + DBZ_BIAS (1…76, 0 = no echo). */
+const GREY_HEX = (
+ '63615914 66635a19 69665c1e 6c685d24 6f6b5f29 726e612e 75706234 78736439 7c75653e 7f786744 ' +
+ '827b6949 857d6a4e 88806c54 8b826d59 8e856f5e 92887164 9e93756e aa9e7978 b6a97e82 c2b4828c ' +
+ 'cec08796 d2c48ba0 d6c88faa dacc93b4 ded097be'
 ).split(' ');
+const COLOR_HEX = (
+ '88ddeeff 6cd1ebff 51c5e8ff 36bae5ff 1baee2ff 00a3e0ff 009ad5ff 0091caff 0088bfff 007fb4ff ' +
+ '0077aaff 0070a3ff 00699cff 006295ff 005b8eff 005588ff 005180ff 004e78ff 004a70ff 004768ff ' +
+ 'ffee00ff ffe000ff ffd200ff ffc500ff ffb700ff ffaa00ff ff9f00ff ff9500ff ff8b00ff ff8100ff ' +
+ 'ff4400ff f23600ff e62800ff d91b00ff cd0d00ff c10000ff a80000ff 8f0000ff 760000ff 5d0000ff ' +
+ 'ffaaffff ff9fffff ff95ffff ff8bffff ff81ffff ff77ffff ff6cffff ff62ffff ff58ffff ff4effff ffffffff'
+).split(' ');
+const PALETTE = GREY_HEX.concat(COLOR_HEX);      // 76 entries: -10…65 dBZ
+const DBZ_MIN = -10, DBZ_MAX = 65, DBZ_BIAS = 11; // encoded = dBZ + 11 → 1…76; 0 = no echo
 
-const BY_RGB = new Map(), RGB = new Uint8Array(PALETTE.length * 3);
+const BY_RGB = new Map(), RGB = new Uint8Array(PALETTE.length * 3), RGBA = new Uint8Array(PALETTE.length * 4);
 PALETTE.forEach((h, i) => {
-  const n = parseInt(h, 16), r = (n >> 16) & 255, gg = (n >> 8) & 255, b = n & 255;
-  BY_RGB.set((r << 16) | (gg << 8) | b, 15 + i);
+  const r = parseInt(h.slice(0, 2), 16), gg = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16), a = parseInt(h.slice(6, 8), 16);
+  BY_RGB.set((r << 16) | (gg << 8) | b, i + 1);      // encoded byte (i=0 is -10 dBZ → 1)
   RGB[i * 3] = r; RGB[i * 3 + 1] = gg; RGB[i * 3 + 2] = b;
+  RGBA[i * 4] = r; RGBA[i * 4 + 1] = gg; RGBA[i * 4 + 2] = b; RGBA[i * 4 + 3] = a;
 });
-const DBZ_MIN = 15, DBZ_MAX = 65;
+const GREY_A = GREY_HEX.map(h => parseInt(h.slice(6, 8), 16));
+/* Canvas drawImage/getImageData premultiplies and un-premultiplies alpha, which can nudge the RGB
+   of semi-transparent grey pixels by a unit or two. The alpha channel is preserved exactly and each
+   grey level has its own alpha, so fall back to matching alpha (and a loose RGB check) for those. */
+function greyByAlpha(a, r, gg, b) {
+  let best = -1, bd = 999;
+  for (let i = 0; i < GREY_A.length; i++) { const d = Math.abs(GREY_A[i] - a); if (d < bd) { bd = d; best = i; } }
+  if (best < 0 || bd > 4) return undefined;
+  const k = best * 4;
+  if (Math.abs(RGBA[k] - r) > 20 || Math.abs(RGBA[k + 1] - gg) > 20 || Math.abs(RGBA[k + 2] - b) > 20) return undefined;
+  return best + 1;
+}
 
 /* Marshallâ€“Palmer: Z = 200Â·R^1.6, so R = (10^(dBZ/10)/200)^(1/1.6) mm/h */
 const mmh = dbz => dbz > 0 ? Math.pow(Math.pow(10, dbz / 10) / 200, 0.625) : 0;
@@ -161,11 +185,17 @@ function decode(rgba, S, keepRGBA) {
   for (let p = 0, i = 0; p < out.length; p++, i += 4) {
     const a = rgba[i + 3];
     if (!a) continue;
-    if (a < 255) { weak++; continue; }
-    const v = BY_RGB.get((rgba[i] << 16) | (rgba[i + 1] << 8) | rgba[i + 2]);
-    if (v === undefined) { unknown++; continue; }
+    const r = rgba[i], gg = rgba[i + 1], b = rgba[i + 2];
+    let v = BY_RGB.get((r << 16) | (gg << 8) | b);
+    if (v === undefined) {
+      if (a < 255) {
+        v = greyByAlpha(a, r, gg, b);
+        if (v === undefined) { weak++; continue; }
+      } else { unknown++; continue; }
+    }
     out[p] = v; wet++;
-    if (v > max) max = v;
+    const d = v - DBZ_BIAS;
+    if (d > max) max = d;
   }
   return { dbz: out, unknown, weak, wet, max, rgba: keepRGBA ? rgba : null };
 }
@@ -177,7 +207,8 @@ function fit(b) {
   const e = b.getEast ? b.getEast() : b.e, w = b.getWest ? b.getWest() : b.w;
   const [x0, y0] = tileXY(n, w, 9), [x1, y1] = tileXY(s, e, 9);
   const vw = Math.abs(x1 - x0), vh = Math.abs(y1 - y0);        // the view, measured in z9 tiles
-  for (let z = 8; z >= 5; z--) {
+  /* RainViewer serves radar tiles up to zoom 7 (z8 returns placeholder pixels), so never ask above 7 */
+  for (let z = 7; z >= 5; z--) {
     const k = Math.pow(2, 9 - z);
     for (const g of [2, 3, 4]) {
       /* TOL > 1 leaves room for the Mercator stretch: the patch may be a few percent smaller
@@ -192,7 +223,7 @@ function fit(b) {
 const cache = new Map(), inflight = new Map();
 
 async function build(o, key, stage) {
-  const grid = clamp(o.grid | 0 || 3, 2, 4), z = clamp(o.z | 0 || DEF_Z, 5, 8);
+  const grid = clamp(o.grid | 0 || 3, 2, 4), z = clamp(o.z | 0 || DEF_Z, 5, 7);
   const N = 1 << z;
   const [tx, ty] = tileXY(+o.lat, +o.lon, z);
   /* keep the block inside the world: at the antimeridian a wrapped box cannot be described as [west,east] */
@@ -255,9 +286,11 @@ async function build(o, key, stage) {
 
 function forecast(o) {
   o = o || {};
-  const grid = clamp(o.grid | 0 || 3, 2, 4), z = clamp(o.z | 0 || DEF_Z, 5, 8);
-  const [tx, ty] = tileXY(+o.lat, +o.lon, z);
-  const key = z + '/' + Math.round(tx - grid / 2) + '/' + Math.round(ty - grid / 2) + '/' + grid;
+  const grid = clamp(o.grid | 0 || 3, 2, 4), z = clamp(o.z | 0 || DEF_Z, 5, 7);
+  const N = 1 << z, [tx, ty] = tileXY(+o.lat, +o.lon, z);
+  const cx = Math.max(0, Math.min(N - grid, Math.round(tx - grid / 2)));
+  const cy = Math.max(0, Math.min(N - grid, Math.round(ty - grid / 2)));
+  const key = z + '/' + cx + '/' + cy + '/' + grid + '/' + clamp(o.horizon | 0 || 6, 1, 12) + '/' + (o.verify ? 1 : 0) + '/' + (o.wantRaw ? 1 : 0);
   const c = cache.get(key);
   if (c && Date.now() - c.at < TTL) return Promise.resolve(c.res);
   if (inflight.has(key)) return inflight.get(key);
@@ -280,17 +313,21 @@ function pxOf(res, lat, lon) {
   return [(tx - res.cx) * TILE, (ty - res.cy) * TILE];
 }
 function sampleDZ(dbz, S, x, y) {
-  if (x < 0 || y < 0 || x > S - 1 || y > S - 1) return 0;
+  if (x < 0 || y < 0 || x > S - 1 || y > S - 1) return -99;
   const x0 = x | 0, y0 = y | 0, fx = x - x0, fy = y - y0, i = y0 * S + x0;
   const x1 = x0 < S - 1 ? 1 : 0, y1 = y0 < S - 1 ? 1 : 0;
-  const a = dbz[i], b = dbz[i + x1], c = dbz[i + y1 * S], d = dbz[i + y1 * S + x1];
-  return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
+  /* interpolate on a non-negative scale (dBZ + 10)/10 so the encoded no-echo zero stays zero */
+  const f = v => v ? (v - 1) * 0.1 : 0;
+  const a = f(dbz[i]), b = f(dbz[i + x1]), c = f(dbz[i + y1 * S]), d = f(dbz[i + y1 * S + x1]);
+  const v = (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
+  return v > 0 ? v * 10 - 10 : -99;
 }
 function sample(res, lat, lon, step) {
   if (!res || !res.steps || !res.steps[step]) return null;
   const [x, y] = pxOf(res, lat, lon);
   if (x < 0 || y < 0 || x >= res.S || y >= res.S) return null;
-  const dbz = sampleDZ(res.steps[step].dbz, res.S, x, y);
+  let dbz = sampleDZ(res.steps[step].dbz, res.S, x, y);
+  if (dbz < DBZ_MIN) dbz = 0;
   return { dbz, mm: mmh(dbz), x, y };
 }
 /* â€œat this placeâ€ means a neighbourhood, not one pixel: a rain edge 2 km away is still your rain.
@@ -301,12 +338,12 @@ function sampleArea(res, lat, lon, step, km) {
   if (x < 0 || y < 0 || x >= res.S || y >= res.S) return null;
   const r = Math.max(1, Math.min(5, Math.round((km || 4) / (res.kmPerPx || 1))));
   const dbzArr = res.steps[step].dbz, S = res.S;
-  let max = 0, n = 0;
+  let max = DBZ_MIN - 1, n = 0;
   for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
     const v = sampleDZ(dbzArr, S, x + dx, y + dy);
     if (v >= DBZ_MIN) { n++; if (v > max) max = v; }
   }
-  const dbz = n >= 3 ? max : 0;
+  const dbz = n >= 3 ? Math.max(0, max) : 0;
   return { dbz, mm: mmh(dbz), x, y, r };
 }
 function rainIn(res, lat, lon) {
@@ -337,11 +374,11 @@ function canvasFrom(dbz, S) {
     for (let x = 0; x < S; x++) {
       const v = dbz[y * S + x];
       if (!v) continue;
-      const k = (v < DBZ_MIN ? 0 : v > DBZ_MAX ? DBZ_MAX : v) - DBZ_MIN;
+      const k = (v - 1) * 4;                       // encoded byte 1..76 → palette entry 0..75
       const p = (y * S + x) * 4;
-      o[p] = RGB[k * 3]; o[p + 1] = RGB[k * 3 + 1]; o[p + 2] = RGB[k * 3 + 2];
+      o[p] = RGBA[k]; o[p + 1] = RGBA[k + 1]; o[p + 2] = RGBA[k + 2];
       const edge = Math.min(edgeY, Math.min(x, S - 1 - x) / fade);
-      o[p + 3] = Math.round(255 * clamp(edge * 1.35, 0, 1));   // same opacity as the radar tiles
+      o[p + 3] = Math.round(RGBA[k + 3] * clamp(edge * 1.35, 0, 1));   // grey returns keep their tile alpha
     }
   }
   ctx.putImageData(img, 0, 0);
@@ -357,7 +394,7 @@ function blobURL(cv) {
 
 const NC = {
   palette: PALETTE, mmh, tileXY, tileLat, decode, forecast, fit, sample, sampleArea, rainIn, canvas, canvasFrom, blobURL, pxOf,
-  DBZ_MIN, DBZ_MAX, TILE, WURL
+  DBZ_MIN, DBZ_MAX, DBZ_BIAS, TILE, WURL
 };
 g.NC = NC;
 })(typeof window !== 'undefined' ? window : globalThis);

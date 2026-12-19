@@ -67,7 +67,7 @@ const SkyAtm=(()=>{
 
  /* ---------- SLA2: cabeçalho + delta por linha (little-endian; todos os browsers actuais o são) ---------- */
  function parseTile(ab){
-  if(!(ab instanceof ArrayBuffer)||ab.byteLength<36)throw new AtmError('header','ficheiro demasiado curto');
+  if(!ab||typeof ab.byteLength!=='number'||ab.byteLength<36)throw new AtmError('header','ficheiro demasiado curto');
   const dv=new DataView(ab);
   if(dv.getUint32(0,false)!==0x534c4132)throw new AtmError('header','magic inválido (esperava SLA2)');
   if(dv.getUint8(4)!==2)throw new AtmError('header','versão '+dv.getUint8(4)+' não suportada');
@@ -235,6 +235,358 @@ const SkyAtm=(()=>{
   for(const f of fields)for(const h of near)mapGrid(f,h).catch(()=>{});
  }
 
+ /* ═══════════ M3 — coluna vertical + termodinâmica (skew-T, CAPE/CIN, LCL/LFC/EL) ═══════════
+    Fórmulas: Bolton (1980) para es/Td/LCL/θe; adiabática húmida pseudo-adiabática integrada
+    numericamente (passo 5 hPa); CAPE/CIN integrados com temperatura virtual sobre a coluna GFS.
+    Unidades: T °C, p hPa, q g/kg, z m (geopotencial GFS), vento u/v m/s. */
+ const RD=287.058,RV=461.495,CPD=1004.5,EPS=RD/RV,LV=2.5e6,G0=9.80665,KAPPA=0.2854;
+ const esHPa=Tc=>6.112*Math.exp(17.67*Tc/(Tc+243.5));                       // Bolton (1980) saturation vapour pressure, hPa
+ const tdFromE=e=>{const l=Math.log(Math.max(e,1e-6)/6.112);return 243.5*l/(17.67-l)};   // inverse of esHPa
+ const lclTempK=(Tc,Tdc)=>{const a=Tc+273.15,b=Tdc+273.15;return 1/(1/(b-56)+Math.log(a/b)/800)+56};   // Bolton (1980) T_LCL, K
+ const thetaK=(Tc,p)=>(Tc+273.15)*Math.pow(1000/p,KAPPA);
+ const thetaEVal=(Tc,Tdc,p)=>{const TK=Tc+273.15,TL=lclTempK(Tc,Tdc),e=esHPa(Tdc),r=622*e/Math.max(p-e,1e-3);
+  return TK*Math.pow(1000/p,KAPPA*(1-.28e-3*r))*Math.exp((3.376/TL-.00254)*r*(1+.81e-3*r))};   // Bolton (1980) eq. 43
+ const mixRKg=(Tc,Tdc,p)=>{const e=esHPa(Tdc);return EPS*e/Math.max(p-e,1e-3)};             // kg/kg
+ const qFromTd=(Tc,Tdc,p)=>{const r=mixRKg(Tc,Tdc,p);return r/(1+r)*1000};                   // g/kg specific humidity
+ const rhFromQT=(Tc,p,qg)=>{const q=qg/1000,e=q*p/Math.max(EPS+q*(1-EPS),1e-6);return Math.max(0,Math.min(100,100*e/esHPa(Tc)))};
+ const satMixKg=(TK,p)=>{const esPa=esHPa(TK-273.15)*100;return EPS*esPa/Math.max(p*100-esPa,1)};   // kg/kg
+ /* pseudo-adiabatic lapse rate dT/dp [K/Pa] (AMS glossary / standard derivation) */
+ const dTdpMoist=(TK,pPa)=>{const e=esHPa(TK-273.15)*100,rs=EPS*e/Math.max(pPa-e,1);
+  return (RD*TK+LV*rs)/(pPa*(CPD+LV*LV*rs*EPS/(RD*TK*TK)))};
+ function moistStep(TK,p1,p2){                                              // RK2 over one 5 hPa step (p1 > p2)
+  const p1Pa=p1*100,p2Pa=p2*100,d1=dTdpMoist(TK,p1Pa),Tmid=TK+d1*(p2Pa-p1Pa)/2;
+  return TK+dTdpMoist(Tmid,(p1Pa+p2Pa)/2)*(p2Pa-p1Pa);
+ }
+ const profCache=new Map();
+ async function profileTile(lat,lon){
+  const m=await manifest(),a=m.atmos;
+  if(!a||!a.profile)throw new AtmError('manifest','sem bloco de perfis no manifest');
+  const i=tileIdx(lat,lon),key='r'+i.r+'c'+i.c,ck=a.cycle+'|'+key;
+  if(profCache.has(ck)){const t=profCache.get(ck);profCache.delete(ck);profCache.set(ck,t);return t}
+  const t=await loadTile('profile',lat,lon);
+  profCache.set(ck,t);while(profCache.size>8)profCache.delete(profCache.keys().next().value);
+  return t;
+ }
+ /* Coluna vertical interpolada no tempo (horas desde o ciclo GFS) para um ponto. */
+ async function columnAt(lat,lon,fh){
+  lat=Math.max(-90,Math.min(90,+lat));lon=((+lon%360)+360)%360;
+  const m=await manifest(),a=m.atmos;
+  if(!a)throw new AtmError('manifest','sem bloco atmos no manifest');
+  const t=await profileTile(lat,lon);
+  const times=(t.times||[]).map(Number).filter(Number.isFinite);
+  if(!times.length)throw new AtmError('header','perfil sem tempos');
+  let f=Number.isFinite(+fh)?+fh:0;
+  f=Math.max(times[0],Math.min(times[times.length-1],f));
+  let i0=0;while(i0<times.length-2&&f>times[i0+1])i0++;
+  const i1=Math.min(times.length-1,i0+1),k=i1>i0?(f-times[i0])/(times[i1]-times[i0]):0;
+  const piOf=(id,level)=>t.planes.findIndex(p=>p.id===id&&p.level===level);
+  const val=(pi,ti)=>{if(pi<0)return NaN;try{return sample(t,ti,pi,lat,lon)}catch(e){return NaN}};
+  const mix=pi=>{const v0=val(pi,i0),v1=val(pi,i1);if(!Number.isFinite(v0)&&!Number.isFinite(v1))return NaN;
+   if(!Number.isFinite(v0))return v1;if(!Number.isFinite(v1))return v0;return v0+(v1-v0)*k};
+  const sf={};for(const[n,id]of Object.entries({T2:VAR.T2,TD2:VAR.TD2,PS:VAR.PS,U10:VAR.U10,V10:VAR.V10,CAPE:VAR.CAPE,PWAT:VAR.PWAT}))sf[n]=mix(piOf(id,0));
+  const ps=sf.PS;
+  if(!(ps>300&&ps<1100))throw new AtmError('nodata','pressão à superfície inválida');
+  if(!Number.isFinite(sf.T2))throw new AtmError('nodata','temperatura a 2 m em falta');
+  const levels=[];
+  for(const lev of (a.levels||[]).map(Number).filter(Number.isFinite).sort((x,y)=>y-x)){
+   const T=mix(piOf(VAR.T,lev)),Q=mix(piOf(VAR.Q,lev)),U=mix(piOf(VAR.U,lev)),V=mix(piOf(VAR.V,lev)),W=mix(piOf(VAR.W,lev)),Z=mix(piOf(VAR.Z,lev));
+   if(!Number.isFinite(T)||!Number.isFinite(Z))continue;
+   const q=Number.isFinite(Q)?Q:null;
+   const e=q!=null?(q/1000)*lev/Math.max(EPS+(q/1000)*(1-EPS),1e-6):NaN;
+   const RH=Number.isFinite(e)?Math.max(0,Math.min(100,100*e/esHPa(T))):NaN;
+   const Td=Number.isFinite(e)?tdFromE(e):NaN;
+   levels.push({p:lev,T,Td,RH,q,u:Number.isFinite(U)?U:null,v:Number.isFinite(V)?V:null,w:Number.isFinite(W)?W:null,z:Z});
+  }
+  const valid=levels.filter(l=>l.p<ps-0.5);
+  if(!valid.length)throw new AtmError('nodata','sem níveis de pressão acima da superfície');
+  const low=valid[0];
+  const qs=qFromTd(sf.T2,Number.isFinite(sf.TD2)?sf.TD2:tdFromE(esHPa(sf.T2)*0.5),ps);
+  const tMean=((sf.T2+273.15)+(low.T+273.15))/2;
+  const tvMean=tMean*(1+0.608*((qs/1000)+((low.q||0)/1000))/2);
+  const zSurf=low.z-(RD*tvMean/G0)*Math.log(ps/low.p);                      // hypsometric below the lowest level
+  const TdS=Number.isFinite(sf.TD2)?sf.TD2:tdFromE((qs/1000)*ps/Math.max(EPS+(qs/1000)*(1-EPS),1e-6));
+  const surface={p:ps,T:sf.T2,Td:TdS,RH:rhFromQT(sf.T2,ps,qs),q:qs,u:Number.isFinite(sf.U10)?sf.U10:null,v:Number.isFinite(sf.V10)?sf.V10:null,w:null,z:zSurf,capeGFS:sf.CAPE,pwat:sf.PWAT};
+  return {lat,lon,cycle:a.cycle,issued:a.issued,ts:a.ts,hour:f,times:times.slice(),surface,levels:valid};
+ }
+ /* Diagnóstico convectivo/termodinâmico a partir de uma coluna de columnAt().
+    Parcelas: 'sb' (superfície), 'mu' (θe máximo nos 300 hPa mais baixos), 'ml' (camada misturada de 100 hPa). */
+ function diagnose(col,opts){
+  opts=opts||{};
+  const parcelType=['sb','mu','ml'].includes(opts.parcel)?opts.parcel:'sb';
+  const env=[col.surface,...col.levels].filter(l=>Number.isFinite(l.p)&&Number.isFinite(l.T)&&Number.isFinite(l.z)).sort((a,b)=>b.p-a.p);
+  const zSurf=col.surface.z,ps=col.surface.p;
+  const topP=env[env.length-1].p;
+  function envAt(p){
+   if(p>=env[0].p)return {...env[0]};
+   if(p<=topP)return {...env[env.length-1]};
+   for(let i=0;i<env.length-1;i++){
+    const a=env[i],b=env[i+1];if(p<=a.p&&p>=b.p){
+     const w=Math.log(a.p/p)/Math.log(a.p/b.p);
+     const T=a.T+(b.T-a.T)*w,Td=a.Td+(b.Td-a.Td)*w,z=a.z+(b.z-a.z)*w;
+     const u=(Number.isFinite(a.u)&&Number.isFinite(b.u))?a.u+(b.u-a.u)*w:null;
+     const v=(Number.isFinite(a.v)&&Number.isFinite(b.v))?a.v+(b.v-a.v)*w:null;
+     const ww=(Number.isFinite(a.w)&&Number.isFinite(b.w))?a.w+(b.w-a.w)*w:null;
+     return {p,T,Td,z,u,v,w:ww};
+    }
+   }
+   return {...env[env.length-1]};
+  }
+  let start=col.surface;
+  if(parcelType==='mu'){
+   let best=null;
+   for(const l of env){if(l.p<ps-300)continue;const te=thetaEVal(l.T,Number.isFinite(l.Td)?l.Td:l.T, l.p);if(!best||te>best.te)best={l,te}}
+   if(best)start=best.l;
+  }else if(parcelType==='ml'){
+   const psList=[ps,ps-25,ps-50,ps-75,ps-100].filter(p=>p>=topP);
+   let sT=0,sTd=0,n=0;for(const p of psList){const e=envAt(p);sT+=e.T;sTd+=e.Td;n++}
+   start={...col.surface,T:sT/n,Td:sTd/n};
+  }
+  const p0=start.p,T0K=start.T+273.15,Td0=Number.isFinite(start.Td)?start.Td:start.T;
+  const TLK=lclTempK(start.T,Td0),pL=Math.min(p0,Math.max(topP,p0*Math.pow(TLK/T0K,1/KAPPA)));
+  const r0=mixRKg(start.T,Td0,p0);
+  const tvP0=T0K*(1+0.608*r0);
+  const zLCL=start.z+(RD*((tvP0+TLK*(1+0.608*r0))/2)/G0)*Math.log(p0/pL);
+  /* perfil da parcela em passos de 5 hPa, com ambiente interpolado em ln(p) */
+  const grid=[];
+  let p=p0,TK=T0K;
+  while(true){
+   const e=envAt(p);
+   const rP=p<=pL?satMixKg(TK,p):r0;
+   const TvP=TK*(1+0.608*rP),TvE=(e.T+273.15)*(1+0.608*mixRKg(e.T,Number.isFinite(e.Td)?e.Td:e.T,e.p));
+   const TdP=p<=pL?TK-273.15:tdFromE(rP*p/Math.max(EPS+rP,1e-6));
+   grid.push({p,T:TK-273.15,Td:TdP,TvP,TvE,z:e.z,b:G0*(TvP-TvE)/TvE});
+   if(p<=topP+1e-6)break;
+   const pn=Math.max(topP,p-5);
+   if(pn>=pL)TK=T0K*Math.pow(pn/p0,KAPPA);
+   else if(p>pL){const T_lcl=T0K*Math.pow(pL/p0,KAPPA);TK=moistStep(T_lcl,pL,pn)}
+   else TK=moistStep(TK,p,pn);
+   p=pn;
+  }
+  /* cruza zero de flutuação: LFC (primeiro >0), EL (primeiro <0 depois do LFC) */
+  let lfc=null,el=null;
+  const cross=(a,b)=>{const f=a.b===b.b?0:-a.b/(b.b-a.b);return {p:a.p+(b.p-a.p)*f,z:a.z+(b.z-a.z)*f}};
+  if(grid[0].b>0)lfc={p:grid[0].p,z:grid[0].z};
+  for(let i=1;i<grid.length;i++){
+   const a=grid[i-1],b=grid[i];
+   if(!lfc&&a.b<=0&&b.b>0)lfc=cross(a,b);
+   else if(lfc&&!el&&a.b>0&&b.b<=0)el=cross(a,b);
+  }
+  const lfcZ=lfc?lfc.z:null,elZ=el?el.z:grid[grid.length-1].z;
+  let cape=0,cin=0;
+  for(let i=1;i<grid.length;i++){
+   const a=grid[i-1],b=grid[i],dz=b.z-a.z;if(dz<=0)continue;
+   const zMid=(a.z+b.z)/2;
+   const pos=b.b>=0&&a.b>=0?(a.b+b.b)/2*dz:b.b>0&&a.b<0?0.5*b.b*dz*(b.b/(b.b-a.b)):a.b>0&&b.b<0?0.5*a.b*dz*(a.b/(a.b-b.b)):0;
+   const neg=b.b<=0&&a.b<=0?(a.b+b.b)/2*dz:b.b<0&&a.b>0?-0.5*b.b*dz*(b.b/(b.b-a.b)):a.b<0&&b.b>0?-0.5*a.b*dz*(a.b/(a.b-b.b)):0;
+   if(lfcZ!=null&&zMid>=lfcZ&&zMid<=elZ)cape+=pos;
+   if(lfcZ!=null&&zMid<lfcZ)cin+=neg;
+  }
+  /* nível de congelamento (T=0 °C) na coluna ambiente */
+  let freezing=null;
+  if(env[0].T<=0)freezing=env[0].z;
+  else for(let i=1;i<env.length;i++){
+   if(env[i-1].T>0&&env[i].T<=0){const f=env[i-1].T/(env[i-1].T-env[i].T);freezing=env[i-1].z+f*(env[i].z-env[i-1].z);break}
+  }
+  /* cisalhamento 0–6 km (10 m → z_surf+6000 m), interpolando u/v por altura */
+  let shear06=null;
+  const wAt=z=>{
+   if(z<=env[0].z)return env[0].u!=null?{u:env[0].u,v:env[0].v}:null;
+   for(let i=0;i<env.length-1;i++){
+    const a=env[i],b=env[i+1];
+    if(a.u==null||b.u==null||a.v==null||b.v==null)continue;
+    if(z>=a.z&&z<=b.z){const f=b.z===a.z?0:(z-a.z)/(b.z-a.z);return {u:a.u+(b.u-a.u)*f,v:a.v+(b.v-a.v)*f}}
+   }
+   const l=env[env.length-1];return l.u!=null?{u:l.u,v:l.v}:null;
+  };
+  const s0=env[0].u!=null&&env[0].v!=null?{u:env[0].u,v:env[0].v}:null,s6=wAt(zSurf+6000);
+  if(s0&&s6)shear06=Math.hypot(s6.u-s0.u,s6.v-s0.v);
+  /* gradiente térmico 700–500 hPa */
+  let lapse700_500=null;
+  const e700=envAt(700),e500=envAt(500);
+  if(Number.isFinite(e700.T)&&Number.isFinite(e500.T)&&e500.z>e700.z)lapse700_500=(e700.T-e500.T)/((e500.z-e700.z)/1000);
+  const agl=z=>z==null?null:Math.max(0,Math.round(z-zSurf));
+  const res={
+   parcel:parcelType,start:{p:p0,T:start.T,Td:Td0,z:agl(start.z)},
+   cape:Math.max(0,Math.round(cape)),cin:Math.round(Math.min(0,cin)),
+   lcl:{p:pL,z:agl(zLCL),T:TLK-273.15},
+   lfc:lfc?{p:lfc.p,z:agl(lfc.z)}:null,
+   el:el?{p:el.p,z:agl(el.z)}:null,elTop:!!(lfc&&!el),
+   freezing:agl(freezing),pwat:Number.isFinite(col.surface.pwat)?col.surface.pwat:null,
+   shear06,lapse700_500,capeGFS:Number.isFinite(col.surface.capeGFS)?col.surface.capeGFS:null,
+   grid:grid.map(g=>({p:g.p,T:g.T,Td:g.Td,z:agl(g.z),b:g.b}))
+  };
+  return res;
+ }
+ /* ═══════════ M4 — trajetórias inversas (RK4) + explicação de massa de ar ═══════════
+    Integra para trás no tempo (passo 15 min) no campo de vento u/v/w das análises GFS
+    (tiles de histórico, 6 em 6 h, grelha 1°). Interpolação bilinear no espaço, linear no
+    tempo e em ln(p) na vertical. Saída horária: {hoursAgo, lat, lon, p, T, RH, u, v, w, z}. */
+ const histCache=new Map();
+ const TRAJ_REGIONS=[
+  {id:'arctic',en:'the Arctic',pt:'o Ártico',lat:[64,90],lon:[-180,180]},
+  {id:'sahara',en:'the Sahara',pt:'o Sara',lat:[18,31],lon:[-17,35]},
+  {id:'north-africa',en:'North Africa',pt:'o Norte de África',lat:[31,37.5],lon:[-10,35]},
+  {id:'iberia',en:'the Iberian Peninsula',pt:'a Península Ibérica',lat:[36,44],lon:[-10,4]},
+  {id:'mediterranean',en:'the Mediterranean',pt:'o Mediterrâneo',lat:[30,46],lon:[-6,37]},
+  {id:'n-atlantic',en:'the North Atlantic',pt:'o Atlântico Norte',lat:[35,66],lon:[-55,-8]},
+  {id:'tropical-atlantic',en:'the tropical Atlantic',pt:'o Atlântico tropical',lat:[5,35],lon:[-70,-15]},
+  {id:'europe',en:'continental Europe',pt:'a Europa continental',lat:[44,64],lon:[-6,45]},
+  {id:'north-america',en:'North America',pt:'a América do Norte',lat:[25,70],lon:[-130,-60]},
+  {id:'south-atlantic',en:'the South Atlantic',pt:'o Atlântico Sul',lat:[-50,5],lon:[-60,10]}
+ ];
+ function regionOf(lat,lon){
+  lon=((lon+540)%360)-180;
+  for(const r of TRAJ_REGIONS)if(lat>=r.lat[0]&&lat<=r.lat[1]&&lon>=r.lon[0]&&lon<=r.lon[1])return {id:r.id,en:r.en,pt:r.pt};
+  const a=Math.abs(lat);
+  return a<23.5?{id:'tropics',en:'the tropics',pt:'os trópicos'}:a<50?{id:'midlat',en:'the mid-latitudes',pt:'as latitudes médias'}:{id:'highlat',en:'the high latitudes',pt:'as latitudes altas'};
+ }
+ function histPlanes(t){
+  if(t._pm)return t;
+  const pm=new Map(),levs=new Set();
+  t.planes.forEach((p,i)=>{const k=p.id+'@'+p.level;if(!pm.has(k))pm.set(k,i);if(p.id===3&&p.level>0)levs.add(p.level)});
+  t._pm=pm;t._levs=[...levs].sort((a,b)=>b-a);return t;
+ }
+ async function historyTile(lat,lon){
+  const m=await manifest(),a=m.atmos,h=a&&a.history;
+  if(!h)throw new AtmError('manifest','sem bloco de histórico no manifest');
+  const i=tileIdx(Math.max(-89.5,Math.min(89.5,lat)),lon),key='r'+i.r+'c'+i.c,ck=a.cycle+'|h|'+key;
+  if(histCache.has(ck)){const t=histCache.get(ck);histCache.delete(ck);histCache.set(ck,t);return t}
+  const t=histPlanes(await loadTile('history',lat,lon));
+  histCache.set(ck,t);while(histCache.size>24)histCache.delete(histCache.keys().next().value);
+  return t;
+ }
+ function histSampleTile(t,lat,lon,p,tHours){
+  const times=t.times||[];if(!times.length||tHours<times[0]-1e-6||tHours>times[times.length-1]+1e-6)return null;
+  let i0=0;while(i0<times.length-2&&tHours>times[i0+1])i0++;
+  const i1=Math.min(times.length-1,i0+1),kt=i1>i0?(tHours-times[i0])/(times[i1]-times[i0]):0;
+  const levs=t._levs||[];if(!levs.length)return null;
+  if(p>levs[0]){if(p>1050)return null;p=levs[0]}
+  if(p<levs[levs.length-1])return null;
+  let j0=0;while(j0<levs.length-2&&p<levs[j0+1])j0++;
+  const j1=Math.min(levs.length-1,j0+1);
+  const kp=j1===j0?0:Math.log(levs[j0]/p)/Math.log(levs[j0]/levs[j1]);
+  const at=(id,lev)=>{const pi=t._pm.get(id+'@'+lev);if(pi==null)return NaN;
+   try{const a=sample(t,i0,pi,lat,lon),b=sample(t,i1,pi,lat,lon);return a+(b-a)*kt}catch(e){return NaN}};
+  const val=id=>{const a=at(id,levs[j0]),b=at(id,levs[j1]);return a+(b-a)*kp};
+  const u=val(3),v=val(4),w=val(5),T=val(1),q=val(2);
+  if(![u,v,w,T,q].every(Number.isFinite))return null;
+  return {u,v,w,T,q};
+ }
+ async function histSample(lat,lon,p,tHours){
+  if(!Number.isFinite(lat)||!Number.isFinite(lon)||!Number.isFinite(p))return null;
+  if(lat>88||lat<-88)return null;
+  try{const t=await historyTile(lat,lon);return histSampleTile(t,lat,lon,p,tHours)}catch(e){return null}
+ }
+ const havKm=(a,b,c,d)=>{const R=6371,r=x=>x*Math.PI/180,dl=r(c-a),dn=r(d-b),q=Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.min(1,Math.sqrt(q)))};
+ async function integrateBack(level,hours,lat0,lon0){
+  const stepH=0.25;let lat=lat0,lon=lon0,p=level,t=0,done=0,stopped=null;
+  const path=[{t:0,lat,lon,p}];
+  const deriv=async(la,lo,pp,tt)=>{
+   if(la>88||la<-88||pp>1050||pp<200)return null;
+   const s=await histSample(la,lo,pp,tt);if(!s)return null;
+   const cos=Math.max(0.12,Math.cos(la*Math.PI/180));
+   return {dlat:-s.v*3600/110540,dlon:-s.u*3600/(111320*cos),dp:-s.w*36};
+  };
+  while(done<hours-1e-6){
+   if(p>1000){stopped='below';break}
+   if(p<200){stopped='above';break}
+   if(Math.abs(lat)>88){stopped='pole';break}
+   const dt=Math.min(stepH,hours-done);
+   const k1=await deriv(lat,lon,p,t);if(!k1){stopped='data';break}
+   const k2=await deriv(lat+k1.dlat*dt/2,lon+k1.dlon*dt/2,p+k1.dp*dt/2,t-dt/2);
+   const k3=await deriv(lat+k2.dlat*dt/2,lon+k2.dlon*dt/2,p+k2.dp*dt/2,t-dt/2);
+   const k4=await deriv(lat+k3.dlat*dt,lon+k3.dlon*dt,p+k3.dp*dt,t-dt);
+   if(!k2||!k3||!k4){stopped='data';break}
+   lat+=dt/6*(k1.dlat+2*k2.dlat+2*k3.dlat+k4.dlat);
+   lon+=dt/6*(k1.dlon+2*k2.dlon+2*k3.dlon+k4.dlon);
+   p+=dt/6*(k1.dp+2*k2.dp+2*k3.dp+k4.dp);
+   t-=dt;done+=dt;lon=((lon+540)%360)-180;
+   path.push({t,lat,lon,p});
+   if(p>1050){stopped='below';break}
+   if(p<200){stopped='above';break}
+   if(Math.abs(lat)>88){stopped='pole';break}
+  }
+  const samples=[];
+  for(let h=0;h<=Math.floor(done+1e-6);h++){
+   let pt=path[0];for(const q of path)if(Math.abs(-q.t-h)<Math.abs(-pt.t-h))pt=q;
+   const s=await histSample(pt.lat,pt.lon,pt.p,pt.t);
+   samples.push({hoursAgo:h,t:pt.t,lat:pt.lat,lon:pt.lon,p:pt.p,T:s?s.T:null,RH:s&&Number.isFinite(s.q)?rhFromQT(s.T,pt.p,s.q):null,
+    q:s?s.q:null,u:s?s.u:null,v:s?s.v:null,w:s?s.w:null,z:Math.round(44330*(1-Math.pow(Math.max(1,pt.p)/1013.25,0.190263)))});
+  }
+  return {level,path,samples,done,stopped,stoppedAt:Math.round(done*10)/10,ok:done>=1};
+ }
+ function explainTraj(res){
+  const trs=(res.trajs||[]).filter(t=>t.ok&&t.samples&&t.samples.length);
+  const out={confidence:'low',statements:[],reachedHours:0,requestedHours:res.requestedHours,hours:res.hours,limited:!!res.limited,spreadKm:null,distanceKm:null,meanSpeed:null,origin:null};
+  if(!trs.length){out.statements.push({id:'no-data'});return out}
+  const oldest=trs.map(t=>t.samples[t.samples.length-1]);
+  const oLat=oldest.reduce((s,p)=>s+p.lat,0)/oldest.length,oLon=oldest.reduce((s,p)=>s+p.lon,0)/oldest.length;
+  const oP=oldest.reduce((s,p)=>s+p.p,0)/oldest.length;
+  const fT=oldest.map(p=>p.T).filter(Number.isFinite),fRH=oldest.map(p=>p.RH).filter(Number.isFinite),fZ=oldest.map(p=>p.z).filter(Number.isFinite);
+  const oT=fT.length?fT.reduce((s,x)=>s+x,0)/fT.length:NaN;
+  const oRH=fRH.length?fRH.reduce((s,x)=>s+x,0)/fRH.length:NaN;
+  const oZ=fZ.length?fZ.reduce((s,x)=>s+x,0)/fZ.length:NaN;
+  const reg=regionOf(oLat,oLon);
+  let spread=0;for(let i=0;i<oldest.length;i++)for(let j=i+1;j<oldest.length;j++)spread=Math.max(spread,havKm(oldest[i].lat,oldest[i].lon,oldest[j].lat,oldest[j].lon));
+  const dists=trs.map(t=>havKm(res.lat,res.lon,t.samples[t.samples.length-1].lat,t.samples[t.samples.length-1].lon));
+  const dist=dists.reduce((s,x)=>s+x,0)/dists.length;
+  const done=Math.max(...trs.map(t=>t.done));
+  const speed=res.hours>0?dist*1000/(Math.max(1,done)*3600):0;
+  const reached=done/Math.max(1,res.requestedHours);
+  let conf='low';
+  if(reached>=0.9&&spread<450&&speed>=4)conf='high';
+  else if(reached>=0.6&&spread<900)conf='medium';
+  const dest=res.dest||{};
+  const dT=Number.isFinite(dest.T2)?oT-dest.T2:null;
+  const dRH=Number.isFinite(dest.RH)?oRH-dest.RH:null;
+  const stagnant=dist<300||speed<2.5;
+  const levelBand=oP>=850?'low':oP>=650?'mid':'high';
+  out.confidence=conf;out.reachedHours=Math.round(done);out.spreadKm=Math.round(spread);out.distanceKm=Math.round(dist);out.meanSpeed=+speed.toFixed(1);
+  out.origin={lat:+oLat.toFixed(2),lon:+oLon.toFixed(2),p:Math.round(oP),z:Number.isFinite(oZ)?Math.round(oZ):null,T:Number.isFinite(oT)?+oT.toFixed(1):null,RH:Number.isFinite(oRH)?Math.round(oRH):null,region:reg};
+  out.dest={T2:dest.T2,RH:dest.RH,ps:dest.ps};
+  out.statements.push({id:'origin',region:reg,hours:Math.round(done),p:Math.round(oP),z:Number.isFinite(oZ)?Math.round(oZ):null,T:Number.isFinite(oT)?+oT.toFixed(1):null,RH:Number.isFinite(oRH)?Math.round(oRH):null,band:levelBand});
+  if(stagnant)out.statements.push({id:'stagnant',distanceKm:Math.round(dist),speed:+speed.toFixed(1)});
+  else{
+   out.statements.push({id:'thermal',deltaT:dT==null?null:+dT.toFixed(1),deltaRH:dRH==null?null:Math.round(dRH),T:+oT.toFixed(1),RH:Math.round(oRH)});
+  }
+  const stopped=[...new Set(trs.map(t=>t.stopped).filter(Boolean))];
+  if(stopped.length)out.statements.push({id:'stopped',reasons:stopped,hours:Math.round(done)});
+  return out;
+ }
+ async function trajectories(lat,lon,opts){
+  opts=opts||{};
+  const m=await manifest(),a=m.atmos,h=a&&a.history;
+  if(!h||!h.nt)throw new AtmError('manifest','sem bloco de histórico no manifest');
+  const span=6*(h.nt-1),requested=Math.max(6,Math.min(120,Math.round(+opts.hours||72))),hours=Math.min(requested,span);
+  let dest=null,ps=1013;
+  try{const col=await columnAt(lat,lon,0);ps=col.surface.p;dest={T2:col.surface.T,RH:col.surface.RH,ps}}catch(e){}
+  let levels=(Array.isArray(opts.levels)&&opts.levels.length?opts.levels:[925,850,700]).map(Number).filter(Number.isFinite);
+  levels=levels.filter(p=>p<ps-5);
+  if(!levels.length){const all=(a.levels||[]).map(Number).filter(p=>p<ps-5);levels=all.slice(0,3)}
+  const trajs=[];
+  for(const lev of levels){
+   try{trajs.push(await integrateBack(lev,hours,lat,lon))}
+   catch(e){trajs.push({level:lev,ok:false,stopped:'error',error:e.message,samples:[],path:[],done:0})}
+  }
+  const res={lat,lon,cycle:a.cycle,issued:a.issued,ts:a.ts,requestedHours:requested,hours,limited:requested>span,span,levels,trajs,dest};
+  res.explanation=explainTraj(res);
+  return res;
+ }
+ /* testes de sanidade numéricos usados por `calc cape --test` */
+ function thermoTest(){
+  const out=[];
+  const chk=(name,ok,got,want)=>out.push({name,ok,got,want});
+  chk('es(0 °C)',Math.abs(esHPa(0)-6.112)<0.01,esHPa(0).toFixed(3),'6.112 hPa');
+  const td=tdFromE(esHPa(15));chk('Td inverse of es',Math.abs(td-15)<0.01,td.toFixed(2),'15.00 °C');
+  const tl=lclTempK(30,15);chk('Bolton LCL T(30,15)',Math.abs(tl-284.8)<1.0,(tl-273.15).toFixed(1)+' °C','≈ 11.6 °C (284.8 K)');
+  const dry=moistStep(280,900,895);chk('moist step cools',dry<280,dry.toFixed(2)+' K','< 280 K');
+  const mkCol=(lapse)=>[{p:1000,T:30,Td:20,RH:66,q:14,u:5,v:0,w:0,z:0},{p:925,T:30-lapse*0.75,Td:19,RH:65,q:12,u:8,v:0,w:0,z:750},{p:850,T:30-lapse*1.5,Td:16,RH:60,q:10,u:10,v:0,w:0,z:1500},{p:700,T:30-lapse*3.0,Td:8,RH:50,q:6,u:12,v:0,w:0,z:3000},{p:500,T:30-lapse*5.5,Td:-10,RH:30,q:2,u:18,v:0,w:0,z:5500},{p:300,T:30-lapse*9,Td:-30,RH:15,q:0.3,u:25,v:0,w:0,z:9200}];
+  const stable=diagnose({surface:{p:1000,T:30,Td:20,u:5,v:0,z:0,capeGFS:0,pwat:20},levels:mkCol(5)});
+  chk('isothermal-ish stable column → CAPE 0',stable.cape===0,stable.cape+' J/kg','0 J/kg');
+  const unstable=diagnose({surface:{p:1000,T:30,Td:22,u:5,v:0,z:0,capeGFS:0,pwat:25},levels:mkCol(8.5)});
+  chk('unstable column → CAPE > 0',unstable.cape>0,unstable.cape+' J/kg','> 0 J/kg');
+  return {ok:out.every(x=>x.ok),lines:out};
+ }
  /* ---------- diagnóstico (usado por `gfs --status` no terminal) ---------- */
  async function status(lat,lon){
   const out={ok:false,errors:[],notes:[]};
@@ -265,5 +617,6 @@ const SkyAtm=(()=>{
   out.ok=!out.errors.length;
   return out;
  }
- return{AtmError,VAR,manifest,loadTile,loadMap,parseTile,planeIndex,sample,tileIdx,tileName,status,age,TILE_DEG,mapGrid,fieldAt,preload,bil,decodeTile};
+ return{AtmError,VAR,manifest,loadTile,loadMap,parseTile,planeIndex,sample,tileIdx,tileName,status,age,TILE_DEG,mapGrid,fieldAt,preload,bil,decodeTile,
+  columnAt,diagnose,profileTile,thermoTest,trajectories,explainTraj,regionOf,historyTile,histSample,esHPa,tdFromE,lclTempK,thetaK,thetaEVal,mixRKg,rhFromQT,qFromTd};
 })();

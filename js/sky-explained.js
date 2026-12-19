@@ -780,5 +780,6 @@ function skyPane(){
  <section class="card expCard"><h4>${SVG_CAL}${tr('This week in context')}</h4><p>${contextWeekText()}</p></section>
  <section class="card expCard"><h4>${SVG_PULSE}${T2('Signals right now','Sinais neste momento')}</h4><div class="expMetrics">${expMetricsHTML(p.s)}</div></section>
  </div>
+ ${typeof trajCardHTML==='function'?trajCardHTML():''}
  </div>`;
 }

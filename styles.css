@@ -846,6 +846,69 @@ h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)
 .fimg.ok{animation:none;background:none}
 @keyframes fshim{to{background-position:-150% 0}}
 
+/* ---- M3 · skew-T + diagnostics (GFS profile) ---- */
+.sci-skew-card,.sci-diag-card{min-width:0}
+.sci-atm-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.sci-atm-h h3{font-family:var(--serif);font-weight:400;font-size:24px;line-height:1.1}
+.sci-atm-h small{display:block;margin-top:4px;font-size:11.5px;line-height:1.4;color:var(--mut)}
+.sci-hour{display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);min-width:0}
+.sci-hour select{min-width:150px;max-width:100%;padding:8px 10px;border-radius:11px;border:1px solid rgba(20,49,79,.16);background:#fff;color:var(--ink);font:600 12.5px/1.2 inherit;cursor:pointer}
+.sci-hour select:disabled{opacity:.55;cursor:default}
+.sci-skew-wrap{position:relative;min-height:220px;border-radius:16px;overflow:hidden;background:rgba(255,255,255,.55);border:1px solid rgba(20,49,79,.08)}
+.sci-skew-wrap canvas{display:block;width:100%;height:auto;max-width:100%}
+.sci-skew-wrap .hidden{display:none}
+.sci-msg{position:absolute;inset:0;display:grid;place-items:center;padding:18px;text-align:center;font-size:13.5px;line-height:1.5;color:var(--mut)}
+.sci-msg[hidden]{display:none}
+.sci-msg.err{color:#b42318}
+.sci-skew-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:11px;color:var(--mut)}
+.sci-parcel{margin-bottom:0}
+.sci-parcel button{padding:5px 11px;font-size:12px}
+.sci-dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sci-di{position:relative;min-width:0;padding:10px 11px;border-radius:13px;background:rgba(255,255,255,.65);border:1px solid rgba(20,49,79,.07)}
+.sci-di span{display:block;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);line-height:1.25}
+.sci-di b{display:block;margin-top:3px;font-family:var(--serif);font-weight:400;font-size:23px;line-height:1.1;font-variant-numeric:tabular-nums}
+.sci-di b small{font-family:system-ui,sans-serif;font-size:10.5px;font-weight:500;color:var(--mut);margin-left:4px}
+.sci-chip{position:absolute;top:9px;right:9px;padding:2px 7px;border-radius:999px;font-style:normal;font-size:9.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase}
+.sci-chip.low{background:rgba(47,179,74,.14);color:#1a7a35}
+.sci-chip.mod{background:rgba(240,138,44,.16);color:#a4540b}
+.sci-chip.high{background:rgba(214,52,44,.14);color:#b42318}
+.sci-chip.ext{background:rgba(124,58,237,.14);color:#5b21b6}
+.sci-diag-note{margin-top:10px;font-size:11.5px;line-height:1.45;color:var(--mut)}
+.sci-explain{margin-top:12px;padding:12px 13px;border-radius:14px;background:rgba(20,49,79,.045);font-size:13.5px;line-height:1.55;color:var(--ink)}
+.sci-explain:empty{display:none}
+.sci-empty{margin:0;font-size:13px;line-height:1.5;color:var(--mut)}
+html.is-mobile .sci-atm-h h3{font-size:22px}
+html.is-mobile .sci-hour{flex-direction:row;align-items:center;gap:8px;width:100%}
+html.is-mobile .sci-hour select{flex:1;min-width:0;height:42px}
+html.is-mobile .sci-dgrid{gap:7px}
+html.is-mobile .sci-di{padding:9px 10px}
+html.is-mobile .sci-di b{font-size:21px}
+html.is-mobile .sci-skew-wrap{min-height:200px}
+@media(max-width:480px){.sci-dgrid{grid-template-columns:1fr 1fr}.sci-skew-foot{font-size:10px}}
+/* ---- M4 · back-trajectories card ---- */
+.sci-traj-card{grid-column:1/-1;min-width:0}
+.sci-traj-ctl{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.sci-traj-ctl .sci-hour select{min-width:92px}
+.sci-traj-btn{height:38px;padding:0 14px;border-radius:12px}
+.sci-traj-btn:disabled{opacity:.55;cursor:default}
+.sci-traj-wrap{min-height:230px}
+.sci-traj-leg{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:9px;font-size:11px;color:var(--mut)}
+.sci-traj-leg i{flex:0 1 180px;height:7px;border-radius:9px;min-width:90px}
+.sci-traj-src{margin-left:auto}
+.sci-traj-conf{display:block;margin-top:6px;font-size:11px;color:var(--mut)}
+.sci-traj-det{margin-top:10px;font-size:12px;color:var(--mut)}
+.sci-traj-det summary{cursor:pointer;font-weight:600;color:var(--ink)}
+.sci-traj-tw{margin-top:8px;max-height:220px;overflow:auto;border-radius:12px;border:1px solid rgba(20,49,79,.08)}
+.sci-traj-tw table{width:100%;border-collapse:collapse;font-size:11.5px;font-variant-numeric:tabular-nums}
+.sci-traj-tw th,.sci-traj-tw td{padding:5px 8px;text-align:right;white-space:nowrap;border-bottom:1px solid rgba(20,49,79,.06)}
+.sci-traj-tw th{position:sticky;top:0;background:#fff;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+.sci-traj-tw td:first-child,.sci-traj-tw th:first-child{text-align:left}
+html.is-mobile .sci-traj-ctl{width:100%}
+html.is-mobile .sci-traj-ctl .sci-hour{flex:1 1 40%;flex-direction:column;align-items:stretch}
+html.is-mobile .sci-traj-ctl .sci-hour select{width:100%}
+html.is-mobile .sci-traj-btn{flex:1 1 100%;height:44px}
+html.is-mobile .sci-traj-src{margin-left:0;flex-basis:100%}
+
 /* landing */
 .land h1{font-family:var(--serif);font-weight:400;font-size:clamp(56px,10vw,108px);line-height:.95;letter-spacing:-.02em;
 background:linear-gradient(100deg,#fff 30%,#fff3c4 50%,#fff 70%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite;filter:drop-shadow(0 4px 22px rgba(10,30,60,.25))}
@@ -921,7 +984,9 @@ footer{margin-top:22px;font-size:12px;text-align:center;color:rgba(255,255,255,.
 .rnow{font-size:13px;color:var(--mut)}
 #rmap{height:clamp(300px,52vh,500px);border-radius:18px;overflow:hidden;isolation:isolate;background:#dfe9ef;display:grid;place-items:center;color:var(--mut);font-size:14px}
 #rmap.leaflet-container{display:block}
-.rlayer{transition:opacity .35s linear}
+/* radar layers change in blocky steps: no opacity crossfade between frames */
+.rlayer{transition:none}
+#rmap .leaflet-tile{transition:none!important}
 .rctl{display:flex;align-items:center;gap:12px;margin-top:12px}
 .rctl .pill{width:42px;height:42px;padding:0;display:grid;place-items:center;font-size:13px}
 .rctl input{flex:1;accent-color:var(--acc);cursor:pointer}
@@ -1026,20 +1091,16 @@ html.is-mobile .ncbtn svg{width:18px;height:18px}
 .gpc b{font-family:var(--serif);font-weight:400;font-size:22px}
 
 /* ---- radar de nuvens: mapa escuro para as nuvens brancas se destacarem ---- */
-#rmap{transition:background .6s}
-#rmap .leaflet-tile-pane{transition:filter .8s ease}
 #rmap.cloudy{background:#0e2438}
 #rmap.cloudy .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.78) contrast(.95) saturate(.9)}
 .rcloud{filter:drop-shadow(0 0 4px rgba(150,205,255,.55)) contrast(1.2) brightness(1.08)}
 
 /* ---- radar de temperatura ---- */
-.rtemp{filter:blur(1.4px) saturate(1.12);transition:opacity .9s ease}
+.rtemp{filter:blur(1.4px) saturate(1.12)}
 /* ---- isóbaras + A/B ---- */
-.isoln{animation:isoIn .6s ease both}
-@keyframes isoIn{from{opacity:0}}
-.isolbl span{position:absolute;left:0;top:0;transform:translate(-50%,-50%);padding:1px 6px;border-radius:9px;background:rgba(255,255,255,.9);color:#14314f;font:600 10.5px/1.35 system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:0 1px 4px rgba(10,40,90,.25);animation:isoIn .5s both}
+.isolbl span{position:absolute;left:0;top:0;transform:translate(-50%,-50%);padding:1px 6px;border-radius:9px;background:rgba(255,255,255,.9);color:#14314f;font:600 10.5px/1.35 system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:0 1px 4px rgba(10,40,90,.25)}
 .isoax{pointer-events:none}
-.isoax b,.isoax small{position:absolute;left:0;top:0;text-align:center;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 7px #fff;animation:isoIn .5s both}
+.isoax b,.isoax small{position:absolute;left:0;top:0;text-align:center;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 7px #fff}
 .isoax b{transform:translate(-50%,-58%);font:700 32px/1 var(--serif)}
 .isoax small{transform:translate(-50%,13px);font:700 11px/1 system-ui,sans-serif;color:#14314f}
 .isoax.hi b{color:#1d5fd0}

@@ -312,12 +312,18 @@ metrics
  summary:'Speed of sound',
  run(v){ need(v,['temperature_2m']);
   return { value:soundSpeed(v.temperature_2m), unit:'m/s', d:1, inputs:[['T',fmt(v.temperature_2m,1)+' °C']], extra:[['km/h', fmt(soundSpeed(v.temperature_2m)*3.6,0)]] }; }})
-.register('cape', { group:'convection', formula:'CAPE from the model (J/kg) + stability classification',
- summary:'Convective Available Potential Energy (model value) with CIN & lifted index',
+.register('cape', { group:'convection', formula:'CAPE (J/kg): model value by default; GFS profile column with -loc/--gfs',
+ summary:'Convective Available Potential Energy (model value, or real GFS column with -loc/--gfs)',
  run(v){ need(v,['cape']);
-  return { value:v.cape, unit:'J/kg', d:0, inputs:[['model','best_match']],
+  return { value:v.cape, unit:'J/kg', d:0, inputs:[['source','Open-Meteo model (best_match)']],
    extra:[['CIN', fmt(v.convective_inhibition,0)+' J/kg'],['lifted index', fmt(v.lifted_index,1)+(num(v.lifted_index)?'  ('+classify(v.lifted_index,LI_CLS)+')':'')],['max updraft √(2·CAPE)', fmt(Math.sqrt(2*Math.max(v.cape,0)),1)+' m/s']],
    note: classify(v.cape, CAPE_CLS) }; }})
+.register('cin', { group:'convection', formula:'CIN (J/kg): model value by default; GFS profile column with -loc/--gfs',
+ summary:'Convective Inhibition (model value, or real GFS column with -loc/--gfs)',
+ run(v){ need(v,['convective_inhibition']);
+  return { value:v.convective_inhibition, unit:'J/kg', d:0, inputs:[['source','Open-Meteo model (best_match)']],
+   extra:[['CAPE', fmt(v.cape,0)+' J/kg'],['lifted index', fmt(v.lifted_index,1)]],
+   note: v.convective_inhibition <= -100 ? 'strong cap — convection needs a strong trigger' : v.convective_inhibition <= -25 ? 'weak cap' : 'little or no inhibition' }; }})
 .register('uv', { group:'radiation', alias:['uv_index'], formula:'WHO UV-index categories',
  summary:'UV index & category, with clear-sky comparison',
  
@@ -702,7 +708,7 @@ if(recordHistory){
       // Validate common numeric options before any command executes; otherwise
       // strings such as '--hours banana' could silently fall back to defaults.
       // [min, max] per flag; a "command.flag" entry overrides the generic "flag" one.
-      const RANGES = { at:[-48,168], time:[-48,168], hours:[1,216], 'plot.hours':[2,168], 'stats.hours':[2,216], 'export.hours':[0,216], back:[0,48], rows:[1,12],
+      const RANGES = { at:[-48,168], time:[-48,168], hours:[1,216], 'plot.hours':[2,168], 'stats.hours':[2,216], 'export.hours':[0,216], back:[0,48], 'traj.back':[6,120], 'traj.level':[200,1000], rows:[1,12],
         'view.depth':[0,10], depth:[1,5000], alt:[1,6000], dtemp:[0,30], wind:[0,300], source:[0.001,100000], t:[-90,60], rh:[0,100], p:[100,1100], days:[7,46] };
       const NUM = /^[+-]?(\d+\.?\d*|\.\d+)$/;
       const bail = msg => { out.err('Error: ' + msg); out.dim(`Usage: ${def.usage || def.name}`); this.scroll(); };
@@ -720,7 +726,7 @@ if(recordHistory){
         out.err(`Error: Invalid value '${args[0]}' for '${def.name}'. Expected: ${enumArgs[def.name].join(' | ')}.`);
         out.dim(`Usage: ${def.usage || def.name}`); this.scroll(); return;
       }
-      const enumFlags = { format: exporters.names() };
+      const enumFlags = { format: exporters.names(), parcel: ['sb','mu','ml'] };
       for(const [key, allowed] of Object.entries(enumFlags)){
         if(flags[key] !== undefined && !allowed.includes(String(flags[key]).toLowerCase())){
           out.err(`Error: Invalid value '${flags[key]}' for '--${key}'. Expected: ${allowed.join(' | ')}.`);
@@ -821,6 +827,7 @@ commands
   }
   out.dim("tips: Tab = autocomplete · ↑/↓ = history · !! / !n = re-run · Ctrl+L = clear · Esc = close");
   out.dim("      'fetch -loc \"new york\"' loads a city; every other command works on that context");
+  out.dim("      GFS profile: skewt · sounding --raw · calc cape -loc <city> [--parcel sb|mu|ml] · calc cape --test · traj --back 72");
  }})
 .register('fetch', { group:'data', alias:['load'], usage:'fetch [-loc <city|lat,lon>] [--refresh]', summary:'Fetch Open-Meteo data for a city and set it as the active context', maxArgs:1,
  flags:{ loc:{type:'list',alias:['l'],help:'city name, "lat,lon", or "here"'}, refresh:{type:'bool',alias:['r'],help:'bypass the 10-min cache'} },
@@ -950,19 +957,57 @@ commands
   out.kv([['date', day],['sunrise', hhmm(d.sunrise[i])],['solar noon', hhmm(isoLocal(new Date((r.getTime()+s.getTime())/2)))],['sunset', hhmm(d.sunset[i])],['day length', `${Math.floor(dl/60)} h ${Math.round(dl%60)} min`],
    ['UV max today', fmt(d.uv_index_max && d.uv_index_max[i],1)],['next event', nowT < r ? `sunrise in ${Math.round((r-nowT)/60000)} min` : nowT < s ? `sunset in ${Math.round((s-nowT)/60000)} min` : 'sun is down']]);
  }})
-.register('calc', { group:'math', usage:'calc <metric|all> [--at h] [--moist] [--t °C --rh % --p hPa]', summary:'Run an atmospheric calculation on the current state (calc to list metrics)', maxArgs:1,
- flags:{ at:{type:'str',help:'evaluate at hour offset (forecast)'}, moist:{type:'bool',help:'humid-air variant where supported'}, t:{type:'str',help:'override temperature °C'}, rh:{type:'str',help:'override humidity %'}, p:{type:'str',help:'override pressure hPa'} },
- examples:['calc air_density','calc dew_point','calc lcl --at 6','calc cape','calc air_density --t 30 --rh 70 --p 1000 --moist','calc all'],
+.register('calc', { group:'math', usage:'calc <metric|all> [--at h] [-loc <city>] [--parcel sb|mu|ml] [--test] [--moist] [--t °C --rh % --p hPa]', summary:'Run an atmospheric calculation on the current state (calc to list metrics)', maxArgs:1,
+ flags:{ at:{type:'str',help:'evaluate at hour offset (forecast)'}, loc:{type:'list',alias:['l'],help:'place for the GFS profile column'}, parcel:{type:'str',help:'parcel: sb (surface), mu (most unstable), ml (mixed layer)'}, test:{type:'bool',help:'run known-answer thermodynamics tests'}, gfs:{type:'bool',help:'force the GFS profile column at the current location'}, moist:{type:'bool',help:'humid-air variant where supported'}, t:{type:'str',help:'override temperature °C'}, rh:{type:'str',help:'override humidity %'}, p:{type:'str',help:'override pressure hPa'} },
+ examples:['calc air_density','calc dew_point','calc lcl --at 6','calc cape -loc lisbon --parcel mu','calc cin --gfs --at 12','calc cape --test','calc air_density --t 30 --rh 70 --p 1000 --moist','calc all'],
  complete:(p)=>[...metrics.names(),'all'],
- run({ term, out, args, flags }){
+ async run({ term, out, args, flags }){
   if(!args.length){ out.section('METRICS'); out.kv(metrics.list().map(m => [m.name, m.summary])); out.dim("usage: calc <metric> · calc all · help calc"); return; }
+  const names = args[0].toLowerCase() === 'all' ? metrics.list().map(m => m.name) : [args[0]];
+  if(flags.test){
+   if(typeof SkyAtm==='undefined'||!SkyAtm.thermoTest)throw new Error('the atmosphere engine (atmos.js) is not loaded');
+   const r=SkyAtm.thermoTest();
+   out.section('THERMODYNAMICS · KNOWN-ANSWER TESTS');
+   out.table(['CHECK','GOT','EXPECTED','RESULT'],r.lines.map(x=>[x.name,x.got,x.want,x.ok?'PASS':'FAIL']),['l','l','l','l']);
+   if(r.ok)out.ok('✓ all known-answer checks passed');else out.err('✗ one or more known-answer checks failed');
+   return;
+  }
+  if(['cape','cin','lcl'].includes(names[0]) && (flags.loc!==undefined || flags.gfs || flags.parcel!==undefined)){
+   if(typeof SkyAtm==='undefined'||!SkyAtm.columnAt)throw new Error('the atmosphere engine (atmos.js) is not loaded');
+   const pl=flags.loc!==undefined?await resolvePlace(flags.loc):(term.ctx&&term.ctx.place?term.ctx.place:(typeof place!=='undefined'&&place?place:null));
+   if(!pl)throw new Error('no location — pass -loc <city> or fetch a city first');
+   const off=flags.at!==undefined?+flags.at:0;
+   if(!Number.isFinite(off))throw new Error('--at must be a number of hours');
+   const m=await SkyAtm.manifest(),a=m.atmos;
+   if(!a)throw new Error('GFS atmosphere tiles are not available in the manifest');
+   const ageH=Math.max(0,(Date.now()-a.ts)/36e5),fh=ageH+off;
+   out.dim(`GFS profile column · ${pl.name}${pl.sub?', '+pl.sub:''} · cycle ${a.cycle} · ${off>=0?'+':''}${off} h from now …`);
+   const col=await SkyAtm.columnAt(pl.lat,pl.lon,fh);
+   const diag=SkyAtm.diagnose(col,{parcel:flags.parcel||'sb'});
+   const src=`GFS ${col.cycle} column · ${col.lat.toFixed(2)},${col.lon.toFixed(2)} · valid +${col.hour.toFixed(1)} h`;
+   if(names[0]==='cape'){
+    out.section('CAPE · GFS PROFILE COLUMN');out.dim('  CAPE = ∫ g·(Tv_parcel − Tv_env)/Tv_env dz  (Bolton 1980; pseudo-adiabatic parcel)');
+    out.kv([['source',src],['parcel',diag.parcel.toUpperCase()+' · '+fmt(diag.start.T,1)+' °C / '+fmt(diag.start.Td,1)+' °C @ '+fmt(diag.start.p,0)+' hPa'],['RESULT',diag.cape+' J/kg'],['CIN',diag.cin+' J/kg'],
+     ['LCL',fmt(diag.lcl.z,0)+' m ('+fmt(diag.lcl.p,0)+' hPa)'],['LFC',diag.lfc?fmt(diag.lfc.z,0)+' m ('+fmt(diag.lfc.p,0)+' hPa)':'—'],['EL',diag.el?fmt(diag.el.z,0)+' m ('+fmt(diag.el.p,0)+' hPa)'+(diag.elTop?' (top)':''):'—'],
+     ['GFS native CAPE',fmt(diag.capeGFS,0)+' J/kg'],['freezing level',fmt(diag.freezing,0)+' m'],['PWAT',fmt(diag.pwat,1)+' mm'],['shear 0–6 km',diag.shear06==null?'—':fmt(diag.shear06,1)+' m/s'],['lapse 700–500',diag.lapse700_500==null?'—':fmt(diag.lapse700_500,2)+' °C/km']]);
+    out.line('  ↳ '+classify(diag.cape,CAPE_CLS),'c-acc');
+   }else if(names[0]==='cin'){
+    out.section('CIN · GFS PROFILE COLUMN');out.dim('  CIN = negative buoyancy integral from the parcel start to the LFC');
+    out.kv([['source',src],['parcel',diag.parcel.toUpperCase()],['RESULT',diag.cin+' J/kg'],['CAPE',diag.cape+' J/kg'],['LFC',diag.lfc?fmt(diag.lfc.z,0)+' m':'—']]);
+    out.line('  ↳ '+(diag.cin<=-100?'strong cap — convection needs a strong trigger':diag.cin<=-25?'weak cap':'little or no inhibition'),'c-acc');
+   }else{
+    out.section('LCL · GFS PROFILE COLUMN');out.dim('  T_LCL by Bolton (1980); p_LCL by Poisson; height by hypsometric equation');
+    out.kv([['source',src],['parcel',diag.parcel.toUpperCase()],['RESULT',fmt(diag.lcl.z,0)+' m AGL'],['p at LCL',fmt(diag.lcl.p,0)+' hPa'],['T at LCL',fmt(diag.lcl.T,1)+' °C']]);
+    out.line('  ↳ '+(diag.lcl.z<300?'fog / very low stratus likely':diag.lcl.z<1000?'low cloud base':diag.lcl.z<2500?'typical cumulus base':'high base, dry boundary layer'),'c-acc');
+   }
+   return;
+  }
   let v = {};
   if(term.ctx){ const off = flags.at ? +flags.at : 0, i = term.ctx.i0 + off; if(!Number.isFinite(off) || i < 0 || i >= term.ctx.raw.hourly.time.length) throw new Error('--at out of range'); v = off ? hourAt(term.ctx,i) : nowVals(term.ctx); }
   if(flags.t !== undefined) v.temperature_2m = +flags.t;
   if(flags.rh !== undefined) v.relative_humidity_2m = +flags.rh;
   if(flags.t !== undefined || flags.rh !== undefined) v.dew_point_2m = undefined;   // recompute Td from the overrides
   if(flags.p !== undefined) v.surface_pressure = +flags.p;
-  const names = args[0].toLowerCase() === 'all' ? metrics.list().map(m => m.name) : [args[0]];
   const summary = [];
   for(const n of names){
    const m = metrics.get(n); if(!m) throw new Error(`unknown metric '${n}' (type: calc)`);
@@ -1807,6 +1852,11 @@ function termShell(){
     <button class="term-chip" data-cmd="storms">storms</button>
     <button class="term-chip" data-cmd="monthly">monthly</button>
     <button class="term-chip" data-cmd="calc all">calc all</button>
+    <button class="term-chip" data-cmd="skewt">skewt</button>
+    <button class="term-chip" data-cmd="sounding --raw">sounding --raw</button>
+    <button class="term-chip" data-cmd="calc cape --test">cape test</button>
+    <button class="term-chip" data-cmd="traj --back 72">traj</button>
+    <button class="term-chip" data-cmd="photo">photo</button>
     <button class="term-chip" data-cmd="simulate inversion">sim inversion</button>
     <button class="term-chip" data-cmd="simulate plume --wind 12 --source 120">sim plume</button>
     <button class="term-chip" data-cmd="simulate parcel">sim parcel</button>
@@ -1903,6 +1953,106 @@ document.addEventListener('keydown', e => {
  const i = $('#cliIn');
  if(i && i.value){ i.value = ''; return; }
  termClose();
+});
+
+/* ============ M3 · skew-T / sounding (GFS profile column) ============ */
+async function termColumn(term,flags){
+ if(typeof SkyAtm==='undefined'||!SkyAtm.columnAt)throw new Error('the atmosphere engine (atmos.js) is not loaded');
+ const pl=flags.loc!==undefined?await resolvePlace(flags.loc):(term.ctx&&term.ctx.place?term.ctx.place:(typeof place!=='undefined'&&place?place:null));
+ if(!pl)throw new Error('no location — pass -loc <city> or fetch a city first');
+ const off=flags.at!==undefined?+flags.at:0;
+ if(!Number.isFinite(off))throw new Error('--at must be a number of hours');
+ const m=await SkyAtm.manifest(),a=m.atmos;
+ if(!a)throw new Error('GFS atmosphere tiles are not available in the manifest');
+ const ageH=Math.max(0,(Date.now()-a.ts)/36e5);
+ const col=await SkyAtm.columnAt(pl.lat,pl.lon,ageH+off);
+ const diag=SkyAtm.diagnose(col,{parcel:flags.parcel||'sb'});
+ return {pl,col,diag,a};
+}
+function asciiSkewT(col,diag){
+ const env=[col.surface,...col.levels].filter(l=>isFinite(l.p)&&isFinite(l.T)).sort((a,b)=>b.p-a.p);
+ const pBot=Math.min(1050,env[0].p+25),pTop=Math.min(200,env[env.length-1].p);
+ const rows=15,cols=62,Tmin=-50,Tmax=50,skew=15;
+ const atP=p=>{if(p>=env[0].p)return env[0];if(p<=env[env.length-1].p)return env[env.length-1];
+  for(let i=0;i<env.length-1;i++){const a=env[i],b=env[i+1];if(p<=a.p&&p>=b.p){const w=Math.log(a.p/p)/Math.log(a.p/b.p);return {T:a.T+(b.T-a.T)*w,Td:a.Td+(b.Td-a.Td)*w}}}
+  return env[env.length-1]};
+ const g=diag.grid||[];
+ const parcelAt=p=>{let best=g[0];for(const q of g){if(Math.abs(q.p-p)<Math.abs(best.p-p))best=q}return best};
+ const grid=Array.from({length:rows},()=>Array(cols).fill(' '));
+ const put=(r,c,ch)=>{if(r<0||r>=rows)return;c=Math.max(0,Math.min(cols-1,Math.round(c)));const cur=grid[r][c];if(cur===' '||cur===ch)grid[r][c]=ch;else if(cur!==ch)grid[r][c]='#'};
+ for(let r=0;r<rows;r++){
+  const p=Math.exp(Math.log(pTop)+(Math.log(pBot)-Math.log(pTop))*r/(rows-1));
+  const e=atP(p),par=parcelAt(p),sh=skew*(1-r/(rows-1));
+  const x=T=>((T-Tmin)/(Tmax-Tmin))*(cols-1-0)+sh;
+  put(r,x(e.Td),'d');put(r,x(e.T),'T');put(r,x(par.T),'*');
+ }
+ return grid.map((row,r)=>{const p=Math.exp(Math.log(pTop)+(Math.log(pBot)-Math.log(pTop))*r/(rows-1));return String(Math.round(p)).padStart(4)+' │'+row.join('')+'│'}).join('\n')
+  +`\n     └${'─'.repeat(cols)}┘  T=temperature  d=dew point  *=parcel  #=overlap`;
+}
+SkyTerm.commands.register('skewt', {
+ group:'viz', usage:'skewt [-loc <city>] [--at <hours>] [--parcel sb|mu|ml]',
+ summary:'ASCII skew-T plus convective diagnostics from the GFS profile column',
+ flags:{ loc:{type:'list',alias:['l'],help:'city, "lat,lon" or "here"'}, at:{type:'str',help:'hours from now (default 0)'}, parcel:{type:'str',help:'sb | mu | ml'} },
+ examples:['skewt','skewt -loc lisbon','skewt -loc "new york" --at 12 --parcel mu'],
+ async run({ term, out, flags }){
+  out.dim('Fetching GFS profile column…');
+  const {pl,col,diag}=await termColumn(term,flags);
+  const f=(v,u,d=0)=>v==null||!isFinite(v)?'—':fmt(v,d)+(u?' '+u:'');
+  out.hd(`SKEW-T · ${pl.name}${pl.sub?', '+pl.sub:''} · GFS ${col.cycle} · +${col.hour.toFixed(0)} h`);
+  out.pre(asciiSkewT(col,diag));
+  out.kv([['parcel',diag.parcel.toUpperCase()+' · '+f(diag.start.T,'°C',1)+' / '+f(diag.start.Td,'°C',1)+' @ '+f(diag.start.p,'hPa')],
+   ['CAPE / CIN',`${diag.cape} / ${diag.cin} J/kg`],['LCL',f(diag.lcl.z,'m')+' ('+f(diag.lcl.p,'hPa')+')'],
+   ['LFC',diag.lfc?f(diag.lfc.z,'m')+' ('+f(diag.lfc.p,'hPa')+')':'—'],['EL',diag.el?f(diag.el.z,'m')+' ('+f(diag.el.p,'hPa')+')'+(diag.elTop?' (top)':''):'—'],
+   ['freezing level',f(diag.freezing,'m')],['PWAT',f(diag.pwat,'mm',1)],['shear 0–6 km',diag.shear06==null?'—':f(diag.shear06,'m/s',1)],['lapse 700–500',diag.lapse700_500==null?'—':f(diag.lapse700_500,'°C/km',2)],['GFS native CAPE',f(diag.capeGFS,'J/kg')]]);
+ }
+});
+SkyTerm.commands.register('sounding', {
+ group:'parse', alias:['column'], usage:'sounding [--raw] [-loc <city>] [--at <hours>] [--parcel sb|mu|ml]',
+ summary:'Vertical GFS profile: pressure levels, temperature, dew point, humidity, wind and height',
+ flags:{ raw:{type:'bool',help:'more decimals / raw values'}, loc:{type:'list',alias:['l'],help:'city, "lat,lon" or "here"'}, at:{type:'str',help:'hours from now (default 0)'}, parcel:{type:'str',help:'sb | mu | ml'} },
+ examples:['sounding','sounding --raw -loc lisbon','sounding --at 24'],
+ async run({ term, out, flags }){
+  out.dim('Fetching GFS profile column…');
+  const {pl,col,diag}=await termColumn(term,flags);
+  const d=flags.raw?2:1;
+  out.hd(`SOUNDING · ${pl.name} · GFS ${col.cycle} · +${col.hour.toFixed(1)} h · ${flags.raw?'RAW':'SUMMARY'}`);
+  const rows=[['SFC',fmt(col.surface.p,1),fmt(col.surface.T,d),fmt(col.surface.Td,d),fmt(col.surface.RH,0),'—',fmt(col.surface.u==null?null:Math.hypot(col.surface.u,col.surface.v)*3.6,1),'0'],
+   ...col.levels.map(l=>[String(l.p),fmt(l.p,1),fmt(l.T,d),fmt(l.Td,d),fmt(l.RH,0),fmt(l.q,d),fmt(l.u==null||l.v==null?null:Math.hypot(l.u,l.v)*3.6,1),fmt(l.z,0)])];
+  out.table(['LEVEL','p(hPa)','T(°C)','Td(°C)','RH(%)','q(g/kg)','V(km/h)','Z(m)'],rows,['l','r','r','r','r','r','r','r']);
+  out.kv([['surface',`${fmt(col.surface.T,1)} °C / ${fmt(col.surface.Td,1)} °C · ${fmt(col.surface.p,1)} hPa · z ${fmt(col.surface.z,0)} m`],['PWAT',fmt(col.surface.pwat,1)+' mm'],['GFS CAPE',fmt(col.surface.capeGFS,0)+' J/kg'],
+   ['diagnostics',`CAPE ${diag.cape} · CIN ${diag.cin} J/kg · LCL ${fmt(diag.lcl.z,0)} m · parcel ${diag.parcel.toUpperCase()}`]]);
+ }
+});
+
+SkyTerm.commands.register('traj', {
+ group:'parse', usage:'traj [-loc <city>] --back <hours> [--level 850]',
+ summary:'Back-trajectory table (time, lat, lon, p, T, RH) from GFS history analyses',
+ flags:{ loc:{type:'list',alias:['l'],help:'city, "lat,lon" or "here"'}, back:{type:'str',alias:['b'],help:'hours back (6–120; default 72)'}, level:{type:'str',help:'single starting pressure level in hPa (default 925, 850, 700)'} },
+ examples:['traj --back 72','traj -loc lisbon --back 48 --level 850','traj -loc "new york" --back 96'],
+ async run({ term, out, flags }){
+  if(typeof SkyAtm==='undefined'||!SkyAtm.trajectories)throw new Error('the atmosphere engine (atmos.js) is not loaded');
+  const pl=flags.loc!==undefined?await resolvePlace(flags.loc):(term.ctx&&term.ctx.place?term.ctx.place:(typeof place!=='undefined'&&place?place:null));
+  if(!pl)throw new Error('no location — pass -loc <city> or fetch a city first');
+  const back=flags.back!==undefined?+flags.back:72;
+  if(!Number.isFinite(back)||back<6||back>120)throw new Error('--back must be between 6 and 120 hours');
+  let levels=[925,850,700];
+  if(flags.level!==undefined){const lv=+flags.level;if(!Number.isFinite(lv)||lv<200||lv>1000)throw new Error('--level must be a pressure between 200 and 1000 hPa');levels=[lv]}
+  out.dim(`Loading GFS history and integrating ${back} h back-trajectories for ${pl.name}…`);
+  const res=await SkyAtm.trajectories(pl.lat,pl.lon,{hours:back,levels});
+  const ex=res.explanation||{};
+  out.hd(`BACK-TRAJECTORIES · ${pl.name}${pl.sub?', '+pl.sub:''} · cycle ${res.cycle} · ${res.hours} h${res.limited?` (limited from ${res.requestedHours} h; history span ${res.span} h)`:''}`);
+  out.kv([['levels',res.levels.join(', ')+' hPa'],['confidence',ex.confidence||'low'],['origin',ex.origin?`${ex.origin.lat.toFixed(1)}, ${ex.origin.lon.toFixed(1)} · ${ex.origin.p} hPa · ${ex.origin.T} °C · RH ${ex.origin.RH}%`:'—'],['distance',ex.distanceKm!=null?ex.distanceKm+' km · mean '+ex.meanSpeed+' m/s':'—']]);
+  for(const tr of res.trajs){
+   out.section(`LEVEL ${tr.level} hPa${tr.ok?'':' · unavailable'}${tr.stopped?` · stopped (${tr.stopped}) after ${tr.stoppedAt} h`:''}`);
+   if(!tr.samples||!tr.samples.length){out.dim('no samples');continue}
+   const rows=tr.samples.filter(s=>s.hoursAgo%6===0||s.hoursAgo===tr.samples[tr.samples.length-1].hoursAgo).map(s=>{
+    const d=new Date(res.ts-s.hoursAgo*36e5).toISOString().replace('T',' ').slice(0,16)+'Z';
+    return [String(s.hoursAgo),d,fmt(s.lat,2),fmt(s.lon,2),fmt(s.p,0),fmt(s.T,1),fmt(s.RH,0)];
+   });
+   out.table(['H_AGO','VALID','LAT','LON','p(hPa)','T(°C)','RH(%)'],rows,['r','l','r','r','r','r','r']);
+  }
+  out.dim('Trajectories integrate u/v/w backward in time (RK4, 15 min steps); heights are approximate pressure altitudes.');
+ }
 });
 
 /* ============ CLI: gfs — estado dos tiles GFS (manifest + teste do contrato SLA2) ============ */

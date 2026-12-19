@@ -37,7 +37,11 @@ const FILL_R = 8;       // fill radius for nodes without a measurement (in nodes
 const MIX = 0.3;        // how much each node is pulled towards the domain-wide drift
 const SM = 3;           // smoothing passes over the motion field
 const TREND_CAP = 8;    // dBZ: growth/decay may move intensity by at most this much over the forecast
-const DBZ0 = 15;        // echo threshold
+const DBZ0 = 0;         // echo threshold (dBZ): includes RainViewer grey returns 0…14 dBZ
+/* Frames arrive encoded as Uint8Array: 0 = no echo, byte = dBZ + BIAS (dBZ -10…65 → 1…76).
+   Keeping the grey -10…14 dBZ returns lets the optical flow and the advection see the light-rain
+   areas RainViewer paints grey instead of treating them as dry air. */
+const BIAS = 11, E0 = DBZ0 + BIAS, S0 = DBZ0 + 10, MAX_ENC = 65 + BIAS;
 
 /* model options — the last section of the README explains what each one buys and what it costs.
    `trend: 'node'` and `cascade: 0` restore plain advection, which is what the verification
@@ -118,7 +122,7 @@ const GW = new Float32Array((2 * R + 1) * (2 * R + 1));
 /* pyramid of one frame: level 0 is S/2 square */
 function pyramid(dbz, S) {
   const f = new Float32Array(S * S);
-  for (let i = 0; i < f.length; i++) f[i] = dbz[i] / 10;           // dBZ/10: echo edges jump from 0 to ≥1.5
+  for (let i = 0; i < f.length; i++) f[i] = dbz[i] ? (dbz[i] - 1) * 0.1 : 0;   // (dBZ + 10)/10: 0 = no echo, grey returns > 0
   let w = S >> 1, h = S >> 1, cur = blur3(down2(f, S, S), w, h);
   const P = [{ img: cur, w, h }];
   for (let l = 1; l < LEVELS; l++) {
@@ -190,8 +194,8 @@ function globalShift(frames, S) {
   let nb = 0;
   for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x;
-    A[i] = a[(y * ds) * S + x * ds] >= DBZ0 ? 1 : 0;
-    B[i] = b[(y * ds) * S + x * ds] >= DBZ0 ? 1 : 0;
+    A[i] = a[(y * ds) * S + x * ds] >= E0 ? 1 : 0;
+    B[i] = b[(y * ds) * S + x * ds] >= E0 ? 1 : 0;
     nb += B[i];
   }
   if (nb < 30) return null;
@@ -353,7 +357,7 @@ function label(mask, w, h) {
 }
 function segment(pyr, n, S) {
   const w = S >> 1, h = S >> 1;
-  const mask = openMask(pyr[n - 1][0].img, w, h, DBZ0);
+  const mask = openMask(pyr[n - 1][0].img, w, h, S0);
   const dens = box3(mask, w, h);
   const { id, list } = label(mask, w, h);
   return { mask, dens, id, list, w, h };
@@ -386,7 +390,7 @@ function globalTrend(clean, S, opt) {
   for (let k = n - K; k < n; k++) {
     const f = clean[k];
     let w = 0, s = 0;
-    for (let i = 0; i < f.length; i++) { const v = f[i]; if (v >= DBZ0) { w++; s += v; } }
+    for (let i = 0; i < f.length; i++) { const v = f[i]; if (v >= E0) { w++; s += v - BIAS; } }
     xs.push(k);
     lf.push(Math.log(Math.max(w / (S * S), 1e-4)));
     ms.push(w ? s / w : 0);
@@ -455,7 +459,7 @@ function objectLayer(clean, S, sl, seg, opt) {
       let wet = 0, tot = 0, sum = 0;
       for (let y = ay; y <= by; y++) for (let x = ax; x <= bx; x++) {
         const v = clean[k][(2 * y) * S + 2 * x];
-        tot++; if (v >= DBZ0) { wet++; sum += v; }
+        tot++; if (v >= E0) { wet++; sum += v - BIAS; }
       }
       xs.push(k); lf.push(Math.log(Math.max(wet / tot, 1e-4))); ms.push(wet ? sum / wet : 0);
     }
@@ -490,8 +494,8 @@ function trendField(clean, count, f) {
       sb += vb; sa += va; nb++;
     }
     sb /= nb; sa /= nb;
-    if (sb < 8) continue;                               // no rain here → nothing to grow or decay
-    out[q] = clamp((sb - sa) * 0.7, -2.5, 2.5);
+    if (sb < 8 + BIAS) continue;                         // no echo here → nothing to grow or decay
+    out[q] = clamp((sb - sa) * 0.7, -2.5, 2.5);         // encoded offset cancels in the difference
   }
   const sm = new Float32Array(gw * gh);
   for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
@@ -609,7 +613,7 @@ function advect(pl, base, lead, damp, opt) {
     for (let i = 0; i < src.length; i++) {
       if (!base[i]) continue;                        // never grow rain into dry air
       const z = base[i] + a * (sm[i] - base[i]);
-      src[i] = z >= DBZ0 ? (z > 65 ? 65 : Math.round(z)) : 0;
+      src[i] = z >= E0 ? (z > MAX_ENC ? MAX_ENC : Math.round(z)) : 0;
     }
   }
   for (let y = 0; y < S; y++) {
@@ -626,8 +630,8 @@ function advect(pl, base, lead, damp, opt) {
       } else {
         dz = tr[i] * lead * sat * opt.trendW;
       }
-      const z = d + (dz > cap ? cap : dz < -cap ? -cap : dz);
-      if (z >= DBZ0) out[i] = z > 65 ? 65 : Math.round(z);
+      const z = (d - BIAS) + (dz > cap ? cap : dz < -cap ? -cap : dz);
+      if (z >= DBZ0) out[i] = z > 65 ? MAX_ENC : Math.round(z) + BIAS;
     }
   }
   return out;
@@ -641,9 +645,10 @@ function scores(S, truth, pred, thr) {
     const row = y * S;
     for (let x = a; x < b; x++) {
       const i = row + x, t = truth[i], p = pred[i];
-      const wt = t >= thr, wp = p >= thr;
+      const dt = t ? t - BIAS : DBZ0 - 10, dp = p ? p - BIAS : DBZ0 - 10;
+      const wt = dt >= thr, wp = dp >= thr;
       if (wt && wp) hits++; else if (wt) miss++; else if (wp) fa++;
-      ae += Math.abs(t - p); n++;
+      ae += Math.abs(dt - dp); n++;
     }
   }
   const d = hits + miss + fa;

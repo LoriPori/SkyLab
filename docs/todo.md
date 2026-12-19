@@ -83,3 +83,13 @@ Derived from `fixme.md`. This checklist is reconciled against the current code o
 - [x] **CTY-01** `js/render.js` / `js/radar.js`: fixed intermittent reloading in City View. When data refreshes (`!fresh`) while the Radar tab is active, `render()` now keeps the live `#pane`/map mounted and only refreshes the hero/title/ticker instead of calling `setTab('radar')`, which previously tore down and rebuilt the Leaflet map and reloaded every frame. `radarInit` also gained an idempotency guard (`radarKey`) for an unchanged location+scope.
 - [x] **XMAS-01** `xmas.js`: the Santa globe loop is throttled to ~25 fps and skipped when hidden/reduced-motion, cutting mobile CPU/battery use and jank.
 - [x] **TX-01** `js/warnings.js`: the hurricane map centers on the closest active hurricane to the user's location (or the strongest storm without a location) rather than a default/blank coordinate.
+- [x] **RAD-01** `styles.css` / `js/radar.js`: replaced radar-layer crossfades with instant blocky frame swaps across rain/IPMA/RainViewer/nowcast/sat/cloud/wind/temp tabs; temperature overlays and isobar groups (including GFS forecast scrubbing) swap atomically without overlapping fades.
+- [x] **RAD-02** `js/nowcast.js` / `js/nowcast_worker.js`: decode RainViewer grey returns (-10…14 dBZ), feed them through optical flow/advection, preserve grey alpha when painting, cap nowcast zoom at 7, and key the forecast cache by horizon/verify/wantRaw.
+- [x] **M3-01** `js/atmos.js`: profile column extraction + time interpolation + mountain masking; Bolton thermodynamics, pseudo-adiabatic parcel, CAPE/CIN/LCL/LFC/EL/freezing/PWAT/shear/lapse diagnostics and known-answer tests.
+- [x] **M3-02** `js/tabs.js` / `styles.css`: Science tab skew-T canvas card + GFS hour selector + diagnostics card with SB/MU/ML parcels and plain-language explanation; mobile layout.
+- [x] **M3-03** `js/terminal.js`: GFS-column `calc cape/cin/lcl` with `-loc/--gfs/--parcel` and `--test`; new `skewt` ASCII command and `sounding [--raw]`.
+- [x] **M4-01** `js/atmos.js`: history tile sampler + RK4 back-trajectories + explanation engine.
+- [x] **M4-02** `js/tabs.js` / `js/sky-explained.js` / `styles.css`: trajectory card in Science and Sky Explained with canvas map, explanation, table and controls.
+- [x] **M4-03** `js/terminal.js`: `traj` command + quick chip.
+- [x] **M4-04** `PYTHON/gfs_tiles.py`: history retention 17 analyses (96 h); client caps to manifest span.
+- [x] **BUG-01..06** Bug sweep fixes recorded in `docs/fixme.md` (location race, parcel button state, missing-value averaging, realm-safe tile check, empty colour range, 96 h span honesty).
