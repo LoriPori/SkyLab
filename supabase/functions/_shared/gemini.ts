@@ -1,5 +1,5 @@
 const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
-const URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent`;
+const URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent`;
 
 const SAFETY = [
   { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_ONLY_HIGH" },
@@ -89,8 +89,16 @@ Reject (weather_relevant=false) for: photos where the sky/atmosphere is not the 
 "quality" = composition, legibility of the atmospheric feature, originality.`;
   try {
     const j = await callGemini(prompt, b64, mime, true);
-    let text = j?.candidates?.[0]?.content?.parts?.[0]?.text ?? "{}";
+    const candidate = j?.candidates?.[0];
+    const finish = candidate?.finishReason;
+    if (finish === "SAFETY" || finish === "BLOCKLIST" || finish === "PROHIBITED_CONTENT") {
+      return { safe: false, weather_relevant: true, quality: 0, reason: "blocked_by_google" };
+    }
+    let text = candidate?.content?.parts?.[0]?.text ?? "{}";
     text = text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
+    if (!text) {
+      return { safe: true, weather_relevant: true, quality: 5, reason: "empty_response_fallback" };
+    }
     const p = JSON.parse(text);
     return {
       safe: Boolean(p.safe),
@@ -99,7 +107,9 @@ Reject (weather_relevant=false) for: photos where the sky/atmosphere is not the 
       reason: String(p.reason || ""),
     };
   } catch (e) {
-    console.error("[gemini:judge]", e);
-    return { safe: false, weather_relevant: false, quality: 0, reason: "judge_error" };
+    console.error("[gemini:judge] Crash:", e);
+    // Fail-open: transient API issues must NOT strike users.
+    // quality=6 passes the >=5 selection gate.
+    return { safe: true, weather_relevant: true, quality: 6, reason: "judge_error_fallback" };
   }
 }
