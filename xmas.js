@@ -103,36 +103,37 @@
  function fmtDur(ms){var s=Math.max(0,Math.floor(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),pt=lang()==='pt';
   return(d?d+(pt?' d ':'d '):'')+h+(pt?' h ':'h ')+String(m).padStart(2,'0')+(pt?' min':'m')}
  function thNow(){return preview!==null?preview:(NOW()-startMs())/3.6e6}
+var raf=0,tick=0;
  function draw(){
-  var c=doc.getElementById('xm-g');if(!c)return;var dpr=Math.min(2,devicePixelRatio||1),S=Math.round(c.clientWidth*dpr);if(!S)return;
-  if(c.width!==S){c.width=S;c.height=S}
-  var g=c.getContext('2d'),R=S/2,th=thNow(),p=th<0?{lon:0,lat:90}:pos(th);
-  g.clearRect(0,0,S,S);
-  var ok=typeof d3!=='undefined'&&d3.geoOrthographic&&typeof landGeo!=='undefined'&&landGeo;
-  var oc=g.createRadialGradient(R*.7,R*.6,R*.1,R,R,R);oc.addColorStop(0,'#2b6cb0');oc.addColorStop(1,'#0b2a52');g.fillStyle=oc;g.beginPath();g.arc(R,R,R-1,0,6.283);g.fill();
-  var proj=null;
-  if(ok){
-   proj=d3.geoOrthographic().scale(R-3).translate([R,R]).rotate([-p.lon,-(th<0?60:p.lat*.55)]).clipAngle(90);
-   var path=d3.geoPath(proj,g);
-   g.beginPath();path(d3.geoGraticule10());g.strokeStyle='rgba(255,255,255,.16)';g.lineWidth=1;g.stroke();
-   g.beginPath();path(landGeo);g.fillStyle='#f3faff';g.fill();g.strokeStyle='rgba(120,170,210,.7)';g.stroke();
-   if(th>0){var co=[];for(var k=0;k<=40;k++){var q=pos(th-k*.16);if(th-k*.16<0)break;co.push([q.lon,q.lat])}
-    if(co.length>1){g.beginPath();path({type:'LineString',coordinates:co});g.strokeStyle='#ffd86b';g.lineWidth=2.4*dpr;g.setLineDash([5*dpr,4*dpr]);g.stroke();g.setLineDash([])}}
-   var me=myLon();if(me.lat!=null&&d3.geoDistance([p.lon,p.lat],[me.lon,me.lat])<1.5){var pp=proj([me.lon,me.lat]);if(pp){g.fillStyle='#c0392b';g.strokeStyle='#fff';g.lineWidth=2*dpr;g.beginPath();g.arc(pp[0],pp[1],5*dpr,0,6.283);g.fill();g.stroke()}}
-  }else{
-   g.strokeStyle='rgba(255,255,255,.2)';for(var i=1;i<6;i++){g.beginPath();g.arc(R,R,R*i/6,0,6.283);g.stroke()}
+   var c=doc.getElementById('xm-g');if(!c)return;var dpr=Math.min(2,devicePixelRatio||1),S=Math.round(c.clientWidth*dpr);if(!S)return;
+   if(c.width!==S){c.width=S;c.height=S}
+   var g=c.getContext('2d'),R=S/2,th=thNow(),p=th<0?{lon:0,lat:90}:pos(th);
+   g.clearRect(0,0,S,S);
+   var ok=typeof d3!=='undefined'&&d3.geoOrthographic&&typeof landGeo!=='undefined'&&landGeo;
+   var oc=g.createRadialGradient(R*.7,R*.6,R*.1,R,R,R);oc.addColorStop(0,'#2b6cb0');oc.addColorStop(1,'#0b2a52');g.fillStyle=oc;g.beginPath();g.arc(R,R,R-1,0,6.283);g.fill();
+   var proj=null;
+   if(ok){
+    proj=d3.geoOrthographic().scale(R-3).translate([R,R]).rotate([-p.lon,-(th<0?60:p.lat*.55)]).clipAngle(90);
+    var path=d3.geoPath(proj,g);
+    g.beginPath();path(d3.geoGraticule10());g.strokeStyle='rgba(255,255,255,.16)';g.lineWidth=1;g.stroke();
+    g.beginPath();path(landGeo);g.fillStyle='#f3faff';g.fill();g.strokeStyle='rgba(120,170,210,.7)';g.stroke();
+    if(th>0){var co=[];for(var k=0;k<=40;k++){var q=pos(th-k*.16);if(th-k*.16<0)break;co.push([q.lon,q.lat])}
+     if(co.length>1){g.beginPath();path({type:'LineString',coordinates:co});g.strokeStyle='#ffd86b';g.lineWidth=2.4*dpr;g.setLineDash([5*dpr,4*dpr]);g.stroke();g.setLineDash([])}}
+    var me=myLon();if(me.lat!=null&&d3.geoDistance([p.lon,p.lat],[me.lon,me.lat])<1.5){var pp=proj([me.lon,me.lat]);if(pp){g.fillStyle='#c0392b';g.strokeStyle='#fff';g.lineWidth=2*dpr;g.beginPath();g.arc(pp[0],pp[1],5*dpr,0,6.283);g.fill();g.stroke()}}
+   }else{
+    g.strokeStyle='rgba(255,255,255,.2)';for(var i=1;i<6;i++){g.beginPath();g.arc(R,R,R*i/6,0,6.283);g.stroke()}
+   }
+   var sx=R,sy=R;
+   if(th<0){sx=R;sy=R*.28}
+   else if(proj){var sp=proj([p.lon,p.lat]);if(sp){sx=sp[0];sy=sp[1]}}
+   var gl=g.createRadialGradient(sx,sy,0,sx,sy,34*dpr);gl.addColorStop(0,'rgba(255,230,140,.9)');gl.addColorStop(1,'rgba(255,230,140,0)');g.fillStyle=gl;g.beginPath();g.arc(sx,sy,34*dpr,0,6.283);g.fill();
+   var k=1.1*dpr;g.save();g.translate(sx-16*k,sy-16*k);g.scale(k,k);
+   g.fillStyle='#d6303a';g.fill(new Path2D('M5 23C5 13 11 5 22 5c-1 3 0 6 3 8l2 10z'));
+   g.fillStyle='#fff';g.strokeStyle='#9fb6cc';g.lineWidth=1;var br=new Path2D('M5 22h22a3 3 0 0 1 0 6H5a3 3 0 0 1 0-6z');g.fill(br);g.stroke(br);
+   g.beginPath();g.arc(24.5,6,3.8,0,6.283);g.fill();g.stroke();g.restore();
+   if(preview!==null){preview+=.045;if(preview>26){preview=null;status()}}
   }
-  var sx=R,sy=R;
-  if(th<0){sx=R;sy=R*.28}
-  else if(proj){var sp=proj([p.lon,p.lat]);if(sp){sx=sp[0];sy=sp[1]}}
-  var gl=g.createRadialGradient(sx,sy,0,sx,sy,34*dpr);gl.addColorStop(0,'rgba(255,230,140,.9)');gl.addColorStop(1,'rgba(255,230,140,0)');g.fillStyle=gl;g.beginPath();g.arc(sx,sy,34*dpr,0,6.283);g.fill();
-  var k=1.1*dpr;g.save();g.translate(sx-16*k,sy-16*k);g.scale(k,k);
-  g.fillStyle='#d6303a';g.fill(new Path2D('M5 23C5 13 11 5 22 5c-1 3 0 6 3 8l2 10z'));
-  g.fillStyle='#fff';g.strokeStyle='#9fb6cc';g.lineWidth=1;var br=new Path2D('M5 22h22a3 3 0 0 1 0 6H5a3 3 0 0 1 0-6z');g.fill(br);g.stroke(br);
-  g.beginPath();g.arc(24.5,6,3.8,0,6.283);g.fill();g.stroke();g.restore();
-  if(preview!==null){preview+=.045;if(preview>26){preview=null;status()}}
- }
- function status(){
+  function status(){
   var s=doc.getElementById('xm-s');if(!s)return;var pt=lang()==='pt',now=NOW(),th=(now-startMs())/3.6e6,me=myLon(),eta=Date.UTC(xmasYear(),11,25,0,0,0)-me.lon/15*3.6e6,html='';
   var tl=T2('your location','a tua localização'),where=me.name||tl;
   if(preview!==null){var q=pos(preview);html='<div class="xm-n">'+T2('Route preview','Pré-visualização da rota')+'</div>'+T2('Santa is over','O Pai Natal está sobre')+' <b>'+q.lat.toFixed(1)+'°, '+q.lon.toFixed(1)+'°</b>';}
@@ -141,7 +142,15 @@
   else html='<div class="xm-n">'+T2('Santa is back home!','O Pai Natal já voltou a casa!')+'</div>'+T2('All the presents are delivered. See you next year!','Todas as prendas foram entregues. Até para o ano!');
   s.innerHTML=html;
  }
- function frame(){raf=requestAnimationFrame(frame);if(!still||preview!==null)draw()}
+ var lastDraw=0;
+  function frame(){
+   raf=requestAnimationFrame(frame);
+   if(document.hidden)return;   /* backgrounded: rAF is already throttled by the browser */
+   if(preview===null&&still)return;   /* reduced motion: single static frame drawn on demand */
+   if(performance.now()-lastDraw<40)return;   /* cap to ~25 fps: full globe redraws are expensive on mobile */
+   lastDraw=performance.now();
+   draw();
+  }
  function openSanta(){
   if(!modal){
    modal=el('div','xm-modal');modal.hidden=true;modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label','Santa tracker');
@@ -157,7 +166,9 @@
   modal.querySelector('#xm-nt').textContent=T2('The globe above is our own playful simulation (Santa follows midnight around the world on Dec 24–25). It is not real tracking data: for that, use NORAD Tracks Santa.','O globo acima é uma simulação nossa, para brincar (o Pai Natal segue a meia-noite à volta do mundo nos dias 24 e 25 de dezembro). Não são dados reais: para isso, usa o NORAD Tracks Santa.');
   modal.hidden=false;html.classList.add('m-lock');
   try{if(typeof globeLoad==='function')globeLoad().then(function(){draw()}).catch(function(){})}catch(e){}
-  status();draw();cancelAnimationFrame(raf);frame();clearInterval(tick);tick=setInterval(status,1000);
+  status();draw();cancelAnimationFrame(raf);
+  if(!(still&&preview===null))frame();   /* reduced motion: single static frame, no loop */
+  clearInterval(tick);tick=setInterval(status,1000);
   modal.querySelector('.xm-x').focus();
  }
  function closeSanta(){if(!modal)return;modal.hidden=true;preview=null;html.classList.remove('m-lock');cancelAnimationFrame(raf);clearInterval(tick)}

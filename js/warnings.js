@@ -305,8 +305,30 @@ async function hurrMap(){
   pts.push([s.lat,s.lon]);
  });
  if(place&&isFinite(place.lat))OFF.forEach(o=>L.marker([place.lat,place.lon+o],{keyboard:false,interactive:false,icon:L.divIcon({className:'rpin',html:'<i></i>',iconSize:[18,18]})}).addTo(hMap));
- if(pts.length==1)hMap.setView(pts[0],5);else hMap.fitBounds(pts,{padding:[50,50],maxZoom:5});
- setTimeout(()=>{if(hMap&&tok===hTok)hMap.invalidateSize()},450);   // o cartão ainda está a animar quando o mapa nasce
+/* Cica no hurricane mais próximo da localização do utilizador (ou, sem localização,
+   no que tem mais vento). Retorna o índice e o centro para o mapa. */
+  let focusIdx=-1, focusLat=0, focusLon=0;
+  if(list.length){
+   const here=(place&&isFinite(place.lat)&&isFinite(place.lon))?place:null;
+   if(here){
+    let bd=Infinity;
+    list.forEach((s,i)=>{const d=hav(here.lat,here.lon,s.lat,s.lon);if(d<bd){bd=d;focusIdx=i}})
+   }else{
+    focusIdx=0;
+    list.forEach((s,i)=>{if((s.windKt||0)>(list[focusIdx].windKt||0))focusIdx=i})
+   }
+   const f=list[focusIdx];focusLat=f.lat;focusLon=f.lon;
+  }
+  if(pts.length==1)hMap.setView(pts[0],5);
+  else if(focusIdx>=0){
+   /* zoom derivado da distância até a tempestade mais próxima: perto → mais detalhe */
+   let distKm=0;
+   if(place&&isFinite(place.lat))distKm=hav(place.lat,place.lon,focusLat,focusLon);
+   else distKm=hav(0,0,focusLat,focusLon);
+   const z=Math.max(3,Math.min(8,Math.round(11-Math.log10(Math.max(1,distKm)))));
+   hMap.setView([focusLat,focusLon],z);
+  } else hMap.fitBounds(pts,{padding:[50,50],maxZoom:5});
+  setTimeout(()=>{if(hMap&&tok===hTok)hMap.invalidateSize()},450);   // o cartão ainda está a animar quando o mapa nasce
 }
 function hurrSel(i,fly){
  const s=hurrD&&hurrD.storms[i];if(!s)return;

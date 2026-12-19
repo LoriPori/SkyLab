@@ -72,3 +72,14 @@ Derived from `fixme.md`. This checklist is reconciled against the current code o
 - [x] Run `node --check` for every `js/*.js` file and `cloudflare/worker.js`.
 - [x] Run `git diff --check`.
 - [ ] Add a "known landmines" section to `agent.md` as new ones are found (separate documentation follow-up; not a pending confirmed defect).
+
+## 2026-12-19 feature / bug pass
+- [x] **UV-01** `js/tabs.js`: fixed the UV hero category so a measured UV of 0 shows "Low" instead of inheriting the daily peak (`risk` uses the current value when daytime and measured; `uvLevel(0)` is explicitly Low).
+- [x] **UV-02** `js/tabs.js` / `styles.css`: removed the sun emoji from the UV wheel/gauge and emoji icons from the "What to take" cards, replacing them with inline SVG icons.
+- [x] **UV-03** `js/tabs.js`: "What to take" recomputes SPF and sunglasses/shade advice from the *current* UV level (`uvGear`) instead of the stale daily peak; `uvRefresh()` patches hero/gauge/timer/gear in place without rebuilding the pane.
+- [x] **UV-04** `styles.css`: increased internal padding on the "Time until burn" text (`.uv-timer-val` / `.uv-timer-val small`).
+- [x] **UV-05** `js/interactions.js` / `js/tabs.js`: the skin-type picker updates state and re-renders affected UV nodes via `uvRefresh()` instead of calling `setTab('uv')` (no full refresh).
+- [x] **LAND-04** `js/landing.js`: when the unlogged 5-command preview limit is hit, the command is echoed with a localized note before the sign-in prompt (the cap is retained by design).
+- [x] **CTY-01** `js/render.js` / `js/radar.js`: fixed intermittent reloading in City View. When data refreshes (`!fresh`) while the Radar tab is active, `render()` now keeps the live `#pane`/map mounted and only refreshes the hero/title/ticker instead of calling `setTab('radar')`, which previously tore down and rebuilt the Leaflet map and reloaded every frame. `radarInit` also gained an idempotency guard (`radarKey`) for an unchanged location+scope.
+- [x] **XMAS-01** `xmas.js`: the Santa globe loop is throttled to ~25 fps and skipped when hidden/reduced-motion, cutting mobile CPU/battery use and jank.
+- [x] **TX-01** `js/warnings.js`: the hurricane map centers on the closest active hurricane to the user's location (or the strongest storm without a location) rather than a default/blank coordinate.

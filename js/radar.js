@@ -15,7 +15,7 @@ const OWM_KINDS={wind:{
  hi:()=>unit=='c'?'100+ km/h':'54+ kt',
  grad:'linear-gradient(90deg,#38b060 0%,#8cd050 12%,#f0e046 25%,#f6a63a 40%,#e8543a 60%,#aa1028 100%)'
 }};
-let radarMap,radarLayers=[],radarFrames=[],radarIdx=0,radarTimer,radarPlay=!still,radarKind='rain',radarMeta=null,radarMetaT=0,radarTok=0,leafletP;
+let radarMap,radarKey='',radarLayers=[],radarFrames=[],radarIdx=0,radarTimer,radarPlay=!still,radarKind='rain',radarMeta=null,radarMetaT=0,radarTok=0,leafletP;
 let radarScope = lsGet('radarScope') || 'pt';
 let radarKT=0;
 const BLANK='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
@@ -448,8 +448,9 @@ function radarStop(){
  radarTok++;clearTimeout(radarTimer);
  ncDrop();
  clearRadarLayers();
- if(radarMap){try{radarMap.remove()}catch(e){}radarMap=null}
- radarLayers=[];radarFrames=[];
+  if(radarMap){try{radarMap.remove()}catch(e){}radarMap=null}
+  radarKey='';
+  radarLayers=[];radarFrames=[];
 }
 
 
@@ -515,11 +516,17 @@ function radarWarm(){
   upd();
 }
 async function radarInit(){
- const tok=++radarTok;
+  const sig=place?place.lat.toFixed(4)+','+place.lon.toFixed(4)+'|'+radarScope:'';
+  /* Idempotent: if the map already exists for the same location+scope, don't destroy
+     and rebuild it. render() re-runs the radar init on every refresh/tab switch;
+     rebuilding here caused an intermittent full reload while in City View. */
+  if(radarMap&&radarKey===sig)return;
+  const tok=++radarTok;
   try{await loadLeaflet()}catch(e){const m=$('#rmap');if(m)m.textContent=tr('The map library couldn’t load. Check your connection.');return}
- if(tok!==radarTok||!$('#rmap'))return;
- $('#rmap').textContent='';
+  if(tok!==radarTok||!$('#rmap'))return;
+  $('#rmap').textContent='';
   if(radarMap){try{radarMap.remove()}catch(e){}radarMap=null}
+  radarKey=sig;
  const rmapEl=$('#rmap');if(rmapEl&&rmapEl._leaflet_id)delete rmapEl._leaflet_id;
 const isPT = radarScope === 'pt';
 const mapOpts = isPT
@@ -610,7 +617,7 @@ async function radarLoadKind(k){
   if(ISO_KINDS.includes(k)) isoStart();
 
   try{
-    if(k==='rain')    return isPT ? loadRainPT(stale) : loadRainGlobal(stale);
+    if(k==='rain')    return loadRainGlobal(stale);
     if(k==='wind')    return loadWind(stale);
     if(k==='cloud')   return loadCloud(stale,isPT);
     if(k==='temp')    return loadTemp(stale);

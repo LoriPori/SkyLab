@@ -92,6 +92,8 @@ async function lxSubmitLandingCommand(raw,terminal,root){
   const authenticated=lxTerminalAuthenticated();
   const count=authenticated?lxTerminalStoredCount(lxTerminalUserCountKey()):lxTerminalPreviewCount();
   if(!authenticated&&count>=LX_TERMINAL_PREVIEW_MAX){
+    // ecoa o comando para a saída e avisa o utilizador; o cap de 5 comandos para visitantes permanece
+    terminal.block(line).dim('· preview limit · sign in to continue in the full Terminal');
     if(typeof authOpen==='function')authOpen();
     toast(T2('Preview limit reached. Sign in to continue in the full Terminal.','Limite de teste atingido. Inicia sessão para continuar no Terminal completo.'));
     lxUpdateTerminalAccess(root);

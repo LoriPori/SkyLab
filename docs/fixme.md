@@ -63,6 +63,19 @@ Audit scope: the flat deployed application, its classic-script UI, the Cloudflar
 - **LAND-02** — `js/landing.js`: the world-city status changes to a localized offline state without overwriting already rendered readings.
 - **LAND-03** — `js/landing.js`: the first terminal command has a rejection handler that renders the localized request-failed status.
 
+## 2026-12-19 changes (implemented)
+
+- **UV-01** — `js/tabs.js`: the UV hero category could inherit the daily peak when the current UV was 0, showing "Moderate"/"High" for a zero reading. `risk` now uses the measured current UV when it is daytime and measured (and `uvLevel(0)` is explicitly "Low").
+- **UV-02** — `js/tabs.js` / `styles.css`: removed the sun emoji from the UV gauge and emoji icons from the "What to take" cards; replaced with inline SVG icons (and added `.uv-gi-icon svg` sizing).
+- **UV-03** — `js/tabs.js`: the "What to take" recommendations were based on the daily peak (`peak`) and static text. They are now recomputed from the current UV level in `uvGear()`.
+- **UV-04** — `js/tabs.js` / `styles.css`: added `uvRefresh()`, which patches the hero/gauge/timer/gear in place without rebuilding the UV pane.
+- **UV-05** — `js/interactions.js`: the skin-type picker now persists `uvPhototype` and calls `uvRefresh()` instead of `setTab('uv')`, avoiding a full tab/page re-render.
+- **UV-06** — `styles.css`: increased padding on the "Time until burn" text (`.uv-timer-val` / `.uv-timer-val small`).
+- **LAND-04** — `js/landing.js`: when the unlogged 5-command preview limit is reached, the command is echoed with a localized note before the sign-in prompt. (The preview cap itself is retained intentionally.)
+- **CTY-01** — `js/render.js` / `js/radar.js`: fixed intermittent reloading in City View. When data refreshes (`!fresh`) while the Radar tab is active, `render()` keeps the live `#pane`/map mounted and only refreshes the hero/title/ticker instead of calling `setTab('radar')`, which previously tore down and rebuilt the Leaflet map and reloaded every frame. `radarInit` also gained an idempotency guard (`radarKey`) for an unchanged location+scope.
+- **XMAS-01** — `xmas.js`: the Santa globe RAF loop now caps redraws to ~25 fps and does no work when the tab is hidden or reduced-motion, reducing mobile CPU/battery use and jank.
+- **TX-01** — `js/warnings.js`: `hurrMap` now centers on the closest active hurricane to the user's location (or the strongest storm when no location is available) with a distance-derived zoom, instead of `fitBounds`/a default coordinate.
+
 ## Verification notes
 
 - Historical checklist entries were not assumed to be pending: each was checked against the current implementation. In particular, the current source already contained several fixes (including H1/H2, M1–M10 except the specific M11/M12 Worker changes in this pass, L2/L3/L5/L13/L14/L21/L23/L24/L27/L31 and LAND-02).

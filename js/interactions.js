@@ -68,7 +68,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('.search'))closeSg()}
 /* ============ events ============ */
 main.addEventListener('click',e=>{
  const t=e.target.closest('.tab');if(t)return setTab(t.dataset.t);
-  const uvType=e.target.closest('[data-uv-type]');if(uvType){lsSet('uvPhototype',+uvType.dataset.uvType);return setTab('uv')}
+  const uvType=e.target.closest('[data-uv-type]');if(uvType){lsSet('uvPhototype',+uvType.dataset.uvType);if(typeof uvRefresh==='function')return uvRefresh();return setTab('uv')}
  const s=e.target.closest('[data-s]');if(s){sciMode=s.dataset.s;$$('.sw button').forEach(b=>b.setAttribute('aria-pressed',b===s));return drawSci()}
  const f=e.target.closest('[data-f]');if(f){factI+=+f.dataset.f;return drawSci()}
  const a=e.target.closest('[data-a]');
