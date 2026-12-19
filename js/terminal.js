@@ -1956,6 +1956,7 @@ document.addEventListener('keydown', e => {
 });
 
 /* ============ M3 · skew-T / sounding (GFS profile column) ============ */
+const tFmt=(v,d=1)=>(typeof v==='number'&&isFinite(v))?v.toFixed(d):'—';
 async function termColumn(term,flags){
  if(typeof SkyAtm==='undefined'||!SkyAtm.columnAt)throw new Error('the atmosphere engine (atmos.js) is not loaded');
  const pl=flags.loc!==undefined?await resolvePlace(flags.loc):(term.ctx&&term.ctx.place?term.ctx.place:(typeof place!=='undefined'&&place?place:null));
@@ -1997,7 +1998,7 @@ SkyTerm.commands.register('skewt', {
  async run({ term, out, flags }){
   out.dim('Fetching GFS profile column…');
   const {pl,col,diag}=await termColumn(term,flags);
-  const f=(v,u,d=0)=>v==null||!isFinite(v)?'—':fmt(v,d)+(u?' '+u:'');
+  const f=(v,u,d=0)=>v==null||!isFinite(v)?'—':tFmt(v,d)+(u?' '+u:'');
   out.hd(`SKEW-T · ${pl.name}${pl.sub?', '+pl.sub:''} · GFS ${col.cycle} · +${col.hour.toFixed(0)} h`);
   out.pre(asciiSkewT(col,diag));
   out.kv([['parcel',diag.parcel.toUpperCase()+' · '+f(diag.start.T,'°C',1)+' / '+f(diag.start.Td,'°C',1)+' @ '+f(diag.start.p,'hPa')],
@@ -2016,11 +2017,11 @@ SkyTerm.commands.register('sounding', {
   const {pl,col,diag}=await termColumn(term,flags);
   const d=flags.raw?2:1;
   out.hd(`SOUNDING · ${pl.name} · GFS ${col.cycle} · +${col.hour.toFixed(1)} h · ${flags.raw?'RAW':'SUMMARY'}`);
-  const rows=[['SFC',fmt(col.surface.p,1),fmt(col.surface.T,d),fmt(col.surface.Td,d),fmt(col.surface.RH,0),'—',fmt(col.surface.u==null?null:Math.hypot(col.surface.u,col.surface.v)*3.6,1),'0'],
-   ...col.levels.map(l=>[String(l.p),fmt(l.p,1),fmt(l.T,d),fmt(l.Td,d),fmt(l.RH,0),fmt(l.q,d),fmt(l.u==null||l.v==null?null:Math.hypot(l.u,l.v)*3.6,1),fmt(l.z,0)])];
+  const rows=[['SFC',tFmt(col.surface.p,1),tFmt(col.surface.T,d),tFmt(col.surface.Td,d),tFmt(col.surface.RH,0),'—',tFmt(col.surface.u==null?null:Math.hypot(col.surface.u,col.surface.v)*3.6,1),'0'],
+   ...col.levels.map(l=>[String(l.p),tFmt(l.p,1),tFmt(l.T,d),tFmt(l.Td,d),tFmt(l.RH,0),tFmt(l.q,d),tFmt(l.u==null||l.v==null?null:Math.hypot(l.u,l.v)*3.6,1),tFmt(l.z,0)])];
   out.table(['LEVEL','p(hPa)','T(°C)','Td(°C)','RH(%)','q(g/kg)','V(km/h)','Z(m)'],rows,['l','r','r','r','r','r','r','r']);
-  out.kv([['surface',`${fmt(col.surface.T,1)} °C / ${fmt(col.surface.Td,1)} °C · ${fmt(col.surface.p,1)} hPa · z ${fmt(col.surface.z,0)} m`],['PWAT',fmt(col.surface.pwat,1)+' mm'],['GFS CAPE',fmt(col.surface.capeGFS,0)+' J/kg'],
-   ['diagnostics',`CAPE ${diag.cape} · CIN ${diag.cin} J/kg · LCL ${fmt(diag.lcl.z,0)} m · parcel ${diag.parcel.toUpperCase()}`]]);
+  out.kv([['surface',`${tFmt(col.surface.T,1)} °C / ${tFmt(col.surface.Td,1)} °C · ${tFmt(col.surface.p,1)} hPa · z ${tFmt(col.surface.z,0)} m`],['PWAT',tFmt(col.surface.pwat,1)+' mm'],['GFS CAPE',tFmt(col.surface.capeGFS,0)+' J/kg'],
+   ['diagnostics',`CAPE ${diag.cape} · CIN ${diag.cin} J/kg · LCL ${tFmt(diag.lcl.z,0)} m · parcel ${diag.parcel.toUpperCase()}`]]);
  }
 });
 
@@ -2047,11 +2048,36 @@ SkyTerm.commands.register('traj', {
    if(!tr.samples||!tr.samples.length){out.dim('no samples');continue}
    const rows=tr.samples.filter(s=>s.hoursAgo%6===0||s.hoursAgo===tr.samples[tr.samples.length-1].hoursAgo).map(s=>{
     const d=new Date(res.ts-s.hoursAgo*36e5).toISOString().replace('T',' ').slice(0,16)+'Z';
-    return [String(s.hoursAgo),d,fmt(s.lat,2),fmt(s.lon,2),fmt(s.p,0),fmt(s.T,1),fmt(s.RH,0)];
+    return [String(s.hoursAgo),d,tFmt(s.lat,2),tFmt(s.lon,2),tFmt(s.p,0),tFmt(s.T,1),tFmt(s.RH,0)];
    });
    out.table(['H_AGO','VALID','LAT','LON','p(hPa)','T(°C)','RH(%)'],rows,['r','l','r','r','r','r','r']);
   }
   out.dim('Trajectories integrate u/v/w backward in time (RK4, 15 min steps); heights are approximate pressure altitudes.');
+ }
+});
+
+SkyTerm.commands.register('synoptic', {
+ group:'parse', usage:'synoptic [-loc <city>] [--at <hours>]',
+ summary:'Synoptic analysis: significant PMSL highs/lows and indicative 850 hPa fronts',
+ flags:{ loc:{type:'list',alias:['l'],help:'city, "lat,lon" or "here"'}, at:{type:'str',help:'hours from now (default 0)'} },
+ examples:['synoptic','synoptic -loc lisbon','synoptic -loc "new york" --at 12'],
+ async run({ term, out, flags }){
+  if(typeof SkyAtm==='undefined'||!SkyAtm.synopticRegion)throw new Error('the atmosphere engine (atmos.js) is not loaded');
+  const pl=flags.loc!==undefined?await resolvePlace(flags.loc):(term.ctx&&term.ctx.place?term.ctx.place:(typeof place!=='undefined'&&place?place:null));
+  if(!pl)throw new Error('no location — pass -loc <city> or fetch a city first');
+  const off=flags.at!==undefined?+flags.at:0;if(!Number.isFinite(off))throw new Error('--at must be a number of hours');
+  const m=await SkyAtm.manifest(),a=m.atmos;if(!a)throw new Error('GFS atmosphere tiles are not available in the manifest');
+  const ageH=Math.max(0,(Date.now()-a.ts)/36e5);
+  out.dim('Loading PMSL field and 850 hPa profile tiles…');
+  const r=await SkyAtm.synopticRegion(pl.lat,pl.lon,ageH+off,{halfLat:18,halfLon:22});
+  out.hd(`SYNOPTIC ANALYSIS · ${pl.name}${pl.sub?', '+pl.sub:''} · GFS ${r.cycle} · +${r.hour.toFixed(0)} h`);
+  out.section('PRESSURE EXTREMA (PMSL)');
+  if(r.extrema.length)out.table(['CENTRE','PMSL hPa','LAT','LON','PROM hPa'],r.extrema.map(e=>[e.hi?'A (high)':'B (low)',tFmt(e.p,1),tFmt(e.lat,1),tFmt(e.lng,1),tFmt(e.prom,1)]),['l','r','r','r','r']);
+  else out.dim('no significant centres in the region');
+  out.section('FRONTS (850 hPa θe TFP — indicative)');
+  if(r.fronts.length)out.table(['TYPE','LENGTH km','POINTS','MEAN ADV K/h'],r.fronts.map(f=>[f.type,tFmt(f.lengthKm,0),String(f.points.length),tFmt(f.meanAdv,2)]),['l','r','r','r']);
+  else out.dim('no fronts detected in the region');
+  out.dim('Automatic detection — approximate and indicative, not an official analysis.');
  }
 });
 

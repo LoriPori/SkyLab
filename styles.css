@@ -849,7 +849,7 @@ h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)
 /* ---- M3 · skew-T + diagnostics (GFS profile) ---- */
 .sci-skew-card,.sci-diag-card{min-width:0}
 .sci-atm-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
-.sci-atm-h h3{font-family:var(--serif);font-weight:400;font-size:24px;line-height:1.1}
+.sci-atm-h h3{font-family:inherit;font-weight:600;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);line-height:1.25;margin:0}
 .sci-atm-h small{display:block;margin-top:4px;font-size:11.5px;line-height:1.4;color:var(--mut)}
 .sci-hour{display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);min-width:0}
 .sci-hour select{min-width:150px;max-width:100%;padding:8px 10px;border-radius:11px;border:1px solid rgba(20,49,79,.16);background:#fff;color:var(--ink);font:600 12.5px/1.2 inherit;cursor:pointer}
@@ -873,11 +873,12 @@ h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)
 .sci-chip.mod{background:rgba(240,138,44,.16);color:#a4540b}
 .sci-chip.high{background:rgba(214,52,44,.14);color:#b42318}
 .sci-chip.ext{background:rgba(124,58,237,.14);color:#5b21b6}
+.sci-parcel-note{margin:8px 0 0;font-size:11px;line-height:1.4;color:var(--mut)}
 .sci-diag-note{margin-top:10px;font-size:11.5px;line-height:1.45;color:var(--mut)}
 .sci-explain{margin-top:12px;padding:12px 13px;border-radius:14px;background:rgba(20,49,79,.045);font-size:13.5px;line-height:1.55;color:var(--ink)}
 .sci-explain:empty{display:none}
 .sci-empty{margin:0;font-size:13px;line-height:1.5;color:var(--mut)}
-html.is-mobile .sci-atm-h h3{font-size:22px}
+html.is-mobile .sci-atm-h h3{font-size:12.5px;font-weight:700;letter-spacing:.1em;color:var(--m-mut)}
 html.is-mobile .sci-hour{flex-direction:row;align-items:center;gap:8px;width:100%}
 html.is-mobile .sci-hour select{flex:1;min-width:0;height:42px}
 html.is-mobile .sci-dgrid{gap:7px}
@@ -908,6 +909,16 @@ html.is-mobile .sci-traj-ctl .sci-hour{flex:1 1 40%;flex-direction:column;align-
 html.is-mobile .sci-traj-ctl .sci-hour select{width:100%}
 html.is-mobile .sci-traj-btn{flex:1 1 100%;height:44px}
 html.is-mobile .sci-traj-src{margin-left:0;flex-basis:100%}
+/* ---- M5 · synoptic card ---- */
+.sci-syn-card{grid-column:1/-1;min-width:0}
+.syn-body{min-width:0}
+.syn-sum{margin-top:0}
+.syn-tw{margin-top:10px;overflow:auto;border-radius:12px;border:1px solid rgba(20,49,79,.08)}
+.syn-tw table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.syn-tw th,.syn-tw td{padding:6px 9px;text-align:right;white-space:nowrap;border-bottom:1px solid rgba(20,49,79,.06)}
+.syn-tw th{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);background:rgba(255,255,255,.6)}
+.syn-tw td:first-child,.syn-tw th:first-child{text-align:left}
+.syn-hi{color:#1d5fd0}.syn-lo{color:#d0301f}
 
 /* landing */
 .land h1{font-family:var(--serif);font-weight:400;font-size:clamp(56px,10vw,108px);line-height:.95;letter-spacing:-.02em;
@@ -1017,6 +1028,12 @@ footer{margin-top:22px;font-size:12px;text-align:center;color:rgba(255,255,255,.
 .rscope button:last-child{border-radius:0 999px 999px 0}
 .rscope button + button{border-left:1px solid rgba(20,49,79,.1)}
 
+.rfront{flex:none;height:32px;padding:0 11px;border-radius:999px;font-size:12px;font-weight:600}
+.rfront[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.rfront:disabled{opacity:.55;cursor:default}
+.rfront-leg i{flex:none;width:26px;max-width:26px;height:0;border-top:2px dashed #d0301f;background:none;border-radius:0}
+.rfront-leg i.fc{border-top-color:#1d5fd0}
+.rfront-leg .rfront-note{margin-left:auto;font-size:10.5px;opacity:.75}
 .rleg2{flex-wrap:wrap}
 .rleg2 img{height:44px;max-width:100%;padding:4px 8px;border-radius:10px;background:#fff;border:1px solid rgba(20,49,79,.12)}
 .rleg2 img[hidden],.rlegfb[hidden]{display:none}

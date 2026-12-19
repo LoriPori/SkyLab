@@ -9,7 +9,7 @@ function moveInd(){
  i.style.left=b.offsetLeft+'px';i.style.width=b.offsetWidth+'px';
 }
 const PANES={today:()=>todayPane(),week:()=>weekPane(),radar:()=>radarPane(),uv:()=>uvPane(),air:()=>airPane(),sky:()=>skyPane(),sci:()=>sciPane()};
-const INIT={today:()=>{scrub();loadStation()},radar:()=>radarInit().catch(()=>{}),sci:()=>{sciAtmInit();trajInit()},sky:()=>{if(typeof trajInit==='function')trajInit()}};
+const INIT={today:()=>{scrub();loadStation()},radar:()=>radarInit().catch(()=>{}),sci:()=>{sciAtmInit();trajInit()},sky:()=>{if(typeof trajInit==='function')trajInit();if(typeof synInit==='function')synInit()}};
 function setTab(k){
   /* Every tab switch re-renders the pane, which (re)creates the #rmap container;
      radarInit rebuilds the Leaflet map into it. Data refreshes while the Radar tab
@@ -1056,12 +1056,13 @@ function sciPane(){
   <div class="sci-atm-h"><div><h3>${T2('Skew-T · atmosphere profile','Skew-T · perfil da atmosfera')}</h3><small id="sciAtmMeta"></small></div>
    <label class="sci-hour"><span>${T2('Forecast hour','Hora de previsão')}</span><select id="sciHour" disabled></select></label></div>
   <div class="sci-skew-wrap"><canvas id="sciSkew" role="img" aria-label="${T2('Skew-T diagram of temperature, dew point and parcel path','Diagrama skew-T da temperatura, ponto de orvalho e percurso da parcela')}"></canvas><div class="sci-msg" id="sciSkewMsg">${T2('Loading GFS profile…','A carregar perfil GFS…')}</div></div>
-  <div class="sci-skew-foot"><span>${T2('T — red · Td — blue · parcel ┄ · shaded CAPE/CIN','T — vermelho · Td — azul · parcela ┄ · CAPE/CIN sombreado')}</span><span id="sciAtmSrc"></span></div>
+  <div class="sci-skew-foot"><span>${T2('T — red · Td — blue · parcel ┄ · shaded CAPE/CIN · wind barbs on the right','T — vermelho · Td — azul · parcela ┄ · CAPE/CIN sombreado · barbas de vento à direita')}</span><span id="sciAtmSrc"></span></div>
  </section>
  <section class="card sci-diag-card" id="sciDiagCard">
   <div class="sci-atm-h"><div><h3>${T2('Convection & stability','Convecção e estabilidade')}</h3><small>${T2('From the GFS column at this location','Da coluna GFS neste local')}</small></div>
-   <div class="sw sci-parcel" id="sciParcel" role="group" aria-label="${T2('Parcel type','Tipo de parcela')}"><button data-parcel="sb" aria-pressed="${sciAtm.parcel==='sb'}">SB</button><button data-parcel="mu" aria-pressed="${sciAtm.parcel==='mu'}">MU</button><button data-parcel="ml" aria-pressed="${sciAtm.parcel==='ml'}">ML</button></div></div>
+   <div class="sw sci-parcel" id="sciParcel" role="group" aria-label="${T2('Parcel type','Tipo de parcela')}"><button data-parcel="sb" aria-pressed="${sciAtm.parcel==='sb'}" title="${T2('Surface-based parcel: lifted from the surface','Parcela da superfície: levantada a partir da superfície')}">SB</button><button data-parcel="mu" aria-pressed="${sciAtm.parcel==='mu'}" title="${T2('Most unstable parcel: highest θe in the lowest 300 hPa','Parcela mais instável: maior θe nos 300 hPa mais baixos')}">MU</button><button data-parcel="ml" aria-pressed="${sciAtm.parcel==='ml'}" title="${T2('Mixed-layer parcel: lowest 100 hPa mixed layer','Parcela de camada misturada: camada de 100 hPa junto ao solo')}">ML</button></div></div>
   <div id="sciDiag"></div>
+  <p class="sci-parcel-note">${T2('SB = surface-based · MU = most unstable · ML = mixed layer','SB = superfície · MU = mais instável · ML = camada misturada')}</p>
   <p class="sci-explain" id="sciExplain"></p>
  </section>
  ${trajCardHTML()}</div>`;
@@ -1170,10 +1171,12 @@ function trajTable(){
  }
  w.innerHTML=`<details class="sci-traj-det"><summary>${T2('Trajectory table (every 6 h)','Tabela da trajetória (a cada 6 h)')}</summary><div class="sci-traj-tw"><table><thead><tr><th>${T2('Level','Nível')} hPa</th><th>${T2('Hours ago','Há h')}</th><th>Lat</th><th>Lon</th><th>p</th><th>T °C</th><th>RH %</th><th>z m</th></tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${escH(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
 }
-function trajDraw(){
+let trajDrawTok=0;
+async function trajDraw(){
  const res=trajState.res,cv=$('#trajCanvas');if(!res||!cv||!cv.getContext)return;
+ const my=++trajDrawTok;
  const rect=cv.parentNode?cv.parentNode.getBoundingClientRect():{width:600};
- const W=Math.max(300,Math.min(720,Math.round(rect.width||600))),H=Math.max(300,Math.min(460,Math.round(W*0.62))),dpr=Math.min(2,window.devicePixelRatio||1);
+ const W=Math.max(320,Math.min(760,Math.round(rect.width||600))),H=Math.max(340,Math.min(560,Math.round(W*0.68))),dpr=Math.min(2,window.devicePixelRatio||1);
  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.width='100%';cv.style.height=H+'px';
  const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
  // unwrap longitudes relative to start
@@ -1185,41 +1188,125 @@ function trajDraw(){
  if(!lines.length){trajMsg(T2('No trajectory data.','Sem dados de trajetória.'),true);return}
  let minLat=res.lat,maxLat=res.lat,minLon=res.lon,maxLon=res.lon;
  for(const l of lines)for(const p of l.pts){if(p.lat<minLat)minLat=p.lat;if(p.lat>maxLat)maxLat=p.lat;if(p.lonU<minLon)minLon=p.lonU;if(p.lonU>maxLon)maxLon=p.lonU}
- const padLat=Math.max(2,(maxLat-minLat)*0.12),padLon=Math.max(3,(maxLon-minLon)*0.12);
+ const padLat=Math.max(2,(maxLat-minLat)*0.14),padLon=Math.max(3,(maxLon-minLon)*0.14);
  minLat-=padLat;maxLat+=padLat;minLon-=padLon;maxLon+=padLon;
- const padL=40,padR=16,padT=16,padB=26,pw=W-padL-padR,ph=H-padT-padB;
- const X=lo=>padL+(lo-minLon)/(maxLon-minLon)*pw,Y=la=>padT+(maxLat-la)/(maxLat-minLat)*ph;
- ctx.fillStyle='rgba(20,49,79,.03)';ctx.fillRect(padL,padT,pw,ph);
+ // equirectangular with cos(lat) correction, preserving the true aspect ratio inside the canvas
+ const midLat=(minLat+maxLat)/2,cosL=Math.max(0.2,Math.cos(midLat*Math.PI/180));
+ const padL=44,padR=18,padT=26,padB=30,pw=W-padL-padR,ph=H-padT-padB;
+ const xSpan=Math.max(1e-3,(maxLon-minLon)*cosL),ySpan=Math.max(1e-3,(maxLat-minLat));
+ const sc=Math.min(pw/xSpan,ph/ySpan);
+ const mapW=xSpan*sc,mapH=ySpan*sc,offX=padL+(pw-mapW)/2,offY=padT+(ph-mapH)/2;
+ const X=lo=>offX+((lo-minLon)*cosL)*sc,Y=la=>offY+(maxLat-la)*sc;
+ // plot frame
+ ctx.fillStyle='rgba(20,49,79,.035)';ctx.fillRect(offX,offY,mapW,mapH);
+ ctx.strokeStyle='rgba(20,49,79,.16)';ctx.lineWidth=1;ctx.strokeRect(offX,offY,mapW,mapH);
+ // coastlines / country borders (world-atlas, same source as the temperature radar)
+ if(typeof bordersLoad==='function'){
+  try{
+   const borders=await bordersLoad();if(my!==trajDrawTok)return;
+   const cLon=(minLon+maxLon)/2;
+   ctx.strokeStyle='rgba(20,49,79,.28)';ctx.lineWidth=0.8;ctx.beginPath();
+   for(const seg of borders){
+    let started=false;
+    for(const pt of seg){
+     const la=pt[0];let lo=pt[1];while(lo-cLon>180)lo-=360;while(lo-cLon<-180)lo+=360;
+     const x=X(lo),y=Y(la);
+     if(x<offX-2||x>offX+mapW+2||y<offY-2||y>offY+mapH+2){started=false;continue}
+     if(!started){ctx.moveTo(x,y);started=true}else ctx.lineTo(x,y);
+    }
+   }
+   ctx.stroke();
+  }catch(e){}
+ }
+ if(my!==trajDrawTok)return;
  // graticule
- ctx.strokeStyle='rgba(20,49,79,.1)';ctx.fillStyle='rgba(20,49,79,.55)';ctx.font='10px system-ui,sans-serif';ctx.lineWidth=1;
+ ctx.strokeStyle='rgba(20,49,79,.09)';ctx.fillStyle='rgba(20,49,79,.55)';ctx.font='10px system-ui,sans-serif';ctx.lineWidth=1;
  const stepLat=Math.max(1,Math.round((maxLat-minLat)/5)),stepLon=Math.max(1,Math.round((maxLon-minLon)/5));
- for(let la=Math.ceil(minLat/stepLat)*stepLat;la<=maxLat;la+=stepLat){const y=Y(la);ctx.beginPath();ctx.moveTo(padL,y);ctx.lineTo(padL+pw,y);ctx.stroke();ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillText(fmtN(la,0)+'°',padL-5,y)}
- for(let lo=Math.ceil(minLon/stepLon)*stepLon;lo<=maxLon;lo+=stepLon){const x=X(lo);ctx.beginPath();ctx.moveTo(x,padT);ctx.lineTo(x,padT+ph);ctx.stroke();ctx.textAlign='center';ctx.textBaseline='top';const lw=((lo+540)%360)-180;ctx.fillText(fmtN(lw,0)+'°',x,padT+ph+6)}
+ for(let la=Math.ceil(minLat/stepLat)*stepLat;la<=maxLat;la+=stepLat){const y=Y(la);if(y<offY||y>offY+mapH)continue;ctx.beginPath();ctx.moveTo(offX,y);ctx.lineTo(offX+mapW,y);ctx.stroke();ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillText(fmtN(la,0)+'°',offX-6,y)}
+ for(let lo=Math.ceil(minLon/stepLon)*stepLon;lo<=maxLon;lo+=stepLon){const x=X(lo);if(x<offX||x>offX+mapW)continue;ctx.beginPath();ctx.moveTo(x,offY);ctx.lineTo(x,offY+mapH);ctx.stroke();ctx.textAlign='center';ctx.textBaseline='top';const lw=((lo+540)%360)-180;ctx.fillText(fmtN(lw,0)+'°',x,offY+mapH+7)}
  // colour ramp
  const mode=trajState.color;
  const vals=[];for(const l of lines)for(const p of l.pts){const v=mode==='height'?p.z:mode==='temp'?p.T:p.RH;if(Number.isFinite(v))vals.push(v)}
  let vmin=vals.length?Math.min(...vals):0,vmax=vals.length?Math.max(...vals):1;if(!(vmax>vmin)){vmax=vmin+1}
- const ramp=(t,alpha)=>{let r,g,b;if(mode==='height'){const c=[[245,158,11],[132,204,22],[34,211,238],[99,102,241]];const x=Math.max(0,Math.min(1,t))*(c.length-1),i=Math.floor(x),f=x-i,a=c[i],d=c[Math.min(c.length-1,i+1)];r=a[0]+(d[0]-a[0])*f;g=a[1]+(d[1]-a[1])*f;b=a[2]+(d[2]-a[2])*f}else if(mode==='temp'){const c=[[37,99,235],[147,197,253],[251,191,36],[220,38,38]];const x=Math.max(0,Math.min(1,t))*(c.length-1),i=Math.floor(x),f=x-i,a=c[i],d=c[Math.min(c.length-1,i+1)];r=a[0]+(d[0]-a[0])*f;g=a[1]+(d[1]-a[1])*f;b=a[2]+(d[2]-a[2])*f}else{const c=[[180,83,9],[253,230,138],[96,165,250],[29,78,216]];const x=Math.max(0,Math.min(1,t))*(c.length-1),i=Math.floor(x),f=x-i,a=c[i],d=c[Math.min(c.length-1,i+1)];r=a[0]+(d[0]-a[0])*f;g=a[1]+(d[1]-a[1])*f;b=a[2]+(d[2]-a[2])*f}return`rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${alpha})`};
- ctx.lineWidth=2.6;ctx.lineCap='round';ctx.lineJoin='round';
+ const stops=mode==='height'?[[245,158,11],[132,204,22],[34,211,238],[99,102,241]]:mode==='temp'?[[37,99,235],[147,197,253],[251,191,36],[220,38,38]]:[[180,83,9],[253,230,138],[96,165,250],[29,78,216]];
+ const ramp=(t,alpha)=>{const x=Math.max(0,Math.min(1,t))*(stops.length-1),i=Math.floor(x),f=x-i,a=stops[i],d=stops[Math.min(stops.length-1,i+1)];
+  return`rgba(${Math.round(a[0]+(d[0]-a[0])*f)},${Math.round(a[1]+(d[1]-a[1])*f)},${Math.round(a[2]+(d[2]-a[2])*f)},${alpha})`};
+ ctx.lineWidth=3;ctx.lineCap='round';ctx.lineJoin='round';
+ ctx.save();ctx.beginPath();ctx.rect(offX,offY,mapW,mapH);ctx.clip();
  for(const l of lines){
   for(let i=1;i<l.pts.length;i++){const a=l.pts[i-1],b=l.pts[i];const va=mode==='height'?a.z:mode==='temp'?a.T:a.RH;const t=(va-vmin)/(vmax-vmin);ctx.strokeStyle=ramp(Number.isFinite(t)?t:0.5,0.95);ctx.beginPath();ctx.moveTo(X(a.lonU),Y(a.lat));ctx.lineTo(X(b.lonU),Y(b.lat));ctx.stroke()}
   // hour ticks every 12 h
-  ctx.fillStyle='#fff';ctx.strokeStyle='#14314f';ctx.lineWidth=1.2;
-  for(const p of l.pts){if(p.hoursAgo%12!==0||p.hoursAgo===0)continue;const x=X(p.lonU),y=Y(p.lat);ctx.beginPath();ctx.arc(x,y,3,0,6.283);ctx.fill();ctx.stroke()}
+  for(const p of l.pts){if(p.hoursAgo%12!==0||p.hoursAgo===0)continue;const x=X(p.lonU),y=Y(p.lat);ctx.fillStyle='#fff';ctx.strokeStyle='#14314f';ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(x,y,3.2,0,6.283);ctx.fill();ctx.stroke()}
   const end=l.pts[l.pts.length-1];
   ctx.fillStyle='#14314f';ctx.font='600 10.5px system-ui,sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';
-  ctx.fillText(`${l.level} hPa`,X(end.lonU)+6,Y(end.lat));
+  const lx=X(end.lonU)+7,ly=Y(end.lat);ctx.fillText(`${l.level} hPa`,lx,ly);
  }
+ ctx.restore();
  // start marker
- ctx.fillStyle='#d0301f';ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(X(res.lon),Y(res.lat),5,0,6.283);ctx.fill();ctx.stroke();
- ctx.fillStyle='#14314f';ctx.font='600 11px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText(T2('here','aqui'),X(res.lon),Y(res.lat)-8);
- // legend labels
+ ctx.fillStyle='#d0301f';ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(X(res.lon),Y(res.lat),5.2,0,6.283);ctx.fill();ctx.stroke();
+ ctx.fillStyle='#14314f';ctx.font='600 11px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText(T2('here','aqui'),X(res.lon),Y(res.lat)-9);
+ // scale labels
  ctx.font='10px system-ui,sans-serif';ctx.fillStyle='rgba(20,49,79,.65)';ctx.textAlign='left';ctx.textBaseline='bottom';
- ctx.fillText(fmtN(vmin,0)+(mode==='rh'?' %':mode==='temp'?' °C':' m'),padL,padT-3);
- ctx.textAlign='right';ctx.fillText(fmtN(vmax,0)+(mode==='rh'?' %':mode==='temp'?' °C':' m'),padL+pw,padT-3);
+ const unit=mode==='rh'?' %':mode==='temp'?' °C':' m';
+ ctx.fillText(fmtN(vmin,0)+unit,offX,offY-5);
+ ctx.textAlign='right';ctx.fillText(fmtN(vmax,0)+unit,offX+mapW,offY-5);
+ ctx.textAlign='center';ctx.fillText(`${T2('Back-trajectories','Trajetórias inversas')} · ${res.hours} h · GFS ${res.cycle.slice(8)}Z`,offX+mapW/2,offY-5);
  cv.setAttribute('aria-label',`${T2('Back-trajectories','Trajetórias inversas')}: ${lines.map(l=>l.level+' hPa → '+fmtN(l.pts[l.pts.length-1].lat,1)+', '+fmtN(l.pts[l.pts.length-1].lon,1)).join('; ')}`);
 }
 function fmtN(v,d=1){if(v==null||!isFinite(v))return'—';const s=(+v).toFixed(d);return LANG==='pt'?s.replace('.',','):s}
+/* ============ M5 · synoptic analysis card (extrema + indicative fronts) ============ */
+function synCardHTML(){
+ return`<section class="card sci-syn-card" id="sciSynCard">
+  <div class="sci-atm-h"><div><h3>${T2('Synoptic analysis','Análise sinótica')}</h3><small>${T2('GFS PMSL extrema + 850 hPa fronts (automatic, indicative)','Extremos de PMSL GFS + frentes a 850 hPa (automático, indicativo)')}</small></div>
+   <button type="button" class="pill dk sci-traj-btn" id="synBtn">${T2('Refresh','Atualizar')}</button></div>
+  <div id="synBody" class="syn-body"><p class="sci-empty">${T2('Loading synoptic analysis…','A carregar análise sinótica…')}</p></div>
+ </section>`;
+}
+const synState={res:null,tok:0,key:''};
+async function synInit(){
+ const card=$('#sciSynCard');if(!card)return;
+ const btn=$('#synBtn');if(btn)btn.onclick=()=>synRun();
+ if(!place){const b=$('#synBody');if(b)b.innerHTML=`<p class="sci-empty">${T2('Choose a location to load the synoptic analysis.','Escolhe um local para carregar a análise sinótica.')}</p>`;return}
+ const key=place.lat+','+place.lon;
+ if(synState.res&&synState.key===key){synRender();return}
+ synRun();
+}
+async function synRun(){
+ if(typeof SkyAtm==='undefined'||!SkyAtm.synopticRegion){const b=$('#synBody');if(b)b.innerHTML=`<p class="sci-empty">${T2('Atmosphere engine unavailable.','Motor da atmosfera indisponível.')}</p>`;return}
+ if(!place)return;
+ const tok=++synState.tok,pl={lat:place.lat,lon:place.lon},btn=$('#synBtn');if(btn)btn.disabled=true;
+ const b=$('#synBody');if(b)b.innerHTML=`<p class="sci-empty">${T2('Loading synoptic analysis…','A carregar análise sinótica…')}</p>`;
+ try{
+  const m=await SkyAtm.manifest(),ageH=Math.max(0,(Date.now()-m.atmos.ts)/36e5);
+  const res=await SkyAtm.synopticRegion(pl.lat,pl.lon,ageH,{halfLat:18,halfLon:22});
+  if(tok!==synState.tok||!$('#sciSynCard'))return;
+  if(!place||place.lat!==pl.lat||place.lon!==pl.lon)return;
+  synState.res=res;synState.key=pl.lat+','+pl.lon;synRender();
+ }catch(e){
+  console.warn('[Atmos] synoptic',e&&e.message);
+  if(tok===synState.tok&&$('#synBody'))$('#synBody').innerHTML=`<p class="sci-empty">${T2('Synoptic data unavailable right now — using the pattern-based explanation above.','Dados sinóticos indisponíveis neste momento — a usar a explicação por padrões acima.')}</p>`;
+ }finally{if(tok===synState.tok&&$('#synBtn'))$('#synBtn').disabled=false}
+}
+function synRender(){
+ const res=synState.res,b=$('#synBody');if(!res||!b)return;
+ const pt=LANG==='pt',L=(a,b)=>pt?b:a;
+ const dist=(e)=>havKmLocal(place.lat,place.lon,e.lat,e.lng);
+ const ex=(res.extrema||[]).slice().sort((a,b)=>dist(a)-dist(b));
+ const hi=ex.find(e=>e.hi),lo=ex.find(e=>!e.hi);
+ const dirs=['N','NE','E','SE','S','SW','W','NW'];
+ const dirOf=e=>{const y=Math.sin((e.lng-place.lon)*Math.PI/180)*Math.cos(e.lat*Math.PI/180),x=Math.cos(place.lat*Math.PI/180)*Math.sin(e.lat*Math.PI/180)-Math.sin(place.lat*Math.PI/180)*Math.cos(e.lat*Math.PI/180)*Math.cos((e.lng-place.lon)*Math.PI/180);return dirs[Math.round(((Math.atan2(y,x)*180/Math.PI+360)%360)/45)%8]};
+ const p1=[];
+ if(hi)p1.push(L(`Nearest high-pressure centre (A): ${Math.round(hi.p)} hPa, about ${Math.round(dist(hi))} km ${dirOf(hi)} of here.`,`Centro de alta pressão mais próximo (A): ${Math.round(hi.p)} hPa, a cerca de ${Math.round(dist(hi))} km a ${dirOf(hi)} daqui.`));
+ if(lo)p1.push(L(`Nearest low-pressure centre (B): ${Math.round(lo.p)} hPa, about ${Math.round(dist(lo))} km ${dirOf(lo)} of here.`,`Centro de baixa pressão mais próximo (B): ${Math.round(lo.p)} hPa, a cerca de ${Math.round(dist(lo))} km a ${dirOf(lo)} daqui.`));
+ if(!p1.length)p1.push(L('No significant pressure centres were found inside the analysis window.','Não foram encontrados centros de pressão significativos na janela de análise.'));
+ const cold=(res.fronts||[]).filter(f=>f.type==='cold').length,warm=(res.fronts||[]).filter(f=>f.type==='warm').length;
+ const p2=(cold+warm)?L(`Automatic front detection finds ${cold} cold front${cold===1?'':'s'} and ${warm} warm front${warm===1?'':'s'} in the region (approximate, indicative).`,`A deteção automática de frentes encontra ${cold} frente${cold===1?'':'s'} fria${cold===1?'':'s'} e ${warm} frente${warm===1?'':'s'} quente${warm===1?'':'s'} na região (aproximado, indicativo).`):L('No fronts were detected in the region by the automatic indicator.','Não foram detetadas frentes na região pelo indicador automático.');
+ const rows=ex.slice(0,6).map(e=>`<tr><td><b class="${e.hi?'syn-hi':'syn-lo'}">${e.hi?'A':'B'}</b></td><td>${Math.round(e.p)} hPa</td><td>${fmtN(e.lat,1)}°, ${fmtN(e.lng,1)}°</td><td>${Math.round(dist(e))} km</td></tr>`).join('');
+ b.innerHTML=`<p class="sci-explain syn-sum">${p1.join(' ')} ${p2}</p>
+  ${rows?`<div class="syn-tw"><table><thead><tr><th>${T2('Centre','Centro')}</th><th>${T2('Pressure','Pressão')}</th><th>${T2('Position','Posição')}</th><th>${T2('Distance','Distância')}</th></tr></thead><tbody>${rows}</tbody></table></div>`:''}
+  <p class="sci-diag-note">${T2('Automatic synoptic analysis from GFS PMSL and 850 hPa θe — approximate and indicative, not an official forecast. Use the Fronts button on the Radar tab to see the fronts on the map.','Análise sinótica automática a partir da PMSL GFS e do θe a 850 hPa — aproximada e indicativa, não é uma previsão oficial. Usa o botão Frentes no separador Radar para ver as frentes no mapa.')} · ${T2('cycle','ciclo')} ${(res.cycle||'').slice(8)}Z</p>`;
+}
+function havKmLocal(a,b,c,d){const R=6371,r=x=>x*Math.PI/180,dl=r(c-a),dn=r(d-b),q=Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.min(1,Math.sqrt(q)))}
 /* ============ M3 · Skew-T + diagnostics (GFS profile column) ============ */
 const sciAtm={hour:null,parcel:'sb',times:null,cycle:null,issued:null,ts:null,col:null,diag:null,tok:0,loading:false};
 function sciHourLabel(ts,h){
@@ -1236,11 +1323,13 @@ async function sciAtmInit(){
  const tok=++sciAtm.tok;
  if(typeof SkyAtm==='undefined'){sciAtmMsg(T2('Atmosphere engine unavailable.','Motor da atmosfera indisponível.'),true);return}
  sciAtmMsg(T2('Loading GFS profile…','A carregar perfil GFS…'));
- card.onclick=e=>{
+ const onParcel=e=>{
   const b=e.target.closest('[data-parcel]');if(!b||b.dataset.parcel===sciAtm.parcel)return;
   sciAtm.parcel=b.dataset.parcel;$$('#sciParcel button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.parcel===sciAtm.parcel));
-  sciAtmLoad(tok);
+  sciAtmLoad();
  };
+ card.onclick=onParcel;
+ const dc=$('#sciDiagCard');if(dc)dc.onclick=onParcel;
  try{
   const m=await SkyAtm.manifest(),a=m.atmos;
   if(tok!==sciAtm.tok||!$('#sciSkewCard'))return;
@@ -1254,15 +1343,16 @@ async function sciAtmInit(){
   if(sel){
    sel.innerHTML=times.map(t=>`<option value="${t}"${t===hour?' selected':''}>+${t} h · ${escH(sciHourLabel(a.ts,t))}</option>`).join('');
    sel.disabled=false;
-   sel.onchange=()=>{sciAtm.hour=+sel.value;sciAtmLoad(sciAtm.tok)};
+   sel.onchange=()=>{sciAtm.hour=+sel.value;sciAtmLoad()};
   }
-  await sciAtmLoad(tok);
+  await sciAtmLoad();
  }catch(e){
   console.warn('[Atmos] skew-T',e&&e.message);
   if(tok===sciAtm.tok&&$('#sciSkewMsg'))sciAtmMsg(T2('Atmosphere profile unavailable right now.','Perfil da atmosfera indisponível neste momento.'),true);
  }
 }
-async function sciAtmLoad(tok){
+async function sciAtmLoad(){
+ const tok=++sciAtm.tok;
  if(!place){sciAtmMsg(T2('Choose a location to load the atmosphere profile.','Escolhe um local para carregar o perfil da atmosfera.'),true);return}
  sciAtm.loading=true;sciAtmMsg(T2('Loading GFS profile…','A carregar perfil GFS…'));
  const h=sciAtm.hour!=null?sciAtm.hour:0;
@@ -1391,18 +1481,21 @@ function drawSkewT(col,diag){
  drawLine('Td','#1d5fd0',2.2);drawLine('T','#d0301f',2.4);
  // CAPE/CIN shading between parcel and environment
  const g=diag.grid||[];const envTAt=p=>{if(p>=env[0].p)return env[0].T;const last=env[env.length-1];if(p<=last.p)return last.T;for(let i=0;i<env.length-1;i++){const a=env[i],b=env[i+1];if(p<=a.p&&p>=b.p){const w=Math.log(a.p/p)/Math.log(a.p/b.p);return a.T+(b.T-a.T)*w}}return last.T};
- const fillSeg=(cond,fill)=>{ctx.fillStyle=fill;for(let i=1;i<g.length;i++){const a=g[i-1],b=g[i];if(!cond(a)||!cond(b))continue;const pA=a.p,pB=b.p;const x1=X(a.T,pA),y1=Y(pA),x2=X(b.T,pB),y2=Y(pB);const e1=envTAt(pA),e2=envTAt(pB);const x3=X(e2,pB),y3=y2,x4=X(e1,pA),y4=y1;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.lineTo(x3,y3);ctx.lineTo(x4,y4);ctx.closePath();ctx.fill()}};
- fillSeg(a=>a.b>0,'rgba(232,84,58,.22)');fillSeg(a=>a.b<0&&(diag.lfc==null||a.z<diag.lfc.z),'rgba(56,120,220,.18)');
+ const fillRegion=(cond,fill)=>{ctx.fillStyle=fill;let i=0;while(i<g.length){if(!cond(g[i])){i++;continue}const start=i;while(i<g.length&&cond(g[i]))i++;const seg=g.slice(Math.max(0,start-1),Math.min(g.length,i+1));if(seg.length<2)continue;ctx.beginPath();ctx.moveTo(X(seg[0].T,seg[0].p),Y(seg[0].p));for(let k=1;k<seg.length;k++)ctx.lineTo(X(seg[k].T,seg[k].p),Y(seg[k].p));for(let k=seg.length-1;k>=0;k--)ctx.lineTo(X(envTAt(seg[k].p),seg[k].p),Y(seg[k].p));ctx.closePath();ctx.fill()}};
+ const inCape=a=>a.b>0&&(!diag.lfc||a.z>=diag.lfc.z)&&(!diag.el||a.z<=diag.el.z);
+ const inCin=a=>a.b<0&&(diag.lfc==null||a.z<diag.lfc.z);
+ fillRegion(inCin,'rgba(56,120,220,.20)');fillRegion(inCape,'rgba(232,84,58,.26)');
  // parcel path
  ctx.strokeStyle='#6b21a8';ctx.lineWidth=1.8;ctx.setLineDash([5,4]);ctx.beginPath();let first=true;
  for(const q of g){const x=X(q.T,q.p),y=Y(q.p);if(first){ctx.moveTo(x,y);first=false}else ctx.lineTo(x,y)}ctx.stroke();ctx.setLineDash([]);
  // freezing line marker (0 °C isotherm thicker)
  ctx.strokeStyle='rgba(20,49,79,.5)';ctx.lineWidth=1.2;ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(X(0,pBot),Y(pBot));ctx.lineTo(X(0,pTop),Y(pTop));ctx.stroke();ctx.setLineDash([]);
  // level markers
- const mark=(p,label,color)=>{if(p==null||!isFinite(p))return;const y=Y(p);ctx.strokeStyle=color;ctx.lineWidth=1;ctx.setLineDash([2,2]);ctx.beginPath();ctx.moveTo(padL,y);ctx.lineTo(padL+pw,y);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=color;ctx.textAlign='right';ctx.font='600 10px system-ui,sans-serif';ctx.fillText(label,padL+pw-4,y-5)};
- if(diag.lcl)mark(diag.lcl.p,'LCL','#0f766e');
- if(diag.lfc)mark(diag.lfc.p,'LFC','#b45309');
- if(diag.el)mark(diag.el.p,'EL','#7c3aed');
+ const mark=(p,label,color,dotT)=>{if(p==null||!isFinite(p))return;const y=Y(p);ctx.strokeStyle=color;ctx.lineWidth=1;ctx.setLineDash([2,2]);ctx.beginPath();ctx.moveTo(padL,y);ctx.lineTo(padL+pw,y);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=color;ctx.textAlign='right';ctx.font='600 10px system-ui,sans-serif';ctx.fillText(label,padL+pw-4,y-5);
+  if(dotT!=null&&isFinite(dotT)){const x=X(dotT,p);ctx.beginPath();ctx.arc(x,y,4,0,6.283);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle='#14314f';ctx.textAlign='left';ctx.font='600 10px system-ui,sans-serif';ctx.fillText(label+' '+fmtN(envTAt(p),1)+'°',x+7,y+3)}};
+ if(diag.lcl)mark(diag.lcl.p,'LCL','#0f766e',diag.lcl.T);
+ if(diag.lfc)mark(diag.lfc.p,'LFC','#b45309',envTAt(diag.lfc.p));
+ if(diag.el)mark(diag.el.p,'EL','#7c3aed',envTAt(diag.el.p));
  ctx.restore();
  // wind barbs on the right margin
  const bx=padL+pw+26;
@@ -1423,6 +1516,7 @@ function drawSkewT(col,diag){
  ctx.fillStyle='rgba(20,49,79,.6)';ctx.font='10px system-ui,sans-serif';ctx.textAlign='left';ctx.textBaseline='top';
  ctx.fillText('hPa',4,padT-2);
  ctx.textAlign='right';ctx.fillText('°C',W-4,H-12);
+ ctx.textAlign='center';ctx.fillText('wind (kt)',padL+pw+26,H-12);
  // accessible summary
  cv.setAttribute('aria-label',`Skew-T: CAPE ${Math.round(diag.cape)} J/kg, CIN ${Math.round(diag.cin)} J/kg, LCL ${diag.lcl?Math.round(diag.lcl.z):'—'} m`);
 }

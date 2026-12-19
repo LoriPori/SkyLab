@@ -93,3 +93,7 @@ Derived from `fixme.md`. This checklist is reconciled against the current code o
 - [x] **M4-03** `js/terminal.js`: `traj` command + quick chip.
 - [x] **M4-04** `PYTHON/gfs_tiles.py`: history retention 17 analyses (96 h); client caps to manifest span.
 - [x] **BUG-01..06** Bug sweep fixes recorded in `docs/fixme.md` (location race, parcel button state, missing-value averaging, realm-safe tile check, empty colour range, 96 h span honesty).
+- [x] **M5-01** `js/atmos.js`: synoptic extrema + 850 hPa fronts + cached regional synoptic grid.
+- [x] **M5-02** `js/radar.js` / `styles.css`: A/B via shared synoptic extrema; optional indicative Fronts layer with legend.
+- [x] **M5-03** `js/tabs.js` / `js/sky-explained.js` / `js/terminal.js`: Sky Explained synoptic card with fallback; terminal `synoptic` command.
+- [x] **BUG-07..11** Fixed SB/MU/ML clicks and load races, terminal `fmt` scope error, Science heading typography, skew-T shading/intersection markers, trajectory map aspect/coastlines.

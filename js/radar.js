@@ -162,6 +162,7 @@ async function tlApply(){
       PG=null;PGp=null;PGfail=0;isoGen++;isoUpdate();                 // isóbaras e A/B recalculados para a hora escolhida (invalida pedidos antigos)
     }
     tlPaint();
+    if(frontOn)frontReload();
   }catch(e){
     console.warn('[Atmos]',(e&&e.kind)||'erro',e&&e.message);
     if(!live()||hr===0)return;
@@ -535,6 +536,7 @@ function radarPane(){
     <button data-rs="pt" aria-pressed="${radarScope==='pt'}">${tr('Portugal')}</button>
     <button data-rs="global" aria-pressed="${radarScope==='global'}">${tr('World')}</button>
   </div>
+  <button type="button" class="pill dk rfront" id="rfront" aria-pressed="false" title="${T2('Detect fronts automatically from 850 hPa θe (indicative)','Detetar frentes automaticamente a partir do θe a 850 hPa (indicativo)')}">${T2('Fronts','Frentes')}</button>
   <span class="rnow" id="rnote"></span>
  </div>
  <div id="rmap" role="application" aria-label="Weather radar map">Loading map…</div>
@@ -543,11 +545,44 @@ function radarPane(){
  <div class="rleg" id="rleg"><span>Light</span><i></i><span>Heavy</span></div>
  <div class="rleg rleg2" id="rleg2" hidden><span>Rain rate</span><span id="rlmin">— mm/h</span><i id="rlbar"></i><span id="rlmax">— mm/h</span><span id="rlsrc"></span></div>
   <div class="rleg rleg3" id="rleg3" hidden><span class="tunit" id="tunit">°C</span><div class="tscale"><div class="tbar" id="tbar"></div><div class="tticks" id="tticks"></div></div><a class="tsrc" href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a></div>
+ <div class="rleg rfront-leg" id="rfrontLeg" hidden><span>${T2('Fronts','Frentes')}</span><i class="fw"></i><span>${T2('warm','quente')}</span><i class="fc"></i><span>${T2('cold','fria')}</span><span class="rfront-note">${T2('automatic detection — indicative','deteção automática — indicativo')}</span></div>
  </section></div>`;
+}
+let frontOn=false,frontGrp=null,frontTok=0;
+function frontStop(){
+ frontTok++;if(frontGrp&&radarMap){try{radarMap.removeLayer(frontGrp)}catch(e){}}frontGrp=null;frontOn=false;
+ const b=$('#rfront');if(b){b.setAttribute('aria-pressed','false');b.disabled=false}
+ const l=$('#rfrontLeg');if(l)l.hidden=true;
+}
+async function frontReload(){
+ if(!frontOn||!radarMap||typeof SkyAtm==='undefined'||!SkyAtm.synopticRegion)return;
+ const tok=++frontTok,btn=$('#rfront');if(btn)btn.disabled=true;
+ if(frontGrp){try{radarMap.removeLayer(frontGrp)}catch(e){}frontGrp=null}
+ try{
+  const m=await SkyAtm.manifest(),ageH=Math.max(0,(Date.now()-m.atmos.ts)/36e5),hr=tlOn()&&tlN?tlHr:0;
+  const c=radarMap.getCenter(),b=radarMap.getBounds();
+  const halfLat=Math.max(8,Math.min(20,Math.round((b.getNorth()-b.getSouth())/2)+2)),halfLon=Math.max(10,Math.min(24,Math.round((b.getEast()-b.getWest())/2)+2));
+  const res=await SkyAtm.synopticRegion(c.lat,c.lng,ageH+hr,{halfLat,halfLon});
+  if(tok!==frontTok||!frontOn||!radarMap)return;
+  const pane=radarMap.getPane('fronts')||radarMap.createPane('fronts');pane.style.zIndex=256;pane.style.pointerEvents='none';
+  frontGrp=L.layerGroup().addTo(radarMap);
+  for(const fr of res.fronts){
+   L.polyline(fr.points,{pane:'fronts',color:fr.type==='warm'?'#d0301f':'#1d5fd0',weight:2.4,opacity:.85,dashArray:'8 7',lineCap:'round',interactive:false,className:'frnt '+fr.type}).addTo(frontGrp);
+  }
+  const leg=$('#rfrontLeg');if(leg)leg.hidden=false;
+  if(btn)btn.title=`${T2('Fronts','Frentes')}: ${res.fronts.length} · ${T2('automatic detection — indicative','deteção automática — indicativo')}`;
+ }catch(e){console.warn('[Fronts]',e&&e.message)}
+ finally{if(tok===frontTok&&$('#rfront'))$('#rfront').disabled=false}
+}
+function frontToggle(){
+ if(frontOn){frontStop();return}
+ frontOn=true;const b=$('#rfront');if(b)b.setAttribute('aria-pressed','true');
+ frontReload();
 }
 function clearRadarLayers(){
   tempStop();
   isoStop();
+  frontStop();
   if(!radarMap)return;
   windTok++;   // cancela pedidos de vento a meio
   clearWindMarkers();
@@ -680,6 +715,7 @@ const mapOpts = isPT
  $('#rplay').onclick=()=>{if(tlOn()&&tlN){tlPlayToggle();return}radarPlay=!radarPlay;radarBtn();radarTick()};
  $('#rsl').oninput=e=>{if(tlOn()&&tlN){tlPlaying=false;tlPlayId++;radarPlay=false;radarBtn();tlSet(e.target.value);return}radarPlay=false;radarBtn();clearTimeout(radarTimer);radarShow(+e.target.value)};
  const rnc=$('#rnc');if(rnc)rnc.onclick=ncToggle;
+ const rfront=$('#rfront');if(rfront)rfront.onclick=frontToggle;
  radarMap.on('moveend',()=>{                                        // saiu da área do nowcast: volta ao radar
   if(!ncPrev||!ncRes)return;
   const c=radarMap.getCenter(),b=ncRes.llBounds;
@@ -1464,6 +1500,8 @@ function pgProminence(G,sign){                                      // sign=1 �
   return out;
 }
 function pgExtremes(G){
+  /* M5: significant extrema come from the shared synoptic module (smoothing + prominence + spacing) */
+  if(typeof SkyAtm!=='undefined'&&SkyAtm.synopticExtrema){try{return SkyAtm.synopticExtrema(G)}catch(e){console.warn('[Isobars] extrema',e&&e.message)}}
   const cand=[],P=PG_EXT;
   for(const sign of[1,-1]){
     const hi=sign===1;

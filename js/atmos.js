@@ -572,6 +572,179 @@ const SkyAtm=(()=>{
   res.explanation=explainTraj(res);
   return res;
  }
+ /* ═══════════ M5 — análise sinótica: extremos de pressão + frentes indicativas ═══════════
+    Extrema: suaviza PMSL (box 3×3), proeminência topográfica (union-find) e separação mínima.
+    Frentes: parâmetro frontal térmico (TFP) sobre θe a 850 hPa, componentes ligados com
+    comprimento mínimo e classificação por advecção térmica (quente/fria). Indicativo. */
+ const SYN_DEF={hiProm:4,hiMin:1016,loProm:4,loMax:1008,sep:14,smooth:2};
+ function synSmooth(src,w,h,passes){
+  let a=new Float32Array(src);let mean=0,n=0;for(let i=0;i<a.length;i++)if(Number.isFinite(a[i])){mean+=a[i];n++}mean=n?mean/n:1013;
+  for(let i=0;i<a.length;i++)if(!Number.isFinite(a[i]))a[i]=mean;
+  for(let p=0;p<passes;p++){
+   const b=new Float32Array(w*h);
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    let s=0,c=0;
+    for(let dy=-1;dy<=1;dy++){const yy=y+dy;if(yy<0||yy>=h)continue;for(let dx=-1;dx<=1;dx++){const xx=((x+dx)%w+w)%w;s+=a[yy*w+xx];c++}}
+    b[y*w+x]=s/c;
+   }
+   a=b;
+  }
+  return a;
+ }
+ function synProminence(a,w,h,sign){
+  const ord=[];for(let k=0;k<w*h;k++)ord.push(k);
+  ord.sort((i,j)=>sign*(a[j]-a[i])||i-j);
+  const par=new Int32Array(w*h).fill(-1),top=new Int32Array(w*h),out=[];
+  const find=x=>{while(par[x]!==x){par[x]=par[par[x]];x=par[x]}return x};
+  for(const k of ord){
+   par[k]=k;top[k]=k;const y=(k/w)|0,x=k-y*w;
+   for(let dy=-1;dy<=1;dy++){const yy=y+dy;if(yy<0||yy>=h)continue;
+    for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const xx=((x+dx)%w+w)%w;const q=yy*w+xx;if(par[q]<0)continue;
+     const ra=find(k),rb=find(q);if(ra===rb)continue;
+     const pa=top[ra],pb=top[rb],aWin=sign*(a[pa]-a[pb])>0||(a[pa]===a[pb]&&pa<pb),win=aWin?ra:rb,lose=aWin?rb:ra;
+     out.push({k:top[lose],prom:sign*(a[top[lose]]-a[k])});par[lose]=win;
+    }}
+  }
+  if(ord.length)out.push({k:top[find(ord[0])],prom:99});
+  return out;
+ }
+ function synopticExtrema(G,opts){
+  const o=Object.assign({},SYN_DEF,opts||{});if(!G||G.w<8||G.h<8||!G.p)return [];
+  const w=G.w,h=G.h,st=G.st,lat0=G.lat0,lon0=G.lon0,sm=synSmooth(G.p,w,h,o.smooth),cand=[];
+  const near=(a,b)=>{let dl=Math.abs(a.lng-b.lng)%360;if(dl>180)dl=360-dl;return Math.hypot(a.lat-b.lat,dl*Math.cos(a.lat*Math.PI/180))<o.sep};
+  for(const sign of[1,-1]){
+   const hi=sign===1;
+   for(const c of synProminence(sm,w,h,sign)){
+    const y=(c.k/w)|0,x=c.k-y*w,lat=lat0+y*st,lng=lon0+x*st,p=sm[c.k];
+    if(Math.abs(lat)>78)continue;
+    if(hi?(c.prom<o.hiProm||p<o.hiMin):(c.prom<o.loProm||p>o.loMax))continue;
+    /* refine on the unsmoothed field around the smoothed extremum (¼ grid step) */
+    let bx=x,by=y,bv=G.p[c.k];
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const yy=y+dy,xx=((x+dx)%w+w)%w;if(yy<0||yy>=h)continue;const v=G.p[yy*w+xx];if(!Number.isFinite(v))continue;if(hi?v>bv:v<bv){bv=v;bx=xx;by=yy}}
+    const latR=lat0+by*st;let lngR=lon0+bx*st;
+    cand.push({hi,p:bv,lat:latR,lng:lngR,prom:c.prom});
+   }
+  }
+  cand.sort((a,b)=>b.prom-a.prom);
+  const out=[];
+  for(const e of cand){if(out.some(x=>x.hi===e.hi&&near(x,e)))continue;out.push(e)}
+  return out;
+ }
+ function synopticFronts(grid,opts){
+  const o=Object.assign({gradMin:2.0,tfpMin:0.25,minCells:14,minLenKm:350},opts||{});
+  const w=grid.w,h=grid.h,st=grid.st,lat0=grid.lat0,lon0=grid.lon0;if(w<8||h<8)return [];
+  const {T,Q,U,V}=grid;
+  const te=new Float32Array(w*h),td=new Float32Array(w*h);
+  for(let k=0;k<w*h;k++){
+   const q=(Q[k]||0)/1000,e=q*850/Math.max(EPS+q*(1-EPS),1e-6),Td=Number.isFinite(T[k])?tdFromE(Math.max(e,1e-6)):NaN;
+   td[k]=Td;te[k]=Number.isFinite(T[k])&&Number.isFinite(Td)?thetaEVal(T[k],Td,850):NaN;
+  }
+  const dxKm=lat=>Math.max(20,st*111.32*Math.cos(lat*Math.PI/180)),dyKm=st*110.54;
+  const gx=new Float32Array(w*h),gy=new Float32Array(w*h),gm=new Float32Array(w*h);
+  for(let y=0;y<h;y++){const lat=lat0+y*st,dx=dxKm(lat);
+   for(let x=0;x<w;x++){
+    const xm=(x-1+w)%w,xp=(x+1)%w,ym=Math.max(0,y-1),yp=Math.min(h-1,y+1);
+    const gX=(te[y*w+xp]-te[y*w+xm])/(2*dx)*100,gY=(te[yp*w+x]-te[ym*w+x])/(2*dyKm)*100;
+    gx[y*w+x]=gX;gy[y*w+x]=gY;gm[y*w+x]=Math.hypot(gX,gY);
+   }}
+  const tfp=new Float32Array(w*h);
+  for(let y=0;y<h;y++){const lat=lat0+y*st,dx=dxKm(lat);
+   for(let x=0;x<w;x++){
+    const xm=(x-1+w)%w,xp=(x+1)%w,ym=Math.max(0,y-1),yp=Math.min(h-1,y+1);
+    const dgx=(gm[y*w+xp]-gm[y*w+xm])/(2*dx)*100,dgy=(gm[yp*w+x]-gm[ym*w+x])/(2*dyKm)*100;
+    const m=gm[y*w+x];
+    tfp[y*w+x]=m>1e-3?-(gx[y*w+x]*dgx+gy[y*w+x]*dgy)/(m+1e-6):0;
+   }}
+  const mask=new Uint8Array(w*h);
+  for(let k=0;k<w*h;k++)if(gm[k]>=o.gradMin&&tfp[k]>=o.tfpMin)mask[k]=1;
+  const seen=new Uint8Array(w*h),comps=[];
+  for(let k=0;k<w*h;k++){
+   if(!mask[k]||seen[k])continue;
+   const stack=[k],cells=[];seen[k]=1;
+   while(stack.length){
+    const q=stack.pop(),qy=(q/w)|0,qx=q-qy*w;cells.push([qx,qy]);
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+     if(!dx&&!dy)continue;const yy=qy+dy;if(yy<0||yy>=h)continue;const xx=((qx+dx)%w+w)%w;const r=yy*w+xx;
+     if(mask[r]&&!seen[r]){seen[r]=1;stack.push(r)}
+    }
+   }
+   if(cells.length>=o.minCells)comps.push(cells);
+  }
+  const fronts=[];
+  for(const cells of comps){
+   // order cells along the front by principal axis, then nearest-neighbour chain
+   let mx=0,my=0;for(const c of cells){mx+=c[0];my+=c[1]}mx/=cells.length;my/=cells.length;
+   let sxx=0,syy=0,sxy=0;for(const c of cells){const dx=c[0]-mx,dy=c[1]-my;sxx+=dx*dx;syy+=dy*dy;sxy+=dx*dy}
+   const ang=0.5*Math.atan2(2*sxy,sxx-syy),ax=Math.cos(ang),ay=Math.sin(ang);
+   const sorted=cells.slice().sort((a,b)=>((a[0]-mx)*ax+(a[1]-my)*ay)-((b[0]-mx)*ax+(b[1]-my)*ay));
+   const pts=[];let last=null;
+   for(const c of sorted){if(last&&Math.hypot(c[0]-last[0],c[1]-last[1])>3.2)continue;pts.push([lat0+c[1]*st,lon0+c[0]*st]);last=c}
+   if(pts.length<3)continue;
+   let len=0;for(let i=1;i<pts.length;i++)len+=havKm(pts[i-1][0],pts[i-1][1],pts[i][0],pts[i][1]);
+   if(len<o.minLenKm)continue;
+   // mean temperature advection across the front cells (positive = warm advection → warm front)
+   let adv=0,n=0;
+   for(const c of cells){
+    const x=c[0],y=c[1],lat=lat0+y*st,dx=dxKm(lat),xm=(x-1+w)%w,xp=(x+1)%w,ym=Math.max(0,y-1),yp=Math.min(h-1,y+1);
+    const dTdx=(T[y*w+xp]-T[y*w+xm])/(2*dx*1000),dTdy=(T[yp*w+x]-T[ym*w+x])/(2*dyKm*1000);
+    const u=U[y*w+x],v=V[y*w+x];if(![dTdx,dTdy,u,v].every(Number.isFinite))continue;
+    adv+=-(u*dTdx+v*dTdy)*3600;n++;
+   }
+   const meanAdv=n?adv/n:0;
+   fronts.push({type:meanAdv>=0?'warm':'cold',points:pts,lengthKm:Math.round(len),meanAdv:+meanAdv.toFixed(2)});
+  }
+  fronts.sort((a,b)=>b.lengthKm-a.lengthKm);
+  return fronts;
+ }
+ const v1Cache=new Map();
+ /* grelha global v1 (análise f000): wind(u,v) / temp / pmsl, formato headerless delta+gzip do pipeline */
+ async function v1Grid(name){
+  const mm=await manifest(),root=mm.v1,d=root&&root[name];if(!d)throw new AtmError('manifest','campo v1 em falta: '+name);
+  const hit=v1Cache.get(name);if(hit&&hit.run===root.run)return hit;
+  const r=await fetch(`${base()}/gfs/f/${root.run}/${d.f}`,{signal:AbortSignal.timeout(60000)});
+  if(!r.ok)throw new AtmError('fetch','HTTP '+r.status+' '+d.f);
+  const ab=await gunzip(await r.arrayBuffer()),q=new Uint16Array(ab),w=root.w,h=root.h,n=w*h;
+  if(q.length!==n*d.planes)throw new AtmError('size',`${name}: tamanho v1 inválido`);
+  const planes=[];
+  for(let k=0;k<d.planes;k++){const f=new Float32Array(n);for(let y=0;y<h;y++){let prev=0;const o=k*n+y*w;for(let x=0;x<w;x++){prev=(prev+q[o+x])&65535;f[y*w+x]=prev/d.sc-d.off}}planes.push(f)}
+  const g={w,h,st:root.st,lat0:root.lat0,lon0:root.lon0,planes,run:root.run};v1Cache.set(name,g);return g;
+ }
+ const synCache=new Map();
+ async function synopticRegion(lat,lon,fh,opts){
+  opts=opts||{};
+  const m=await manifest(),a=m.atmos;
+  if(!a||!a.profile)throw new AtmError('manifest','sem bloco de perfis no manifest');
+  const halfLat=Math.min(20,+opts.halfLat||12),halfLon=Math.min(24,+opts.halfLon||18);
+  const s=Math.max(-84,Math.round(+lat-halfLat)),n=Math.min(84,Math.round(+lat+halfLat));
+  let w=Math.round(+lon-halfLon),e=Math.round(+lon+halfLon);
+  const st=1,lat0=s,lon0=w,ny=n-s+1,nx=e-w+1;
+  if(nx<8||ny<8)throw new AtmError('domain','região demasiado pequena');
+  const times=(a.hours||[]).map(Number).filter(Number.isFinite),f=Math.max(times[0]||0,Math.min(times[times.length-1]||72,+fh||0));
+  const ck=a.cycle+'|'+f.toFixed(1)+'|'+lat0+','+lon0+','+nx+'x'+ny;
+  if(synCache.has(ck)){const r=synCache.get(ck);synCache.delete(ck);synCache.set(ck,r);return r}
+  let i0=0;while(i0<times.length-2&&f>times[i0+1])i0++;const i1=Math.min(times.length-1,i0+1),kt=i1>i0?(f-times[i0])/(times[i1]-times[i0]):0;
+  const tiles=new Map();
+  const getTile=async(la,lo)=>{const i=tileIdx(la,lo),key='r'+i.r+'c'+i.c;if(!tiles.has(key))tiles.set(key,await profileTile(la,lo));return tiles.get(key)};
+  const fields={pmsl:new Float32Array(nx*ny),T:new Float32Array(nx*ny),Q:new Float32Array(nx*ny),U:new Float32Array(nx*ny),V:new Float32Array(nx*ny)};
+  const surf={T2:new Float32Array(nx*ny),TD2:new Float32Array(nx*ny),PS:new Float32Array(nx*ny)};
+  const piOf=(t,id,lev)=>t.planes.findIndex(p=>p.id===id&&p.level===lev);
+  let pfield=null;try{pfield=await fieldAt('pmsl',f,()=>v1Grid('pmsl'))}catch(e){console.warn('[Atmos] pmsl',e&&e.message)}
+  for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){
+   const la=lat0+y*st,lo=((lon0+x*st+540)%360)-180;
+   const t=await getTile(la,lo);if(!t._synIdx){t._synIdx={};}
+   const pi=(id,lev)=>{const k=id+'@'+lev;if(!(k in t._synIdx))t._synIdx[k]=piOf(t,id,lev);return t._synIdx[k]};
+   const samp=(id,lev)=>{const p=pi(id,lev);if(p<0)return NaN;try{const a0=sample(t,i0,p,la,lo),a1=sample(t,i1,p,la,lo);return a0+(a1-a0)*kt}catch(e){return NaN}};
+   const k=y*nx+x;
+   fields.pmsl[k]=pfield?bil(pfield,0,la,lo):NaN;fields.T[k]=samp(VAR.T,850);fields.Q[k]=samp(VAR.Q,850);fields.U[k]=samp(VAR.U,850);fields.V[k]=samp(VAR.V,850);
+   surf.T2[k]=samp(VAR.T2,0);surf.TD2[k]=samp(VAR.TD2,0);surf.PS[k]=samp(VAR.PS,0);
+  }
+  const pgrid={w:nx,h:ny,st,lat0,lon0,p:fields.pmsl};
+  const extrema=synopticExtrema(pgrid);
+  const fronts=opts.fronts===false?[]:synopticFronts({w:nx,h:ny,st,lat0,lon0,T:fields.T,Q:fields.Q,U:fields.U,V:fields.V},opts.frontOpts);
+  const res={cycle:a.cycle,issued:a.issued,ts:a.ts,hour:f,lat0,lon0,st,w:nx,h:ny,fields,surf,extrema,fronts};
+  synCache.set(ck,res);while(synCache.size>6)synCache.delete(synCache.keys().next().value);
+  return res;
+ }
  /* testes de sanidade numéricos usados por `calc cape --test` */
  function thermoTest(){
   const out=[];
@@ -618,5 +791,5 @@ const SkyAtm=(()=>{
   return out;
  }
  return{AtmError,VAR,manifest,loadTile,loadMap,parseTile,planeIndex,sample,tileIdx,tileName,status,age,TILE_DEG,mapGrid,fieldAt,preload,bil,decodeTile,
-  columnAt,diagnose,profileTile,thermoTest,trajectories,explainTraj,regionOf,historyTile,histSample,esHPa,tdFromE,lclTempK,thetaK,thetaEVal,mixRKg,rhFromQT,qFromTd};
+  columnAt,diagnose,profileTile,thermoTest,trajectories,explainTraj,regionOf,historyTile,histSample,synopticExtrema,synopticFronts,synopticRegion,esHPa,tdFromE,lclTempK,thetaK,thetaEVal,mixRKg,rhFromQT,qFromTd};
 })();

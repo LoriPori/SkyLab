@@ -781,5 +781,6 @@ function skyPane(){
  <section class="card expCard"><h4>${SVG_PULSE}${T2('Signals right now','Sinais neste momento')}</h4><div class="expMetrics">${expMetricsHTML(p.s)}</div></section>
  </div>
  ${typeof trajCardHTML==='function'?trajCardHTML():''}
+ ${typeof synCardHTML==='function'?synCardHTML():''}
  </div>`;
 }
