@@ -1150,7 +1150,8 @@ function trajExplainHTML(res){
  const stopped=(ex.statements||[]).find(s=>s.id==='stopped');
  if(stopped)parts.push(L(`Some levels stopped early after ${stopped.hours} h (${stopped.reasons.join(', ')}).`,`Alguns níveis pararam antes do fim, após ${stopped.hours} h (${stopped.reasons.join(', ')}).`));
  if(!parts.length)parts.push(L('No trajectory data could be computed for this location.','Não foi possível calcular trajetórias para este local.'));
- return `${parts.map(p=>`<span>${p}</span>`).join(' ')} <small class="sci-traj-conf">${L('Confidence','Confiança')}: ${cf} · ${L('start levels','níveis de partida')} ${res.levels.join('/')} hPa · ${L('isobaric/omega trajectory','trajetória isobárica/omega')}</small>`;
+ const age=Math.max(0,Math.round((Date.now()-(res.ts||Date.now()))/36e5));
+ return `${parts.map(p=>`<span>${p}</span>`).join(' ')} <small class="sci-traj-conf">${L('Confidence','Confiança')}: ${cf} · ${L('start levels','níveis de partida')} ${res.levels.join('/')} hPa · ${L('isobaric/omega trajectory','trajetória isobárica/omega')} · GFS ${(res.cycle||'').slice(8)}Z · ${age} h ${L('old','antigos')}</small>`;
 }
 function trajLegend(){
  const el=$('#trajLegend');if(!el)return;
@@ -1284,7 +1285,7 @@ async function synRun(){
   synState.res=res;synState.key=pl.lat+','+pl.lon;synRender();
  }catch(e){
   console.warn('[Atmos] synoptic',e&&e.message);
-  if(tok===synState.tok&&$('#synBody'))$('#synBody').innerHTML=`<p class="sci-empty">${T2('Synoptic data unavailable right now — using the pattern-based explanation above.','Dados sinóticos indisponíveis neste momento — a usar a explicação por padrões acima.')}</p>`;
+  if(tok===synState.tok&&$('#synBody'))$('#synBody').innerHTML=`<p class="sci-empty">${navigator.onLine===false?T2('You appear to be offline — synoptic tiles are not cached yet; using the pattern-based explanation above.','Pareces estar sem ligação — os tiles sinóticos ainda não estão em cache; a usar a explicação por padrões acima.'):T2('Synoptic data unavailable right now — using the pattern-based explanation above.','Dados sinóticos indisponíveis neste momento — a usar a explicação por padrões acima.')}</p>`;
  }finally{if(tok===synState.tok&&$('#synBtn'))$('#synBtn').disabled=false}
 }
 function synRender(){
@@ -1293,7 +1294,7 @@ function synRender(){
  const dist=(e)=>havKmLocal(place.lat,place.lon,e.lat,e.lng);
  const ex=(res.extrema||[]).slice().sort((a,b)=>dist(a)-dist(b));
  const hi=ex.find(e=>e.hi),lo=ex.find(e=>!e.hi);
- const dirs=['N','NE','E','SE','S','SW','W','NW'];
+ const dirs=pt?['N','NE','E','SE','S','SO','O','NO']:['N','NE','E','SE','S','SW','W','NW'];
  const dirOf=e=>{const y=Math.sin((e.lng-place.lon)*Math.PI/180)*Math.cos(e.lat*Math.PI/180),x=Math.cos(place.lat*Math.PI/180)*Math.sin(e.lat*Math.PI/180)-Math.sin(place.lat*Math.PI/180)*Math.cos(e.lat*Math.PI/180)*Math.cos((e.lng-place.lon)*Math.PI/180);return dirs[Math.round(((Math.atan2(y,x)*180/Math.PI+360)%360)/45)%8]};
  const p1=[];
  if(hi)p1.push(L(`Nearest high-pressure centre (A): ${Math.round(hi.p)} hPa, about ${Math.round(dist(hi))} km ${dirOf(hi)} of here.`,`Centro de alta pressão mais próximo (A): ${Math.round(hi.p)} hPa, a cerca de ${Math.round(dist(hi))} km a ${dirOf(hi)} daqui.`));
@@ -1304,7 +1305,7 @@ function synRender(){
  const rows=ex.slice(0,6).map(e=>`<tr><td><b class="${e.hi?'syn-hi':'syn-lo'}">${e.hi?'A':'B'}</b></td><td>${Math.round(e.p)} hPa</td><td>${fmtN(e.lat,1)}°, ${fmtN(e.lng,1)}°</td><td>${Math.round(dist(e))} km</td></tr>`).join('');
  b.innerHTML=`<p class="sci-explain syn-sum">${p1.join(' ')} ${p2}</p>
   ${rows?`<div class="syn-tw"><table><thead><tr><th>${T2('Centre','Centro')}</th><th>${T2('Pressure','Pressão')}</th><th>${T2('Position','Posição')}</th><th>${T2('Distance','Distância')}</th></tr></thead><tbody>${rows}</tbody></table></div>`:''}
-  <p class="sci-diag-note">${T2('Automatic synoptic analysis from GFS PMSL and 850 hPa θe — approximate and indicative, not an official forecast. Use the Fronts button on the Radar tab to see the fronts on the map.','Análise sinótica automática a partir da PMSL GFS e do θe a 850 hPa — aproximada e indicativa, não é uma previsão oficial. Usa o botão Frentes no separador Radar para ver as frentes no mapa.')} · ${T2('cycle','ciclo')} ${(res.cycle||'').slice(8)}Z</p>`;
+  <p class="sci-diag-note">${T2('Automatic synoptic analysis from GFS PMSL and 850 hPa θe — approximate and indicative, not an official forecast. Use the Fronts button on the Radar tab to see the fronts on the map.','Análise sinótica automática a partir da PMSL GFS e do θe a 850 hPa — aproximada e indicativa, não é uma previsão oficial. Usa o botão Frentes no separador Radar para ver as frentes no mapa.')} · ${T2('cycle','ciclo')} ${(res.cycle||'').slice(8)}Z · ${Math.max(0,Math.round((Date.now()-(res.ts||Date.now()))/36e5))} h ${T2('old','antigos')}</p>`;
 }
 function havKmLocal(a,b,c,d){const R=6371,r=x=>x*Math.PI/180,dl=r(c-a),dn=r(d-b),q=Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.min(1,Math.sqrt(q)))}
 /* ============ M3 · Skew-T + diagnostics (GFS profile column) ============ */
@@ -1348,7 +1349,7 @@ async function sciAtmInit(){
   await sciAtmLoad();
  }catch(e){
   console.warn('[Atmos] skew-T',e&&e.message);
-  if(tok===sciAtm.tok&&$('#sciSkewMsg'))sciAtmMsg(T2('Atmosphere profile unavailable right now.','Perfil da atmosfera indisponível neste momento.'),true);
+  if(tok===sciAtm.tok&&$('#sciSkewMsg'))sciAtmMsg(navigator.onLine===false?T2('You appear to be offline. The profile needs GFS tiles.','Pareces estar sem ligação. O perfil precisa dos tiles GFS.'):T2('Atmosphere profile unavailable right now.','Perfil da atmosfera indisponível neste momento.'),true);
  }
 }
 async function sciAtmLoad(){
@@ -1516,7 +1517,7 @@ function drawSkewT(col,diag){
  ctx.fillStyle='rgba(20,49,79,.6)';ctx.font='10px system-ui,sans-serif';ctx.textAlign='left';ctx.textBaseline='top';
  ctx.fillText('hPa',4,padT-2);
  ctx.textAlign='right';ctx.fillText('°C',W-4,H-12);
- ctx.textAlign='center';ctx.fillText('wind (kt)',padL+pw+26,H-12);
+ ctx.textAlign='center';ctx.fillText(T2('wind (kt)','vento (kt)'),padL+pw+26,H-12);
  // accessible summary
  cv.setAttribute('aria-label',`Skew-T: CAPE ${Math.round(diag.cape)} J/kg, CIN ${Math.round(diag.cin)} J/kg, LCL ${diag.lcl?Math.round(diag.lcl.z):'—'} m`);
 }
@@ -1540,3 +1541,10 @@ const runCounters=(r=document)=>$$('[data-cu]',r).forEach(el=>{countUp(el,+el.da
 
 /* ============ ticker ============ */
 let tI=0;
+/* redraw the Science canvases after a resize/orientation change (debounced) */
+let sciResizeT=0;
+window.addEventListener('resize',()=>{clearTimeout(sciResizeT);sciResizeT=setTimeout(()=>{
+ if(typeof tab==='undefined')return;
+ if(tab==='sci'&&sciAtm.col&&sciAtm.diag&&$('#sciSkew'))drawSkewT(sciAtm.col,sciAtm.diag);
+ if(trajState.res&&$('#trajCanvas'))trajDraw();
+},180)});

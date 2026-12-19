@@ -97,3 +97,4 @@ Derived from `fixme.md`. This checklist is reconciled against the current code o
 - [x] **M5-02** `js/radar.js` / `styles.css`: A/B via shared synoptic extrema; optional indicative Fronts layer with legend.
 - [x] **M5-03** `js/tabs.js` / `js/sky-explained.js` / `js/terminal.js`: Sky Explained synoptic card with fallback; terminal `synoptic` command.
 - [x] **BUG-07..11** Fixed SB/MU/ML clicks and load races, terminal `fmt` scope error, Science heading typography, skew-T shading/intersection markers, trajectory map aspect/coastlines.
+- [x] **M6-01..03** Polish: PT compass/wind labels + data age, Cache API for v1 GFS fields + offline messages, mobile styles/touch targets, resize redraws, README credits/commands.

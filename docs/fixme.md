@@ -101,6 +101,9 @@ Audit scope: the flat deployed application, its classic-script UI, the Cloudflar
 - **BUG-09 (medium)** — `styles.css`: Science tab card headings used a serif 24 px style in the new cards while existing cards use the global uppercase 12 px `h3` style. Unified `.sci-atm-h h3` with the global card heading style on desktop and mobile.
 - **BUG-10 (medium)** — `js/tabs.js`: skew-T CAPE/CIN shading was drawn as disconnected per-segment quads and intersections were hard to read. Now uses contiguous filled polygons per region, explicit LFC/EL/LCL dots with temperature labels at the parcel/environment intersections, and labels the wind barbs on the right.
 - **BUG-11 (medium)** — `js/tabs.js`: trajectory map stretched the bounding box to the canvas aspect (flat/compressed look), ignored latitude scaling and had no geographic context. Now uses an aspect-preserving cos(lat) equirectangular projection, higher-resolution canvas, world-atlas coastlines/borders, proper graticule and labels.
+- **M6-01** — `js/tabs.js`: i18n polish — Portuguese compass directions in the synoptic card (`SO/O/NO`), localized skew-T wind-barb label, and data age/cycle shown in the trajectory and synoptic cards.
+- **M6-02** — `js/atmos.js` / `js/tabs.js`: offline polish — v1 GFS fields (used for synoptic PMSL) are now cached in the existing Cache API bucket alongside profile/history tiles, and the skew-T/synoptic cards show offline-specific messages instead of generic errors when tiles are unavailable.
+- **M6-03** — `styles.css` / `js/tabs.js` / `README.md`: mobile polish for the Fronts toggle/legend, atmosphere tables and new cards (44 px touch target, wrapping, no overflow); debounced canvas redraw on resize/orientation change for skew-T and trajectory maps; README credits updated with NOAA/NCEP GFS, Bolton (1980), pseudo-adiabatic parcel, indicative TFP fronts and the new terminal commands.
 
 ## Verification notes
 

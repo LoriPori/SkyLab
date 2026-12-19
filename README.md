@@ -174,7 +174,17 @@ export --format csv          # also: cpp_struct
 #### Visualization
 
 &bull; plot - A very primitive graph of a certain metric over a certain amount of time<br>
-&bull; stats - Min / max / mean / median / σ / trend for a variable over a window
+&bull; stats - Min / max / mean / median / σ / trend for a variable over a window<br>
+&bull; skewt - ASCII skew-T plus CAPE/CIN/LCL/LFC/EL diagnostics from the GFS profile column<br>
+&bull; sounding - Vertical GFS profile table (use --raw for more decimals)<br>
+&bull; traj - Back-trajectories (RK4, u/v/ω) with hourly lat/lon/pressure/T/RH table<br>
+&bull; synoptic - Significant PMSL highs/lows and indicative 850 hPa fronts<br>
+&bull; gfs - GFS tile manifest and SLA2 contract check
+
+#### Atmosphere engine extras
+
+&bull; calc cape / calc cin / calc lcl - Use `-loc &lt;city&gt;` (or `--gfs`) for the real GFS column and `--parcel sb|mu|ml`; `calc cape --test` runs known-answer checks<br>
+&bull; photo - Show today's Photo of the Day, or open archive/submit/report
 
 #### Exporting the data
 
@@ -261,9 +271,12 @@ SkyLab stands on the shoulders of these open services. Thank you!
 | 🌡️ | [Open-Meteo](https://open-meteo.com/) | Forecasts and current conditions |
 | 🌧️ | [RainViewer](https://www.rainviewer.com/) | Radar tiles |
 | ☁️ | [OpenWeatherMap](https://openweathermap.org/) | Cloud, wind and temperature tiles |
+| 🌐 | [NOAA/NCEP GFS](https://www.nco.ncep.noaa.gov/pmb/products/gfs/) | Multi-level/multi-hour atmosphere tiles, wind, temperature, PMSL, skew-T profiles and back-trajectories (public domain) |
 | ⚠️ | [IPMA](https://www.ipma.pt/) | Portuguese weather warnings |
 | 🌀 | [NHC](https://www.nhc.noaa.gov/) and [GDACS](https://www.gdacs.org/) | Tropical storms |
 | 🌼 | [Atmospore / PollenAPI](https://pollenapi.com/) | Pollen data |
+
+> **Atmosphere engine notes:** soundings use NOAA/NCEP GFS 0.25° profile tiles; thermodynamics follow Bolton (1980) for saturation vapour pressure, dew point, LCL and θe, with a pseudo-adiabatic parcel integrated numerically at 5 hPa for CAPE/CIN. Back-trajectories integrate the GFS u/v/ω analyses backward in time with RK4. Synoptic fronts are an automatic, indicative detection from the 850 hPa θe thermal front parameter, not an official analysis.
 
 ## Privacy and security
 

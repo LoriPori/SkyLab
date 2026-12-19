@@ -701,9 +701,17 @@ const SkyAtm=(()=>{
  async function v1Grid(name){
   const mm=await manifest(),root=mm.v1,d=root&&root[name];if(!d)throw new AtmError('manifest','campo v1 em falta: '+name);
   const hit=v1Cache.get(name);if(hit&&hit.run===root.run)return hit;
-  const r=await fetch(`${base()}/gfs/f/${root.run}/${d.f}`,{signal:AbortSignal.timeout(60000)});
-  if(!r.ok)throw new AtmError('fetch','HTTP '+r.status+' '+d.f);
-  const ab=await gunzip(await r.arrayBuffer()),q=new Uint16Array(ab),w=root.w,h=root.h,n=w*h;
+  const url=`${base()}/gfs/f/${root.run}/${d.f}`;
+  let ab=null,c=null;
+  if(hasCache()){try{c=await caches.open(CACHE_NAME);const m=await c.match(url);if(m)ab=await m.arrayBuffer()}catch(e){c=null}}
+  if(!ab){
+   const r=await fetch(url,{signal:AbortSignal.timeout(60000)});
+   if(!r.ok)throw new AtmError('fetch','HTTP '+r.status+' '+d.f);
+   ab=await r.arrayBuffer();
+   if(c){try{await c.put(url,new Response(ab.slice(0),{headers:{'Content-Type':'application/octet-stream'}}))}catch(e){}}
+  }
+  ab=await gunzip(ab);
+  const q=new Uint16Array(ab),w=root.w,h=root.h,n=w*h;
   if(q.length!==n*d.planes)throw new AtmError('size',`${name}: tamanho v1 inválido`);
   const planes=[];
   for(let k=0;k<d.planes;k++){const f=new Float32Array(n);for(let y=0;y<h;y++){let prev=0;const o=k*n+y*w;for(let x=0;x<w;x++){prev=(prev+q[o+x])&65535;f[y*w+x]=prev/d.sc-d.off}}planes.push(f)}

@@ -919,6 +919,16 @@ html.is-mobile .sci-traj-src{margin-left:0;flex-basis:100%}
 .syn-tw th{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);background:rgba(255,255,255,.6)}
 .syn-tw td:first-child,.syn-tw th:first-child{text-align:left}
 .syn-hi{color:#1d5fd0}.syn-lo{color:#d0301f}
+/* ---- M6 · mobile polish for the new atmosphere/synoptic cards ---- */
+html.is-mobile .rfront{height:44px;padding:0 14px;border-radius:14px}
+html.is-mobile .rfront-leg{flex-wrap:wrap;row-gap:6px}
+html.is-mobile .rfront-leg .rfront-note{margin-left:0;flex-basis:100%}
+html.is-mobile .sci-explain{font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+html.is-mobile .sci-traj-tw table,html.is-mobile .syn-tw table{font-size:11px}
+html.is-mobile .sci-traj-tw th,html.is-mobile .sci-traj-tw td,html.is-mobile .syn-tw th,html.is-mobile .syn-tw td{padding:5px 6px}
+html.is-mobile .sci-traj-wrap,html.is-mobile .sci-skew-wrap{width:100%}
+html.is-mobile .sci-traj-wrap canvas,html.is-mobile .sci-skew-wrap canvas{max-width:100%}
+html.is-mobile .sci-skew-card,html.is-mobile .sci-diag-card,html.is-mobile .sci-traj-card,html.is-mobile .sci-syn-card{width:100%;box-sizing:border-box}
 
 /* landing */
 .land h1{font-family:var(--serif);font-weight:400;font-size:clamp(56px,10vw,108px);line-height:.95;letter-spacing:-.02em;
