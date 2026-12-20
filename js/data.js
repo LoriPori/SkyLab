@@ -12,7 +12,7 @@ async function getWeather(lat,lon){
   try{const j=await bootWait(bt.p);if(j&&j.data&&j.data.current&&j.data.hourly)return j.data}catch(e){}
  }
  const cur = 'temperature_2m,apparent_temperature,relative_humidity_2m,is_day,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure,dew_point_2m,pressure_msl,wind_gusts_10m,wind_speed_80m,wind_direction_80m,shortwave_radiation,direct_normal_irradiance,diffuse_radiation,uv_index,vapor_pressure_deficit';
- const hourly = 'temperature_2m,weather_code,precipitation_probability,is_day,surface_pressure,dew_point_2m,relative_humidity_2m,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,wind_speed_80m,wind_direction_80m,shortwave_radiation,direct_normal_irradiance,diffuse_radiation,uv_index,vapor_pressure_deficit,boundary_layer_height';
+ const hourly = 'temperature_2m,weather_code,precipitation_probability,is_day,surface_pressure,dew_point_2m,relative_humidity_2m,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,wind_speed_80m,wind_direction_80m,shortwave_radiation,direct_normal_irradiance,diffuse_radiation,uv_index,vapor_pressure_deficit,boundary_layer_height,cloud_cover,precipitation,apparent_temperature';   // 3 últimos: usados pelo motor SkyScore (opcionais)
  const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=${cur}&hourly=${hourly}&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max&minutely_15=precipitation&forecast_minutely_15=8&timezone=auto&forecast_days=7`;
  const {response:r,data}=await fetchJSONTimed(u,{},15000);if(!r.ok)throw new Error('Weather service unavailable');return data;
 }

@@ -1464,7 +1464,7 @@ async function worldRoute(url, env, cors) {
 /* ===== /boot — primeira pintura: previsão + nome do local num só pedido (usado pelo early.js; o app.js cai no Open-Meteo directo se falhar) ===== */
 const BOOT_MEM = new Map();
 const BOOT_CUR = 'temperature_2m,apparent_temperature,relative_humidity_2m,is_day,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure,dew_point_2m,pressure_msl,wind_gusts_10m,wind_speed_80m,wind_direction_80m,shortwave_radiation,direct_normal_irradiance,diffuse_radiation,uv_index,vapor_pressure_deficit';
-const BOOT_HR = 'temperature_2m,weather_code,precipitation_probability,is_day,surface_pressure,dew_point_2m,relative_humidity_2m,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,wind_speed_80m,wind_direction_80m,shortwave_radiation,direct_normal_irradiance,diffuse_radiation,uv_index,vapor_pressure_deficit,boundary_layer_height';
+const BOOT_HR = 'temperature_2m,weather_code,precipitation_probability,is_day,surface_pressure,dew_point_2m,relative_humidity_2m,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,wind_speed_80m,wind_direction_80m,shortwave_radiation,direct_normal_irradiance,diffuse_radiation,uv_index,vapor_pressure_deficit,boundary_layer_height,cloud_cover,precipitation,apparent_temperature';
 async function bootRoute(url, env, cors) {
   const jh = { ...cors, 'Content-Type': 'application/json; charset=utf-8' };
   const sp = url.searchParams, lat = parseFloat(sp.get('lat')), lon = parseFloat(sp.get('lon'));
