@@ -185,6 +185,7 @@ const UV_PHOTOTYPES=[
  {n:6,med:1000,col:'#422818',en:'Dark brown',pt:'Castanho-escura',enDesc:'Rarely burns',ptDesc:'Raramente queima'}
 ];
 function uvLevel(u){if(u==null||!isFinite(u)||u<=0)return T2('Low','Baixo');return u<3?T2('Low','Baixo'):u<6?T2('Moderate','Moderado'):u<8?T2('High','Alto'):u<11?T2('Very high','Muito alto'):T2('Extreme','Extremo')}
+
 function uvColour(u){return u<3?'#2fb34a':u<6?'#e6a317':u<8?'#e56d2f':u<11?'#d64343':'#7c3db8'}
 function uvBurnMinutes(u,photo){return u>.1?Math.max(1,Math.round(photo.med/(u/40)/60)):null}
 function uvDuration(min){if(min==null)return T2('No measurable UV','Sem UV mensurável');if(min<60)return `${min} ${T2('min','min')}`;const h=Math.floor(min/60),m=min%60;return `${h} ${T2('h','h')}${m?` ${m} ${T2('min','min')}`:''}`}
@@ -197,21 +198,12 @@ function uvHourly(){
  }
  return out;
 }
-function uvPane(){
- const c=data.current,d=data.daily,types=UV_PHOTOTYPES;
- const saved=+lsGet('uvPhototype')||3,photo=types.find(x=>x.n===saved)||types[2];
- const hours=uvHourly(),hourNow=hours[0];
- const live=Number(c.uv_index),peak=Math.max(0,Number(d.uv_index_max&&d.uv_index_max[0])||0);
- const shownUV=c.is_day&&(Number.isFinite(live)?live:(hourNow&&hourNow.uvi)||0);
- const burn=uvBurnMinutes(shownUV,photo),risk=Number(shownUV)||0,colour=uvColour(risk);
- const uvGear=()=>{
-  const px=risk;                      // current UV (0 at night / zero)
-  const zero  = px <= 0.05;           // essentially no UV
-  const low   = !zero && px < 3;
-  const mod   = px >= 3 && px < 6;
-  const high  = px >= 6;              // high / very high / extreme
+function uvGear(px){
+  const zero = px <= 0.05;
+  const low  = !zero && px < 3;
+  const mod  = px >= 3 && px < 6;
+  const high = px >= 6;
 
-  /* Sunscreen */
   let spfBadge,spfDesc;
   if(zero){ spfBadge=T2('Not needed','Não necessário');
     spfDesc=T2('UV is zero right now, so no sunscreen is needed.','O UV está a zero, por isso não precisas de protetor solar.'); }
@@ -222,7 +214,6 @@ function uvPane(){
   else { spfBadge='SPF 50+';
     spfDesc=T2('Broad-spectrum, water-resistant SPF 50+. Reapply every 2 hours and after swimming or sweating.','Espetro amplo, resistente à água, FPS 50+. Reaplica de 2 em 2 horas e depois de nadar ou transpirar.'); }
 
-  /* Sunglasses */
   let sunBadge,sunDesc;
   if(zero){ sunBadge=T2('Not needed','Não necessário');
     sunDesc=T2('No UV, so no need for sunglasses.','Sem UV, não precisas de óculos de sol.'); }
@@ -233,7 +224,6 @@ function uvPane(){
   else { sunBadge=T2('Essential','Essencial');
     sunDesc=T2('UV400 sunglasses are essential. Look for a CE mark and 100% UVA/UVB or UV400 protection.','Óculos de sol UV400 são essenciais. Procura marcação CE e 100% de proteção UVA/UVB ou UV400.'); }
 
-  /* Shade & cover */
   let shadeBadge,shadeDesc;
   if(zero){ shadeBadge=T2('Not needed','Não necessário');
     shadeDesc=T2('UV is zero; no shade needed.','O UV está a zero; não é preciso sombra.'); }
@@ -249,7 +239,14 @@ function uvPane(){
   <article class="uv-gear-item${px>=3?' alert':''}"><div class="uv-gi-top"><span class="uv-gi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><b class="uv-gi-badge ${px>=3?'rec':'opt'}">${sunBadge}</b></div><b class="uv-gi-title">${T2('Sunglasses','Óculos de sol')}</b><p class="uv-gi-desc">${sunDesc}</p></article>
   <article class="uv-gear-item${px>=3?' alert':''}"><div class="uv-gi-top"><span class="uv-gi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><b class="uv-gi-badge ${px>=3?'rec':'opt'}">${shadeBadge}</b></div><b class="uv-gi-title">${T2('Shade and cover','Sombra e cobertura')}</b><p class="uv-gi-desc">${shadeDesc}</p></article>
 </div>`;
-};
+}
+function uvPane(){
+ const c=data.current,d=data.daily,types=UV_PHOTOTYPES;
+ const saved=+lsGet('uvPhototype')||3,photo=types.find(x=>x.n===saved)||types[2];
+ const hours=uvHourly(),hourNow=hours[0];
+ const live=Number(c.uv_index),peak=Math.max(0,Number(d.uv_index_max&&d.uv_index_max[0])||0);
+ const shownUV=c.is_day&&(Number.isFinite(live)?live:(hourNow&&hourNow.uvi)||0);
+ const burn=uvBurnMinutes(shownUV,photo),risk=Number(shownUV)||0,colour=uvColour(risk);
 /* Re-render the UV tab from current state without rebuilding the pane:
    updates the hero number/category, the Fitzpatrick indicator, the burn timer
    (value + ring) and the gear recommendations in place. Used by the skin-type
@@ -281,20 +278,12 @@ function uvRefresh(){
   const arc=root.querySelector('.uv-clock-ring circle:last-of-type');
   if(arc){arc.setAttribute('stroke',colour);arc.setAttribute('stroke-dashoffset',timerOffset)}
   const vitd=root.querySelector('.uv-timer-body .uv-vitd-p');if(vitd)vitd.textContent=T2(`Based on skin type ${photo.n} and UVI ${shownUV.toFixed(1)}. This is a cautious guide, not a guarantee: water, altitude, medicines and reflection can shorten it.`,`Baseado no tipo de pele ${photo.n} e UV ${shownUV.toFixed(1)}. É uma orientação cautelosa, não uma garantia: água, altitude, medicamentos e reflexão podem encurtar o tempo.`);
-  const grid=root.querySelector('.uv-gear-grid');if(grid)grid.outerHTML=uvGear();
+  const grid=root.querySelector('.uv-gear-grid');if(grid)grid.outerHTML=uvGear(risk);
 }
  /* Skin-type picker: delegated on document so it survives pane re-renders.
    Selecting a phototype saves it and calls uvRefresh(), which updates the
    hero number, ring, category, cards, gradient indicator, burn timer and
    gear grid in place — no tab re-render. */
-document.addEventListener('click',e=>{
-  const b=e.target.closest('.uv-pt-card');
-  if(!b)return;
-  const n=+b.dataset.uvType;
-  if(!n)return;
-  lsSet('uvPhototype',String(n));
-  uvRefresh();
-});
  const safe=hours.find((x,n)=>n>0&&x.day&&x.uvi<3),sunset=hours.find((x,n)=>n>0&&!x.day);
  const safeText=safe?T2(`UV drops below 3 around ${safe.time.slice(11,16)}.`, `O UV baixa de 3 por volta das ${safe.time.slice(11,16)}.`):sunset?T2(`Sunset is around ${sunset.time.slice(11,16)}.`, `O pôr do sol é por volta das ${sunset.time.slice(11,16)}.`):T2('No lower-UV daylight window appears in the next 12 hours.','Não há uma janela diurna de UV baixo nas próximas 12 horas.');
  const ring=Math.min(1,risk/12),dash=(2*Math.PI*38).toFixed(1),offset=(2*Math.PI*38*(1-ring)).toFixed(1);
@@ -309,7 +298,7 @@ document.addEventListener('click',e=>{
   </section>
   <section class="card uv-card"><div class="uv-card-h"><span class="uv-card-ico">◐</span><div><h4>${T2('Choose your skin type','Escolhe o teu tipo de pele')}</h4><span class="uv-card-sub">${T2('A personal estimate uses your selected phototype.','A estimativa pessoal usa o fotótipo selecionado.')}</span></div></div><div class="uv-grad-wrap" aria-hidden="true"><div class="uv-grad-bar"></div><i class="uv-grad-indicator" style="left:${(photo.n-1)/5*100}%;background:${photo.col}"></i></div><div class="uv-pt-grid" role="group" aria-label="${T2('Skin phototype','Fotótipo de pele')}">${cards}</div></section>
   <section class="card uv-card"><div class="uv-card-h"><span class="uv-card-ico">◷</span><div><h4>${T2('Time until burn','Tempo até queimar')}</h4><span class="uv-card-sub">${T2('Estimated time until unprotected skin could start to redden at the UV level now.','Tempo estimado até a pele desprotegida poder começar a ficar vermelha com o UV atual.')}</span></div></div><div class="uv-timer-body"><div class="uv-timer-clock-wrap"><svg class="uv-clock-ring" viewBox="0 0 180 180" aria-hidden="true"><circle cx="90" cy="90" r="77" fill="none" stroke="rgba(20,49,79,.09)" stroke-width="10"/><circle cx="90" cy="90" r="77" fill="none" stroke="${colour}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(2*Math.PI*77).toFixed(1)}" stroke-dashoffset="${timerOffset}" transform="rotate(-90 90 90)"/></svg><div class="uv-clock-center"><div class="uv-timer-val"><b class="uv-timer-digits">${timerText}</b><small>${shownUV>.1?T2('without sunscreen','sem protetor solar'):T2('no burn timer while UV is near zero','sem temporizador com UV perto de zero')}</small></div></div></div><div class="uv-timer-ctrls"><p class="uv-vitd-p">${T2(`Based on skin type ${photo.n} and UVI ${shownUV.toFixed(1)}. This is a cautious guide, not a guarantee: water, altitude, medicines and reflection can shorten it.`, `Baseado no tipo de pele ${photo.n} e UV ${shownUV.toFixed(1)}. É uma orientação cautelosa, não uma garantia: água, altitude, medicamentos e reflexão podem encurtar o tempo.`)}</p><p class="uv-vitd-p"><b>${T2('Formula','Fórmula')}:</b> ${T2('typical redness threshold ÷ (UVI ÷ 40).','limiar típico de vermelhidão ÷ (UV ÷ 40).')}</p></div></div></section>
-  <section class="card uv-card"><div class="uv-card-h"><span class="uv-card-ico">✓</span><div><h4>${T2('What to take','O que levar')}</h4><span class="uv-card-sub">${T2('Recommendations reflect the UV level right now.','As recomendações refletem o nível de UV agora.')}</span></div></div>${uvGear()}</section>
+  <section class="card uv-card"><div class="uv-card-h"><span class="uv-card-ico">✓</span><div><h4>${T2('What to take','O que levar')}</h4><span class="uv-card-sub">${T2('Recommendations reflect the UV level right now.','As recomendações refletem o nível de UV agora.')}</span></div></div>${uvGear(risk)}</section>
   <section class="card uv-card"><div class="uv-card-h"><span class="uv-card-ico">⌁</span><div><h4>${T2('UV forecast and safer hours','Previsão UV e horas mais seguras')}</h4><span class="uv-card-sub">${safeText}</span></div><span class="uv-card-pill" style="background:${colour}20;color:${colour}">${T2('Next 12 h','Próximas 12 h')}</span></div><div class="uv-chart-wrap"><div class="uv-chart-bars" role="img" aria-label="${T2('Hourly UV forecast','Previsão UV por hora')}">${bars}</div></div><p class="uv-vitd-p">${T2('This is an extra planning tool: UV can still cause damage on cloudy days, and snow, sand and water reflect it.','Esta é uma ferramenta extra de planeamento: o UV pode causar danos mesmo com nuvens, e a neve, areia e água refletem-no.')}</p></section>
  </div>`;
 }
