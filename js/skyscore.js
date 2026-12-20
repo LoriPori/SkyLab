@@ -598,4 +598,4 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.documentElement.classList.contains('sj-open'))skjClose()});
 if(location.hash==='#diario')setTimeout(()=>{if(isUserAuth())skjOpen()},1800);
-{const _u=updateAuthUI;updateAuthUI=function(){_u();const l=$('#skjRow b'),d=$('#skjDesc');if(l&&d){l.textContent=T2('SkyScore & Climate journal','SkyScore e Diário climático');d.textContent=T2('Outdoor scores & the weather you lived through','Pontuações ao ar livre e o tempo que viveste')}}}
+{const _u=updateAuthUI;updateAuthUI=function(){_u();const l=$('#skjRow b'),d=$('#skjDesc');if(l&&d){l.textContent=T2('SkyScore & Climate journal','SkyScore e Diário climático');d.textContent=T2('Outdoor scores & the weather you lived through','Pontuações ao ar livre e o tempo que viveste')}}}
