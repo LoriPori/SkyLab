@@ -240,13 +240,6 @@ function uvGear(px){
   <article class="uv-gear-item${px>=3?' alert':''}"><div class="uv-gi-top"><span class="uv-gi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><b class="uv-gi-badge ${px>=3?'rec':'opt'}">${shadeBadge}</b></div><b class="uv-gi-title">${T2('Shade and cover','Sombra e cobertura')}</b><p class="uv-gi-desc">${shadeDesc}</p></article>
 </div>`;
 }
-function uvPane(){
- const c=data.current,d=data.daily,types=UV_PHOTOTYPES;
- const saved=+lsGet('uvPhototype')||3,photo=types.find(x=>x.n===saved)||types[2];
- const hours=uvHourly(),hourNow=hours[0];
- const live=Number(c.uv_index),peak=Math.max(0,Number(d.uv_index_max&&d.uv_index_max[0])||0);
- const shownUV=c.is_day&&(Number.isFinite(live)?live:(hourNow&&hourNow.uvi)||0);
- const burn=uvBurnMinutes(shownUV,photo),risk=Number(shownUV)||0,colour=uvColour(risk);
 /* Re-render the UV tab from current state without rebuilding the pane:
    updates the hero number/category, the Fitzpatrick indicator, the burn timer
    (value + ring) and the gear recommendations in place. Used by the skin-type
@@ -280,6 +273,13 @@ function uvRefresh(){
   const vitd=root.querySelector('.uv-timer-body .uv-vitd-p');if(vitd)vitd.textContent=T2(`Based on skin type ${photo.n} and UVI ${shownUV.toFixed(1)}. This is a cautious guide, not a guarantee: water, altitude, medicines and reflection can shorten it.`,`Baseado no tipo de pele ${photo.n} e UV ${shownUV.toFixed(1)}. É uma orientação cautelosa, não uma garantia: água, altitude, medicamentos e reflexão podem encurtar o tempo.`);
   const grid=root.querySelector('.uv-gear-grid');if(grid)grid.outerHTML=uvGear(risk);
 }
+function uvPane(){
+ const c=data.current,d=data.daily,types=UV_PHOTOTYPES;
+ const saved=+lsGet('uvPhototype')||3,photo=types.find(x=>x.n===saved)||types[2];
+ const hours=uvHourly(),hourNow=hours[0];
+ const live=Number(c.uv_index),peak=Math.max(0,Number(d.uv_index_max&&d.uv_index_max[0])||0);
+ const shownUV=c.is_day&&(Number.isFinite(live)?live:(hourNow&&hourNow.uvi)||0);
+ const burn=uvBurnMinutes(shownUV,photo),risk=Number(shownUV)||0,colour=uvColour(risk);
  /* Skin-type picker: delegated on document so it survives pane re-renders.
    Selecting a phototype saves it and calls uvRefresh(), which updates the
    hero number, ring, category, cards, gradient indicator, burn timer and
