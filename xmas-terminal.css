@@ -12,8 +12,8 @@
 .term-drawer:is(.xmas-bright,.xmas-dark,.xmas-amber) .term-titles p{color:var(--t-mut)}
 .term-drawer:is(.xmas-bright,.xmas-dark,.xmas-amber) .term-cursor{color:var(--t-ink)}
 .term-drawer:is(.xmas-bright,.xmas-dark,.xmas-amber) .term-brand-icon{background:var(--t-ink);color:var(--t-bg);border-radius:4px}
-.term-drawer:is(.xmas-bright,.xmas-dark,.xmas-amber) :is(.term-btn-icon,.term-act-btn,.term-chip){background:transparent;color:var(--t-ink);border-color:var(--t-line);border-radius:3px}
-.term-drawer:is(.xmas-bright,.xmas-dark,.xmas-amber) :is(.term-btn-icon,.term-act-btn,.term-chip):hover{background:var(--t-ink);color:var(--t-bg)}
+.term-drawer:is(.xmas-bright,.xmas-dark,.xmas-amber) :is(.term-btn-icon,.term-act-btn,.term-chip,.term-launch,.term-icon-act,.term-theme-trigger){background:transparent;color:var(--t-ink);border-color:var(--t-line);border-radius:4px}
+.term-drawer:is(.xmas-bright,.xmas-dark,.xmas-amber) :is(.term-btn-icon,.term-act-btn,.term-chip,.term-launch,.term-icon-act,.term-theme-trigger):hover{background:var(--t-ink);color:var(--t-bg)}
 .term-drawer:is(.xmas-bright,.xmas-dark,.xmas-amber) .cli{text-shadow:0 0 5px color-mix(in srgb,var(--t-ink) 45%,transparent)}
 .term-drawer:is(.xmas-bright,.xmas-dark,.xmas-amber) .cli-res{background:transparent;border:0;border-left:2px solid var(--t-line);border-radius:0;padding:2px 0 2px 12px}
 .term-drawer:is(.xmas-bright,.xmas-dark,.xmas-amber) #cliIn{caret-shape:block}

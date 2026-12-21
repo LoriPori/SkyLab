@@ -15,6 +15,7 @@
     mob=!!(uaMob&&shortSide<=600)||!!(touchOnly&&shortSide<=480);
   }
   d.classList.add(mob?'is-mobile':'is-desktop');d.dataset.ui=mob?'mobile':'desktop';
+  try{var lg0=JSON.parse(localStorage.getItem('lang'));if(lg0==='pt'||lg0==='en')d.lang=lg0}catch(e){}
 
   /* Natal: só de 1 de dezembro a 1 de janeiro (a virada de ano está coberta: mês 11, ou mês 0 e dia 1).
      ?xmas=1 / ?xmas=0 forçam ligado/desligado durante a sessão (para testar). Fora de época, nada disto é descarregado. */

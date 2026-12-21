@@ -19,7 +19,7 @@ function progUI(){
     b.setAttribute('aria-pressed',on);
     $('#progLbl').textContent=T2('Programmer mode','Modo programador');
     $('#progDesc').textContent=T2('Terminal, raw data and technical detail','Terminal, dados em bruto e detalhe técnico');
-    $('#progState').textContent=on?'ON':'OFF';
+    $('#progState').textContent=on?T2('ON','LIGADO'):T2('OFF','DESLIGADO');
   }
   document.documentElement.classList.toggle('prog',on);
 }

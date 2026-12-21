@@ -153,13 +153,16 @@ var raf=0,tick=0;
   }
  function openSanta(){
   if(!modal){
-   modal=el('div','xm-modal');modal.hidden=true;modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label','Santa tracker');
-   modal.innerHTML='<div class="xm-box"><button class="xm-x" type="button" aria-label="Close">×</button><h2></h2><canvas id="xm-g" role="img" aria-label="Santa position on a globe"></canvas><div class="xm-st" id="xm-s" aria-live="polite"></div><a class="xm-no" id="xm-no" href="https://www.noradsanta.org/" target="_blank" rel="noopener"></a><div class="xm-btns"><button type="button" id="xm-pv"></button></div><p class="xm-note" id="xm-nt"></p></div>';
+   modal=el('div','xm-modal');modal.hidden=true;modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label',T2('Santa tracker','Segue o Pai Natal'));
+   modal.innerHTML='<div class="xm-box"><button class="xm-x" type="button" aria-label="' + T2('Close','Fechar') + '">×</button><h2></h2><canvas id="xm-g" role="img" aria-label="' + T2('Santa position on a globe','Posição do Pai Natal num globo') + '"></canvas><div class="xm-st" id="xm-s" aria-live="polite"></div><a class="xm-no" id="xm-no" href="https://www.noradsanta.org/" target="_blank" rel="noopener"></a><div class="xm-btns"><button type="button" id="xm-pv"></button></div><p class="xm-note" id="xm-nt"></p></div>';
    doc.body.appendChild(modal);
    modal.addEventListener('click',function(e){if(e.target===modal||e.target.closest('.xm-x'))closeSanta()});
    modal.querySelector('#xm-pv').onclick=function(){preview=0;status();if(still)draw()};
    addEventListener('keydown',function(e){if(e.key==='Escape'&&modal&&!modal.hidden)closeSanta()});
   }
+  modal.setAttribute('aria-label',T2('Santa tracker','Segue o Pai Natal'));
+  modal.querySelector('.xm-x').setAttribute('aria-label',T2('Close','Fechar'));
+  modal.querySelector('#xm-g').setAttribute('aria-label',T2('Santa position on a globe','Posição do Pai Natal num globo'));
   modal.querySelector('h2').innerHTML=T2('Track Santa','Segue o Pai Natal')+HAT;
   modal.querySelector('#xm-pv').textContent=T2('Preview the route','Ver a rota');
   modal.querySelector('#xm-no').innerHTML='<b>'+T2('Live Santa tracker (NORAD) ↗','Rastreio ao vivo do Pai Natal (NORAD) ↗')+'</b><small>'+T2('The real thing: live map, Santa Cams and a phone hotline on Dec 24','O oficial: mapa ao vivo, Santa Cams e linha telefónica no dia 24 de dezembro')+'</small>';

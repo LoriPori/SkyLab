@@ -2,7 +2,8 @@
 (function(){
   'use strict';
   const safe = s => String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const fmtT = iso => { try{ return new Date(iso).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}); }catch{ return ''; } };
+  const _t = (en, pt) => (typeof LANG !== 'undefined' && LANG === 'pt') ? pt : en;
+  const fmtT = iso => { try{ return new Date(iso).toLocaleTimeString(typeof LOC === 'function' ? LOC() : [], {hour:'2-digit',minute:'2-digit'}); }catch{ return ''; } };
 
   function render(el, data){
     const isWM = data.source === 'wikimedia';
@@ -10,19 +11,19 @@
     const img = (data.media && data.media.full) || wm.full_url || '';
     if(!img){ el.remove(); return; }
     
-    const title = (isWM && wm.description) ? wm.description : 'Photo of the Day';
+    const title = (isWM && wm.description) ? wm.description : _t('Photo of the Day','Foto do Dia');
     const credit = isWM
-      ? `— <a href="${safe(wm.page_url||'#')}" target="_blank" rel="noopener">${safe(wm.artist||'Wikimedia')}</a> · ${safe(wm.license||'')} · via Wikimedia Commons`
-      : `— ${safe(data.credit && data.credit.handle || 'Anonymous')} · uploaded ${safe(fmtT(data.credit && data.credit.uploaded_at))}`;
+      ? `— <a href="${safe(wm.page_url||'#')}" target="_blank" rel="noopener">${safe(wm.artist||'Wikimedia')}</a> · ${safe(wm.license||'')} · ${_t('via Wikimedia Commons','via Wikimedia Commons')}`
+      : `— ${safe(data.credit && data.credit.handle || _t('Anonymous','Anónimo'))} · ${_t('uploaded','enviada')} ${safe(fmtT(data.credit && data.credit.uploaded_at))}`;
       
     el.innerHTML = `
-      <div class="photoday-hero__media"><img class="photoday-hero__img" alt="" loading="lazy" decoding="async" src="${safe(img)}"></div>
+      <div class="photoday-hero__media"><img class="photoday-hero__img" alt="${safe(title)}" loading="lazy" decoding="async" src="${safe(img)}"></div>
       <div class="photoday-hero__overlay"></div>
       <div class="photoday-hero__content">
-        <p class="photoday-hero__eyebrow">Photo of the Day</p>
+        <p class="photoday-hero__eyebrow">${_t('Photo of the Day','Foto do Dia')}</p>
         <h2 class="photoday-hero__title">${safe(title)}</h2>
         <p class="photoday-hero__credit">${credit}</p>
-        ${isWM ? '' : '<button class="photoday-hero__report" type="button">Report</button>'}
+        ${isWM ? '' : `<button class="photoday-hero__report" type="button">${_t('Report','Denunciar')}</button>`}
       </div>`;
     el.hidden = false;
     animate(el);

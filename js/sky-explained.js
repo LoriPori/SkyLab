@@ -754,8 +754,8 @@ function contextWeekText(){
     `Hoje está <b>${decDT(Math.abs(diff))}° ${diff>0?'mais quente':'mais frio'}</b> do que a média da semana (${decT(wkMax)}°).`
   ));
   parts.push(T2(
-    `Warmest day: <b>${new Date(d.time[hi]+'T12:00').toLocaleDateString('en',{weekday:'long'})}</b> at ${T(d.temperature_2m_max[hi])}°. Coolest night: <b>${new Date(d.time[lo]+'T12:00').toLocaleDateString('en',{weekday:'long'})}</b> at ${T(d.temperature_2m_min[lo])}°.`,
-    `Dia mais quente: <b>${new Date(d.time[hi]+'T12:00').toLocaleDateString('en',{weekday:'long'})}</b>, ${T(d.temperature_2m_max[hi])}°. Noite mais fria: <b>${new Date(d.time[lo]+'T12:00').toLocaleDateString('en',{weekday:'long'})}</b>, ${T(d.temperature_2m_min[lo])}°.`
+    `Warmest day: <b>${new Date(d.time[hi]+'T12:00').toLocaleDateString(LOC(),{weekday:'long'})}</b> at ${T(d.temperature_2m_max[hi])}°. Coolest night: <b>${new Date(d.time[lo]+'T12:00').toLocaleDateString(LOC(),{weekday:'long'})}</b> at ${T(d.temperature_2m_min[lo])}°.`,
+    `Dia mais quente: <b>${new Date(d.time[hi]+'T12:00').toLocaleDateString(LOC(),{weekday:'long'})}</b>, ${T(d.temperature_2m_max[hi])}°. Noite mais fria: <b>${new Date(d.time[lo]+'T12:00').toLocaleDateString(LOC(),{weekday:'long'})}</b>, ${T(d.temperature_2m_min[lo])}°.`
   ));
   if(wet>=4) parts.push(T2(
     `${wet} of the next 7 days show rain.`,

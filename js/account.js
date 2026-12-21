@@ -248,7 +248,7 @@ function updateAuthUI(){
   }
   const displayName=rawName.length>15?rawName.slice(0,15):rawName;
   txt.innerHTML=`<span class="auth-u-id" title="${escH(rawName)}">${escH(displayName)}</span>`;
-  btn.setAttribute('title',`Conta: ${rawName}`);
+  btn.setAttribute('title',LANG==='pt'?`Conta: ${rawName}`:`Account: ${rawName}`);
  }else{
   btn.classList.add('pulse-btn');btn.classList.remove('is-in');
   if(ico)ico.style.display='';
@@ -272,10 +272,10 @@ async function sendUserWeatherStatus() {
   if (data && place) {
     const c = data.current;
     const tStr = `${T(c.temperature_2m)}°`;
-    const condStr = tr(LABEL[c.weather_code] || 'Tempo atual');
+    const condStr = tr(LABEL[c.weather_code] || (LANG==='pt'?'Tempo atual':'Current weather'));
     const wStr = W(c.wind_speed_10m);
     const title = `Skylab · ${place.name}: ${tStr}`;
-    const body = `${condStr} · Vento: ${wStr} · Humidade: ${c.relative_humidity_2m}%`;
+    const body = LANG==='pt' ? `${condStr} · Vento: ${wStr} · Humidade: ${c.relative_humidity_2m}%` : `${condStr} · Wind: ${wStr} · Humidity: ${c.relative_humidity_2m}%`;
 
     await skyNotify(title,{body,tag:'skylab-user-live-weather'});
   }
@@ -334,6 +334,9 @@ function authSetMode(mode){
   if($('#lblUsername'))$('#lblUsername').textContent=LANG==='pt'?'Nome de utilizador':'Username';
   if($('#profUserLbl'))$('#profUserLbl').textContent=LANG==='pt'?'Nome de utilizador':'Username';
   if($('#profEmailLbl'))$('#profEmailLbl').textContent=LANG==='pt'?'Email':'Email';
+  if($('#authUsername'))$('#authUsername').placeholder=LANG==='pt'?'ex: sky_explorer':'e.g. sky_explorer';
+  if($('#authEmail'))$('#authEmail').placeholder=LANG==='pt'?'o.teu.email@exemplo.com':'your.email@example.com';
+  const eye=$('#authTogglePass');if(eye){const et=LANG==='pt'?'Ver / ocultar senha':'Show / hide password';eye.title=et;eye.setAttribute('aria-label',et)}
 
   authClearAlert();
 }
@@ -569,6 +572,9 @@ function authOpen(){
     $('#authSubtitle').textContent=LANG==='pt'?'Sessão iniciada no Skylab':'Signed in to Skylab';
     if($('#profUserLbl'))$('#profUserLbl').textContent=LANG==='pt'?'Nome de utilizador':'Username';
     if($('#profEmailLbl'))$('#profEmailLbl').textContent=LANG==='pt'?'Email':'Email';
+  if($('#authUsername'))$('#authUsername').placeholder=LANG==='pt'?'ex: sky_explorer':'e.g. sky_explorer';
+  if($('#authEmail'))$('#authEmail').placeholder=LANG==='pt'?'o.teu.email@exemplo.com':'your.email@example.com';
+  const eye=$('#authTogglePass');if(eye){const et=LANG==='pt'?'Ver / ocultar senha':'Show / hide password';eye.title=et;eye.setAttribute('aria-label',et)}
     if($('#authLogoutBtn'))$('#authLogoutBtn').textContent=LANG==='pt'?'Terminar Sessão':'Log Out';
     if($('#authDeleteBtn'))$('#authDeleteBtn').textContent=LANG==='pt'?'Apagar Conta':'Delete Account';
   }else{
@@ -939,7 +945,7 @@ async function authTriggerGoogle(){
           })
         });
         const data = await res.json();
-        if(!res.ok || !data.success) throw new Error(data.error || 'Erro Google Sign-In');
+        if(!res.ok || !data.success) throw new Error(data.error || (LANG==='pt'?'Erro ao iniciar sessão com o Google.':'Error signing in with Google.'));
 
         currentUser = data.user;
         currentToken = data.token;
@@ -951,13 +957,13 @@ async function authTriggerGoogle(){
         toast(LANG==='pt'?`Autenticado como ${currentUser.username}!`:`Signed in as ${currentUser.username}!`);
         authClose();
       }catch(e){
-        authShowAlert(e.message || 'Erro ao autenticar com a Google.');
+        authShowAlert(e.message || (LANG==='pt'?'Erro ao autenticar com a Google.':'Error signing in with Google.'));
       }finally{
         tsResetGoogle();                        // token é de uso único
       }
     }
   });
-  try{Promise.resolve(client.requestAccessToken({prompt:'select_account'})).catch(e=>authShowAlert(e.message||'Could not start Google Sign-In. Please try again.'))}catch(e){authShowAlert(e.message||'Could not start Google Sign-In. Please try again.')}
+  try{Promise.resolve(client.requestAccessToken({prompt:'select_account'})).catch(e=>authShowAlert(e.message||(LANG==='pt'?'Não foi possível iniciar o início de sessão Google. Tenta novamente.':'Could not start Google Sign-In. Please try again.')))}catch(e){authShowAlert(e.message||(LANG==='pt'?'Não foi possível iniciar o início de sessão Google. Tenta novamente.':'Could not start Google Sign-In. Please try again.'))}
 }
 
 addEventListener('keydown',e=>{

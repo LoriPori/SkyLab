@@ -159,7 +159,8 @@ const vecShear = (v1,d1,v2,d2) => { const a = uv2xy(v1,d1), b = uv2xy(v2,d2); re
 const BEAUFORT = [1,6,12,20,29,39,50,62,75,89,103,118];
 const beaufort = k => { let n = 0; while(n < BEAUFORT.length && k >= BEAUFORT[n]) n++; return n; };
 const CARD = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
-const cardinal = d => num(d) ? CARD[Math.round(((d%360)+360)%360/22.5)%16] : '—';
+const CARD_PT = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSO','SO','OSO','O','ONO','NO','NNO'];
+const cardinal = d => num(d) ? (typeof LANG !== 'undefined' && LANG === 'pt' ? CARD_PT : CARD)[Math.round(((d%360)+360)%360/22.5)%16] : '—';
 const classify = (v, table) => { for(const [lim,txt] of table) if(v < lim) return txt; return table[table.length-1][1]; };
 const CAPE_CLS = [[100,'none / negligible'],[1000,'marginal instability'],[2500,'moderate instability'],[4000,'strong instability'],[Infinity,'extreme instability']];
 const UV_CLS = [[3,'low'],[6,'moderate'],[8,'high'],[11,'very high'],[Infinity,'extreme']];
@@ -316,7 +317,7 @@ metrics
  summary:'Convective Available Potential Energy (model value, or real GFS column with -loc/--gfs)',
  run(v){ need(v,['cape']);
   return { value:v.cape, unit:'J/kg', d:0, inputs:[['source','Open-Meteo model (best_match)']],
-   extra:[['CIN', fmt(v.convective_inhibition,0)+' J/kg'],['lifted index', fmt(v.lifted_index,1)+(num(v.lifted_index)?'  ('+classify(v.lifted_index,LI_CLS)+')':'')],['max updraft √(2·CAPE)', fmt(Math.sqrt(2*Math.max(v.cape,0)),1)+' m/s']],
+   extra:[['CIN', fmt(v.convective_inhibition,0)+' J/kg'],['lifted index', fmt(v.lifted_index,1)+(num(v.lifted_index)?'  ('+tr(classify(v.lifted_index,LI_CLS))+')':'')],['max updraft √(2·CAPE)', fmt(Math.sqrt(2*Math.max(v.cape,0)),1)+' m/s']],
    note: classify(v.cape, CAPE_CLS) }; }})
 .register('cin', { group:'convection', formula:'CIN (J/kg): model value by default; GFS profile column with -loc/--gfs',
  summary:'Convective Inhibition (model value, or real GFS column with -loc/--gfs)',
@@ -589,20 +590,23 @@ function textTable(head, rows, align = []){
 class Out{
  constructor(el){ this.el = el; this.plain = []; }
  html(h, plain = ''){ const d = document.createElement('div'); d.className = 'cli-ln'; d.innerHTML = h; this.el.appendChild(d); this.plain.push(plain); return d; }
- line(t = '', cls = ''){ return this.html(`<span class="${cls}">${esc(t)}</span>`, t); }
+ _tr(t){ try{ return typeof tr === 'function' ? tr(String(t)) : String(t); }catch(e){ return String(t); } }
+ line(t = '', cls = ''){ const v = this._tr(t); return this.html(`<span class="${cls}">${esc(v)}</span>`, v); }
  ok(t){ return this.line(t,'c-ok'); } err(t){ return this.line(t,'c-err'); } warn(t){ return this.line(t,'c-warn'); } dim(t){ return this.line(t,'c-dim'); } hd(t){ return this.line(t,'c-hd'); }
  pre(t, cls = ''){ return this.html(`<pre class="cli-pre ${cls}">${esc(t)}</pre>`, t); }
  table(head, rows, align){
-  const t = textTable(head, rows, align);
+  const hd = head.map(h => this._tr(h));
+  const t = textTable(hd, rows, align);
   return this.html(`<pre class="cli-pre"><span class="c-hd">${esc(t.head)}</span>\n<span class="c-dim">${esc(t.sep)}</span>\n${esc(t.rows.join('\n'))}</pre>`, [t.head,t.sep,...t.rows].join('\n'));
  }
  kv(pairs, indent = 2){
-  const w = Math.max(...pairs.map(p => String(p[0]).length));
-  const txt = pairs.map(([k,v]) => ' '.repeat(indent) + String(k).padEnd(w) + '  ' + v).join('\n');
-  const htm = pairs.map(([k,v]) => ' '.repeat(indent) + `<span class="c-dim">${esc(String(k).padEnd(w))}</span>  ${esc(v)}`).join('\n');
+  const trp = pairs.map(([k,v]) => [this._tr(k), this._tr(v)]);
+  const w = Math.max(...trp.map(p => String(p[0]).length));
+  const txt = trp.map(([k,v]) => ' '.repeat(indent) + String(k).padEnd(w) + '  ' + v).join('\n');
+  const htm = trp.map(([k,v]) => ' '.repeat(indent) + `<span class="c-dim">${esc(String(k).padEnd(w))}</span>  ${esc(v)}`).join('\n');
   return this.html(`<pre class="cli-pre">${htm}</pre>`, txt);
  }
- section(t){ return this.html(`<span class="c-hd">${esc(t)}</span>`, t); }
+ section(t){ const v = this._tr(t); return this.html(`<span class="c-hd">${esc(v)}</span>`, v); }
 }
 
 /* =====================================================================
@@ -793,8 +797,9 @@ if(recordHistory){
   const logo = ['╔═╗╦╔═╦ ╦╦  ╔═╗╔╗ ','╚═╗╠╩╗╚╦╝║  ╠═╣╠╩╗','╚═╝╩ ╩ ╩ ╩═╝╩ ╩╚═╝'];
   const retro = this.theme !== 'modern', delay = (retro && !reduced()) ? 70 : 0;
   for(const l of logo){ o.pre(l, 'c-acc cli-logo'); if(delay) await sleep(delay); }
-  o.dim(`SkyLab Terminal v${CFG.version} · atmospheric physics CLI · type 'help' or press Tab`);
-  if(delay){ await sleep(120); o.ok('[ OK ] telemetry link established'); await sleep(90); o.ok('[ OK ] physics kernel loaded: ' + metrics.list().length + ' metrics, ' + exporters.list().length + ' exporters'); await sleep(90); }
+  const ptb = typeof LANG !== 'undefined' && LANG === 'pt';
+  o.dim(ptb ? `Terminal SkyLab v${CFG.version} · CLI de física da atmosfera · escreve 'help' ou prime Tab` : `SkyLab Terminal v${CFG.version} · atmospheric physics CLI · type 'help' or press Tab`);
+  if(delay){ await sleep(120); o.ok(ptb ? '[ OK ] ligação de telemetria estabelecida' : '[ OK ] telemetry link established'); await sleep(90); o.ok(ptb ? '[ OK ] núcleo de física carregado: ' + metrics.list().length + ' métricas, ' + exporters.list().length + ' exportadores' : '[ OK ] physics kernel loaded: ' + metrics.list().length + ' metrics, ' + exporters.list().length + ' exporters'); await sleep(90); }
   this.scroll();
   await this.exec(loc ? 'fetch -loc ' + loc : 'fetch');
  }
@@ -813,37 +818,40 @@ commands
  run({ out, args }){
   if(args[0]){
    const d = commands.get(args[0]); if(!d) throw new Error(`no manual entry for '${args[0]}'`);
-   out.section(d.name.toUpperCase() + (d.alias && d.alias.length ? `   (aliases: ${d.alias.join(', ')})` : ''));
-   out.line('  ' + d.summary); out.line(); out.line('  usage:    ' + d.usage);
-   const fl = Object.entries(d.flags||{}); if(fl.length){ out.line('  flags:'); out.kv(fl.map(([n,f]) => ['--'+n+(f.alias&&f.alias.length?' (-'+f.alias.join(', -')+')':''), (f.type||'bool')+(f.help?' · '+f.help:'')]), 4); }
-   if(d.examples){ out.line('  examples:'); d.examples.forEach(x => out.line('    $ ' + x, 'c-acc')); }
-   if(d.name === 'calc'){ out.line(); out.line('  metrics:'); out.kv(metrics.list().map(m => [m.name, m.summary]), 4); }
-   if(d.name === 'export'){ out.line(); out.line('  formats:'); out.kv(exporters.list().map(m => [m.name, m.summary]), 4); }
+   const pt = typeof LANG !== 'undefined' && LANG === 'pt';
+   out.section(d.name.toUpperCase() + (d.alias && d.alias.length ? `   (${pt?'aliases':'aliases'}: ${d.alias.join(', ')})` : ''));
+   out.line('  ' + tr(d.summary)); out.line(); out.line('  ' + (pt?'utilização: ':'usage:    ') + d.usage);
+   const fl = Object.entries(d.flags||{}); if(fl.length){ out.line('  ' + (pt?'opções:':'flags:')); out.kv(fl.map(([n,f]) => ['--'+n+(f.alias&&f.alias.length?' (-'+f.alias.join(', -')+')':''), (f.type||'bool')+(f.help?' · '+f.help:'')]), 4); }
+   if(d.examples){ out.line('  ' + (pt?'exemplos:':'examples:')); d.examples.forEach(x => out.line('    $ ' + x, 'c-acc')); }
+   if(d.name === 'calc'){ out.line(); out.line('  ' + (pt?'métricas:':'metrics:')); out.kv(metrics.list().map(m => [m.name, tr(m.summary)]), 4); }
+   if(d.name === 'export'){ out.line(); out.line('  ' + (pt?'formatos:':'formats:')); out.kv(exporters.list().map(m => [m.name, tr(m.summary)]), 4); }
    return;
   }
   for(const [g,label] of Object.entries(GROUPS)){
    const list = commands.list().filter(c => c.group === g); if(!list.length) continue;
-   out.section(label); out.kv(list.map(c => [c.name, c.summary])); out.line();
+   out.section(tr(label)); out.kv(list.map(c => [c.name, tr(c.summary)])); out.line();
   }
-  out.dim("tips: Tab = autocomplete · ↑/↓ = history · !! / !n = re-run · Ctrl+L = clear · Esc = close");
-  out.dim("      'fetch -loc \"new york\"' loads a city; every other command works on that context");
-  out.dim("      GFS profile: skewt · sounding --raw · calc cape -loc <city> [--parcel sb|mu|ml] · calc cape --test · traj --back 72");
+  const pth = typeof LANG !== 'undefined' && LANG === 'pt';
+  out.dim(pth ? "dicas: Tab = autocompletar · ↑/↓ = histórico · !! / !n = repetir · Ctrl+L = limpar · Esc = fechar" : "tips: Tab = autocomplete · ↑/↓ = history · !! / !n = re-run · Ctrl+L = clear · Esc = close");
+  out.dim(pth ? "      'fetch -loc \"new york\"' carrega uma cidade; todos os outros comandos usam esse contexto" : "      'fetch -loc \"new york\"' loads a city; every other command works on that context");
+  out.dim(pth ? "      perfil GFS: skewt · sounding --raw · calc cape -loc <city> [--parcel sb|mu|ml] · calc cape --test · traj --back 72" : "      GFS profile: skewt · sounding --raw · calc cape -loc <city> [--parcel sb|mu|ml] · calc cape --test · traj --back 72");
  }})
 .register('fetch', { group:'data', alias:['load'], usage:'fetch [-loc <city|lat,lon>] [--refresh]', summary:'Fetch Open-Meteo data for a city and set it as the active context', maxArgs:1,
  flags:{ loc:{type:'list',alias:['l'],help:'city name, "lat,lon", or "here"'}, refresh:{type:'bool',alias:['r'],help:'bypass the 10-min cache'} },
  examples:['fetch -loc lisbon','fetch -loc "new york"','fetch --loc 35.68,139.69','fetch   # reload the SkyLab location'],
  async run({ term, out, args, flags }){
+  const ptf = typeof LANG !== 'undefined' && LANG === 'pt';
   const q = flags.loc || args.join(' ');
-  out.dim(q ? `resolving "${q}" …` : 'resolving SkyLab location …');
+  out.dim(q ? (ptf ? `a resolver "${q}" …` : `resolving "${q}" …`) : (ptf ? 'a resolver a localização do SkyLab …' : 'resolving SkyLab location …'));
   const pl = await resolvePlace(q);
-  if(pl.fuzzy) out.warn(`  ! no exact match for "${q}" — using the closest result. Check it is the place you meant, or use lat,lon.`);
-  out.dim(CFG.mock ? 'GET mock://skylab …' : 'GET api.open-meteo.com/v1/forecast …');
+  if(pl.fuzzy) out.warn(ptf ? `  ! sem correspondência exata para "${q}" — a usar o resultado mais próximo. Confirma se é o local certo ou usa lat,lon.` : `  ! no exact match for "${q}" — using the closest result. Check it is the place you meant, or use lat,lon.`);
+  out.dim(CFG.mock ? (ptf ? 'GET mock://skylab …' : 'GET mock://skylab …') : 'GET api.open-meteo.com/v1/forecast …');
   const r = await fetchWeather(pl, { refresh:flags.refresh });
   term.ctx = buildCtx(pl, r.raw, { cached:r.cached, dropped:r.dropped });
   const h = r.raw.hourly, nv = Object.keys(h).length - 1;
-  out.ok(`✓ context set — ${h.time.length} hourly rows × ${nv} variables · ${r.raw.daily ? r.raw.daily.time.length : 0} days · elevation ${r.raw.elevation ?? '?'} m · ${r.raw.timezone || ''}`);
-  out.dim(`  now = ${r.raw.current ? r.raw.current.time : h.time[term.ctx.i0]}${r.cached ? ' · served from cache' : ''}${r.raw._mock ? ' · MOCK DATA' : ''}`);
-  if(r.dropped.length) out.warn(`  ! API rejected ${r.dropped.length} variable(s): ${r.dropped.join(', ')} — they are skipped`);
+  out.ok(ptf ? `✓ contexto definido — ${h.time.length} linhas horárias × ${nv} variáveis · ${r.raw.daily ? r.raw.daily.time.length : 0} dias · elevação ${r.raw.elevation ?? '?'} m · ${r.raw.timezone || ''}` : `✓ context set — ${h.time.length} hourly rows × ${nv} variables · ${r.raw.daily ? r.raw.daily.time.length : 0} days · elevation ${r.raw.elevation ?? '?'} m · ${r.raw.timezone || ''}`);
+  out.dim(ptf ? `  agora = ${r.raw.current ? r.raw.current.time : h.time[term.ctx.i0]}${r.cached ? ' · da cache' : ''}${r.raw._mock ? ' · DADOS SIMULADOS' : ''}` : `  now = ${r.raw.current ? r.raw.current.time : h.time[term.ctx.i0]}${r.cached ? ' · served from cache' : ''}${r.raw._mock ? ' · MOCK DATA' : ''}`);
+  if(r.dropped.length) out.warn(ptf ? `  ! a API rejeitou ${r.dropped.length} variável(is): ${r.dropped.join(', ')} — ignoradas` : `  ! API rejected ${r.dropped.length} variable(s): ${r.dropped.join(', ')} — they are skipped`);
  }})
 .register('clear', { group:'data', alias:['cls'], usage:'clear', summary:'Clear the terminal output', maxArgs:0, keepLast:true, run({ term }){ term.clear(); }})
 .register('history', { group:'data', alias:['hist'], usage:'history [-c]', summary:'List the command history (-c to wipe it)',
@@ -918,7 +926,7 @@ commands
   out.kv([row('shortwave (GHI)','shortwave_radiation',0),row('direct normal (DNI)','direct_normal_irradiance',0),row('diffuse (DHI)','diffuse_radiation',0),row('UV index','uv_index'),row('clouds total','cloud_cover',0),
    ['clouds L / M / H', `${fmt(v.cloud_cover_low,0)} / ${fmt(v.cloud_cover_mid,0)} / ${fmt(v.cloud_cover_high,0)} %`],['visibility', num(v.visibility) ? fmt(v.visibility/1000,1)+' km' : '—']]);
   out.section('[04] CONVECTION & PRECIPITATION');
-  out.kv([['CAPE', `${fmt(v.cape,0)} J/kg${num(v.cape) ? '  ('+classify(v.cape,CAPE_CLS)+')' : ''}`],row('CIN','convective_inhibition',0),['lifted index', `${fmt(v.lifted_index,1)}${num(v.lifted_index) ? '  ('+classify(v.lifted_index,LI_CLS)+')' : ''}`],
+  out.kv([['CAPE', `${fmt(v.cape,0)} J/kg${num(v.cape) ? '  ('+tr(classify(v.cape,CAPE_CLS))+')' : ''}`],row('CIN','convective_inhibition',0),['lifted index', `${fmt(v.lifted_index,1)}${num(v.lifted_index) ? '  ('+tr(classify(v.lifted_index,LI_CLS))+')' : ''}`],
    row('freezing level','freezing_level_height',0),row('precipitation','precipitation',2),row('precip. prob.','precipitation_probability',0),row('snowfall','snowfall',2)]);
   out.section('[05] SURFACE & SOIL');
   out.kv([row('soil temp (0 cm)','soil_temperature_0cm'),row('soil moisture (0–1 cm)','soil_moisture_0_to_1cm',3),row('ET₀','et0_fao_evapotranspiration',2)]);
@@ -990,7 +998,7 @@ commands
     out.kv([['source',src],['parcel',diag.parcel.toUpperCase()+' · '+fmt(diag.start.T,1)+' °C / '+fmt(diag.start.Td,1)+' °C @ '+fmt(diag.start.p,0)+' hPa'],['RESULT',diag.cape+' J/kg'],['CIN',diag.cin+' J/kg'],
      ['LCL',fmt(diag.lcl.z,0)+' m ('+fmt(diag.lcl.p,0)+' hPa)'],['LFC',diag.lfc?fmt(diag.lfc.z,0)+' m ('+fmt(diag.lfc.p,0)+' hPa)':'—'],['EL',diag.el?fmt(diag.el.z,0)+' m ('+fmt(diag.el.p,0)+' hPa)'+(diag.elTop?' (top)':''):'—'],
      ['GFS native CAPE',fmt(diag.capeGFS,0)+' J/kg'],['freezing level',fmt(diag.freezing,0)+' m'],['PWAT',fmt(diag.pwat,1)+' mm'],['shear 0–6 km',diag.shear06==null?'—':fmt(diag.shear06,1)+' m/s'],['lapse 700–500',diag.lapse700_500==null?'—':fmt(diag.lapse700_500,2)+' °C/km']]);
-    out.line('  ↳ '+classify(diag.cape,CAPE_CLS),'c-acc');
+    out.line('  ↳ '+tr(classify(diag.cape,CAPE_CLS)),'c-acc');
    }else if(names[0]==='cin'){
     out.section('CIN · GFS PROFILE COLUMN');out.dim('  CIN = negative buoyancy integral from the parcel start to the LFC');
     out.kv([['source',src],['parcel',diag.parcel.toUpperCase()],['RESULT',diag.cin+' J/kg'],['CAPE',diag.cape+' J/kg'],['LFC',diag.lfc?fmt(diag.lfc.z,0)+' m':'—']]);
@@ -1015,7 +1023,7 @@ commands
    if(names.length > 1){ summary.push([m.name, r.value === null ? '—' : fmt(r.value, r.d ?? 2), dispU(r.unit), r.note || '']); continue; }
    out.section(m.name); out.dim('  ' + m.formula);
    out.kv([...(r.inputs||[]).map(([k,x]) => ['input '+k, x]), ['RESULT', r.value === null ? 'n/a' : `${fmt(r.value, r.d ?? 2)} ${r.unit}`], ...(r.extra||[])]);
-   if(r.note) out.line('  ↳ ' + r.note, 'c-acc');
+   if(r.note) out.line('  ↳ ' + tr(r.note), 'c-acc');
   }
   if(summary.length) out.table(['METRIC','VALUE','UNIT','NOTE'], summary, ['l','r','l','l']);
  }})
@@ -1513,7 +1521,7 @@ exporters
 return { commands, metrics, exporters, CFG, Terminal, tokenize, parseArgs, fetchWeather, math:{ dewPoint, airDensity, wetBulb, thetaE, lclTemp, sparkline },
  setTheme(t){ const dr = document.getElementById('termDrawer'); if(!dr) return; dr.classList.remove('retro','amber'); if(t !== 'modern') dr.classList.add(t);
   if(termInst) termInst.theme = t; lsSet('termTheme', t);
-  const b = document.getElementById('cliThemeBtn'); if(b) b.textContent = 'Theme: ' + t; } };
+  if(typeof termSyncTheme === 'function') termSyncTheme(); } };
 })();
 /* ============ CLI: Hurricane Tracker storm reports ============ */
 SkyTerm.commands.register('storms', {
@@ -1812,6 +1820,217 @@ SkyTerm.commands.register('storms', {
   }
 });
 /* ============ Terminal lifecycle ============ */
+/* Quick commands stay in English (CLI syntax); only the surrounding UI labels are bilingual. */
+const TERM_QUICK = [
+ {en:'Observe',pt:'Observar',items:[
+  {cmd:'now',en:'Current atmospheric snapshot',pt:'Estado atmosférico atual',ico:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-7 4 14 2-7h6"/></svg>'},
+  {cmd:'storms',en:'Active tropical cyclones',pt:'Ciclones tropicais ativos',ico:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 5a7 7 0 0 1 6.5 4.5M19 12a7 7 0 0 1-4.5 6.5M12 19a7 7 0 0 1-6.5-4.5M5 12a7 7 0 0 1 4.5-6.5"/></svg>'},
+  {cmd:'monthly',en:'Monthly outlook',pt:'Previsão mensal',ico:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>'},
+  {cmd:'photo',en:'Photo of the Day',pt:'Foto do Dia',ico:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="m21 16-5-5L6 19"/></svg>'},
+  {cmd:'help',en:'Command reference',pt:'Referência de comandos',ico:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2c-.9.6-1.5 1.1-1.5 2"/><path d="M12 17h.01"/></svg>'}
+ ]},
+ {en:'Atmosphere',pt:'Atmosfera',items:[
+  {cmd:'skewt',en:'Skew-T profile',pt:'Perfil Skew-T',ico:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16"/><path d="m7 15 4-5 3 3 4-6"/></svg>'},
+  {cmd:'sounding --raw',en:'Raw vertical profile',pt:'Perfil vertical em bruto',ico:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg>'},
+  {cmd:'calc all',en:'All calculations',pt:'Todos os cálculos',ico:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h.01M8 15h2M12 15h2M16 15h.01"/></svg>'},
+  {cmd:'calc cape --test',en:'CAPE known-answer tests',pt:'Testes de CAPE',ico:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6A2 2 0 0 0 19 18l-5-9V3"/><path d="M7.5 15h9"/></svg>'},
+  {cmd:'traj --back 72',en:'72 h back-trajectory',pt:'Trajetória inversa de 72 h',ico:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h4a3 3 0 0 0 3-3V9"/></svg>'}
+ ]},
+ {en:'Simulate',pt:'Simular',items:[
+  {cmd:'simulate inversion',en:'Thermal inversion',pt:'Inversão térmica',ico:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5"/></svg>'},
+  {cmd:'simulate plume --wind 12 --source 120',en:'Gaussian plume',pt:'Pluma gaussiana',ico:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8"/></svg>'},
+  {cmd:'simulate parcel',en:'Parcel sounding',pt:'Som de parcela',ico:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M7 10l5-5 5 5"/><path d="M4 21h16"/></svg>'}
+ ]}
+];
+/* ============ Terminal deck · one control surface: commands | copy | theme dial ============ */
+const TERM_THEMES = [
+ {id:'modern',en:'Modern',pt:'Moderno',c1:'#e8f4fc',c2:'#0284c7',ico:'◐'},
+ {id:'retro',en:'Retro',pt:'Retro',c1:'#07120a',c2:'#4dff88',ico:'▚'},
+ {id:'amber',en:'Amber',pt:'Âmbar',c1:'#130c00',c2:'#ffb000',ico:'◉'}
+];
+const TERM_XMAS_THEMES = [
+ {id:'amber',en:'Amber',pt:'Âmbar',c1:'#130c00',c2:'#ffb000',ico:'◉'},
+ {id:'bright',en:'Bright',pt:'Brilhante',c1:'#fff8e8',c2:'#b3202a',ico:'✦'},
+ {id:'dark',en:'Dark',pt:'Noite',c1:'#0f1f45',c2:'#ffd86b',ico:'☾'}
+];
+const termModKey = () => /Mac|iPhone|iPad|iPod/i.test((typeof navigator !== 'undefined' && (navigator.platform || navigator.userAgent)) || '') ? '⌘K' : 'Ctrl K';
+const termQuickCount = () => TERM_QUICK.reduce((n, g) => n + g.items.length, 0);
+const termDeckPt = () => typeof LANG !== 'undefined' && LANG === 'pt';
+const termDeckXmas = () => typeof XmasTerm !== 'undefined' && !!XmasTerm && typeof XmasTerm.inSeason === 'function' && !!XmasTerm.inSeason();
+
+/* ---- quick-command palette: three category columns, type-to-filter, Enter runs, Shift+Enter edits ---- */
+function termRenderPalette(){
+ const list = $('#cliPaletteList'); if(!list) return;
+ const pt = termDeckPt();
+ list.innerHTML = TERM_QUICK.map(g => {
+  const gl = pt ? g.pt : g.en;
+  return `<section class="td-group" role="group" aria-label="${esc(gl)}"><header class="td-group-h"><span>${esc(gl)}</span><i>${g.items.length}</i></header>${g.items.map(it => {
+   const label = pt ? it.pt : it.en;
+   const search = (it.cmd + ' ' + it.en + ' ' + it.pt + ' ' + gl).toLowerCase();
+   return `<button type="button" class="td-item" data-cmd="${esc(it.cmd)}" data-search="${esc(search)}"><span class="td-item-ico" aria-hidden="true">${it.ico}</span><span class="td-item-txt"><b>${esc(it.cmd)}</b><small>${esc(label)}</small></span><span class="td-item-go" aria-hidden="true">↵</span></button>`;
+  }).join('')}</section>`;
+ }).join('') + `<div class="td-empty" id="cliPaletteEmpty" hidden>${esc(pt ? 'Sem comandos correspondentes.' : 'No matching commands.')}</div>`;
+ const q = $('#cliPaletteQ');
+ if(q){ q.placeholder = pt ? 'Filtrar comandos…' : 'Filter commands…'; q.setAttribute('aria-label', q.placeholder); }
+ const foot = $('#cliPaletteFoot');
+ if(foot) foot.innerHTML = pt
+  ? '<span><kbd>↵</kbd> executar</span><span><kbd>⇧</kbd><kbd>↵</kbd> editar no prompt</span><span><kbd>esc</kbd> fechar</span>'
+  : '<span><kbd>↵</kbd> run</span><span><kbd>⇧</kbd><kbd>↵</kbd> edit in prompt</span><span><kbd>esc</kbd> close</span>';
+ const pal = $('#cliPalette');
+ if(pal) pal.setAttribute('aria-label', pt ? 'Comandos rápidos' : 'Quick commands');
+}
+function termFilterPalette(q){
+ const list = $('#cliPaletteList'); if(!list) return;
+ const s = String(q || '').trim().toLowerCase();
+ let any = 0;
+ list.querySelectorAll('.td-item').forEach(b => {
+  const ok = !s || (b.dataset.search || '').includes(s);
+  b.hidden = !ok; if(ok) any++;
+ });
+ list.querySelectorAll('.td-group').forEach(g => {
+  g.hidden = ![...g.querySelectorAll('.td-item')].some(b => !b.hidden);
+ });
+ const em = $('#cliPaletteEmpty'); if(em) em.hidden = !!any;
+ list.scrollTop = 0;
+}
+/* edit=false → run now; edit=true → drop the command into the prompt so arguments can be changed first */
+function termDeckPick(item, edit){
+ if(!item) return;
+ const cmd = item.dataset.cmd;
+ if(edit){
+  const inp = $('#cliIn');
+  termPaletteOpen(false);
+  if(inp){
+   inp.value = cmd + ' ';
+   inp.dispatchEvent(new Event('input', { bubbles:true }));
+   inp.focus();
+   try{ inp.setSelectionRange(inp.value.length, inp.value.length); }catch(_){}
+  }
+  return;
+ }
+ if(!termInst || termInst.busy) return;
+ termPaletteOpen(false);
+ termInst.exec(cmd);
+ const inp2 = $('#cliIn'); if(inp2) inp2.focus();
+}
+function termPaletteOpen(open){
+ const wrap = $('#cliChips'), btn = $('#cliPaletteBtn'), pal = $('#cliPalette');
+ if(!wrap || !btn || !pal) return;
+ const on = open !== undefined ? !!open : pal.hidden;
+ if(on){
+  termWheelOpen(false);
+  termRenderPalette();
+  pal.hidden = false; wrap.classList.add('open'); btn.setAttribute('aria-expanded', 'true');
+  const q = $('#cliPaletteQ');
+  if(q){ q.value = ''; termFilterPalette(''); setTimeout(() => { if(!pal.hidden) q.focus(); }, 30); }
+ }else{
+  pal.hidden = true; wrap.classList.remove('open'); btn.setAttribute('aria-expanded', 'false');
+ }
+}
+
+/* ---- theme dial ---- */
+function termThemes(){
+ return termDeckXmas() ? TERM_XMAS_THEMES : TERM_THEMES;
+}
+function termDeckState(){
+ const xm = termDeckXmas();
+ const list = xm ? TERM_XMAS_THEMES : TERM_THEMES;
+ const cur = xm && XmasTerm.current ? XmasTerm.current : (termInst ? termInst.theme : 'modern');
+ const active = list.find(t => t.id === cur) || list[0];
+ return { xm, list, active, idx: Math.max(0, list.indexOf(active)), step: 360 / list.length };
+}
+/* the hub in the middle of the dial shows whichever theme is hovered/focused, and falls back to the active one */
+function termDeckHubSet(t){
+ if(!t) return;
+ const pt = termDeckPt();
+ const hub = $('#cliThemeHub'); if(hub) hub.textContent = pt ? t.pt : t.en;
+ const ico = $('#cliThemeHubIco'); if(ico) ico.textContent = t.ico;
+ const dial = $('#cliThemeDial');
+ if(dial){ dial.style.setProperty('--hub1', t.c1); dial.style.setProperty('--hub2', t.c2); }
+}
+function termSyncTheme(){
+ const dial = $('#cliThemeDial'); if(!dial) return;
+ const pt = termDeckPt();
+ const { list, active, idx, step } = termDeckState();
+ const stops = list.map((t, i) => `${t.c2} ${i * step}deg ${(i + 1) * step}deg`).join(',');
+ const ring = `conic-gradient(from ${-step / 2}deg,${stops})`;
+ dial.style.setProperty('--ring', ring);
+ dial.style.setProperty('--sel', (-90 + idx * step) + 'deg');
+ dial.style.setProperty('--cur1', active.c1);
+ dial.style.setProperty('--cur2', active.c2);
+ const trg = $('#cliThemeBtn');
+ if(trg){
+  trg.style.setProperty('--ring', ring);
+  trg.style.setProperty('--cur1', active.c1);
+  trg.style.setProperty('--cur2', active.c2);
+  const t = pt ? active.pt : active.en;
+  trg.title = (pt ? 'Tema: ' : 'Theme: ') + t;
+  trg.setAttribute('aria-label', (pt ? 'Alterar tema do terminal: ' : 'Change terminal theme: ') + t);
+ }
+ const nodes = $('#cliThemeNodes');
+ if(nodes){
+  const sig = list.map(t => t.id).join('|');
+  if(nodes.dataset.sig !== sig){
+   nodes.dataset.sig = sig;
+   nodes.innerHTML = list.map((t, i) => {
+    const lab = pt ? t.pt : t.en;
+    return `<button type="button" class="td-node${t.id === active.id ? ' on' : ''}" role="radio" aria-checked="${t.id === active.id}" data-theme="${t.id}" style="--a:${-90 + i * step}deg;--nc1:${t.c1};--nc2:${t.c2}" title="${esc(lab)}" aria-label="${esc(lab)}"><i aria-hidden="true">${t.ico}</i></button>`;
+   }).join('');
+  }else{
+   nodes.querySelectorAll('.td-node').forEach(b => {
+    const on = b.dataset.theme === active.id;
+    b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on));
+    const th = list.find(x => x.id === b.dataset.theme);
+    if(th){ const lab = pt ? th.pt : th.en; b.title = lab; b.setAttribute('aria-label', lab); }
+   });
+  }
+ }
+ const lbl = $('#cliThemeLbl'); if(lbl) lbl.textContent = pt ? active.pt : active.en;
+ termDeckHubSet(active);
+ const pop = $('#cliThemeWheel'); if(pop) pop.setAttribute('aria-label', pt ? 'Tema do terminal' : 'Terminal theme');
+ const cap = $('#cliThemeCap'); if(cap) cap.textContent = pt ? 'Escolhe um tema' : 'Choose a theme';
+}
+function termWheelOpen(open){
+ const btn = $('#cliThemeBtn'), pop = $('#cliThemeWheel');
+ if(!btn || !pop) return;
+ const on = open !== undefined ? !!open : pop.hidden;
+ if(on){
+  termPaletteOpen(false);
+  pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); termSyncTheme();
+  setTimeout(() => { const n = pop.querySelector('.td-node.on') || pop.querySelector('.td-node'); if(n && !pop.hidden) n.focus(); }, 30);
+ }else{
+  pop.hidden = true; btn.setAttribute('aria-expanded', 'false');
+ }
+}
+
+function termRelabelChrome(){
+ const ov = $('#termOverlay'); if(!ov) return;
+ const pt0 = termDeckPt(), t = (en, pt) => pt0 ? pt : en;
+ const dr = $('#termDrawer'); if(dr) dr.setAttribute('aria-label', t('Skylab Atmospheric Physics Terminal','Terminal de Física da Atmosfera do Skylab'));
+ const h2 = ov.querySelector('.term-titles h2'); if(h2) h2.innerHTML = t('SKYLAB // ATMOSPHERIC PHYSICS TERMINAL','SKYLAB // TERMINAL DE FÍSICA DA ATMOSFERA') + ' <span class="term-cursor">_</span>';
+ const fs = $('#termFsBtn'); if(fs){ fs.title = fs.ariaLabel = t('Toggle Fullscreen','Alternar ecrã inteiro'); }
+ const cl = $('#termCloseBtn'); if(cl){ cl.title = t('Close Terminal (Esc)','Fechar terminal (Esc)'); cl.ariaLabel = t('Close Terminal','Fechar terminal'); }
+ const st = ov.querySelector('.term-meta-strip span span'); const stw = st && st.parentElement;
+ if(stw && stw.firstChild && stw.firstChild.nodeType === 3) stw.firstChild.nodeValue = ' ' + t('STREAM: ACTIVE','FLUXO: ATIVO');
+ const deck = $('#termDeck'); if(deck) deck.setAttribute('aria-label', t('Terminal controls','Controlos do terminal'));
+ const ch = $('#cliChips'); if(ch) ch.setAttribute('aria-label', t('Quick commands','Comandos rápidos'));
+ const pb = $('#cliPaletteBtn');
+ if(pb){
+  const lbl = $('#cliPaletteLbl'); if(lbl) lbl.textContent = t('Quick commands','Comandos rápidos');
+  const kbd = $('#cliPaletteKbd'); if(kbd) kbd.textContent = termModKey();
+  const cnt = $('#cliPaletteCount'); if(cnt) cnt.textContent = String(termQuickCount());
+  pb.title = t('Open quick commands','Abrir comandos rápidos'); pb.setAttribute('aria-label', t('Open quick commands','Abrir comandos rápidos'));
+ }
+ const cp = $('#cliCopyBtn');
+ if(cp){
+  cp.title = t('Copy last output','Copiar última saída'); cp.setAttribute('aria-label', t('Copy last output','Copiar última saída'));
+  const cpl = $('#cliCopyLbl'); if(cpl) cpl.textContent = t('Copy last','Copiar último');
+ }
+ const ci = $('#cliIn'); if(ci) ci.setAttribute('aria-label', t('Terminal command','Comando do terminal'));
+ termRenderPalette();
+ termSyncTheme();
+}
+
 function termShell(){
  let ov = $('#termOverlay');
  if(ov) return ov;
@@ -1819,58 +2038,72 @@ function termShell(){
  ov.className = 'term-overlay';
  ov.id = 'termOverlay';
  ov.setAttribute('aria-hidden', 'true');
- ov.innerHTML = `<aside class="term-drawer" id="termDrawer" role="dialog" aria-modal="true" aria-label="Skylab Atmospheric Physics Terminal">
+ const _t = (en, pt) => LANG === 'pt' ? pt : en;
+ const searchIco = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+ const chevIco = '<svg class="td-chev" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+ const copyIco = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
+ ov.innerHTML = `<aside class="term-drawer" id="termDrawer" role="dialog" aria-modal="true" aria-label="${_t('Skylab Atmospheric Physics Terminal','Terminal de Física da Atmosfera do Skylab')}">
   <div class="term-header">
    <div class="term-brand">
     <div class="term-brand-icon">
      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
     </div>
     <div class="term-titles">
-     <h2>SKYLAB // ATMOSPHERIC PHYSICS TERMINAL <span class="term-cursor">_</span></h2>
-     <p id="termOpTag">OPERATOR: LEVEL-2 TELEMETRY LINK</p>
+     <h2>${_t('SKYLAB // ATMOSPHERIC PHYSICS TERMINAL','SKYLAB // TERMINAL DE FÍSICA DA ATMOSFERA')} <span class="term-cursor">_</span></h2>
+     <p id="termOpTag">${_t('OPERATOR: LEVEL-2 TELEMETRY LINK','OPERADOR: LIGAÇÃO DE TELEMETRIA NÍVEL 2')}</p>
     </div>
    </div>
    <div class="term-controls">
-    <button class="term-btn-icon" id="termFsBtn" title="Toggle Fullscreen" aria-label="Toggle Fullscreen">⛶</button>
-    <button class="term-btn-icon" id="termCloseBtn" title="Close Terminal (Esc)" aria-label="Close Terminal">✕</button>
+    <button class="term-btn-icon" id="termFsBtn" title="${_t('Toggle Fullscreen','Alternar ecrã inteiro')}" aria-label="${_t('Toggle Fullscreen','Alternar ecrã inteiro')}">⛶</button>
+    <button class="term-btn-icon" id="termCloseBtn" title="${_t('Close Terminal (Esc)','Fechar terminal (Esc)')}" aria-label="${_t('Close Terminal','Fechar terminal')}">✕</button>
    </div>
   </div>
 
   <div class="term-meta-strip">
    <div style="display:flex;align-items:center;gap:12px">
-    <span><span class="term-dot" style="display:inline-block"></span> STREAM: ACTIVE</span>
+    <span><span class="term-dot" style="display:inline-block"></span> ${_t('STREAM: ACTIVE','FLUXO: ATIVO')}</span>
     <span id="termCoords">LAT: --.---- LON: --.----</span>
     <span id="termElev">ELEV: -- m</span>
    </div>
    <div id="termUtc">UTC: ----/--/-- --:--:--</div>
   </div>
 
-  <div class="term-nav-bar">
-   <div class="term-chips" id="cliChips" role="toolbar" aria-label="Quick commands">
-    <button class="term-chip" data-cmd="help">help</button>
-    <button class="term-chip" data-cmd="now">now</button>
-    <button class="term-chip" data-cmd="storms">storms</button>
-    <button class="term-chip" data-cmd="monthly">monthly</button>
-    <button class="term-chip" data-cmd="calc all">calc all</button>
-    <button class="term-chip" data-cmd="skewt">skewt</button>
-    <button class="term-chip" data-cmd="sounding --raw">sounding --raw</button>
-    <button class="term-chip" data-cmd="calc cape --test">cape test</button>
-    <button class="term-chip" data-cmd="traj --back 72">traj</button>
-    <button class="term-chip" data-cmd="photo">photo</button>
-    <button class="term-chip" data-cmd="simulate inversion">sim inversion</button>
-    <button class="term-chip" data-cmd="simulate plume --wind 12 --source 120">sim plume</button>
-    <button class="term-chip" data-cmd="simulate parcel">sim parcel</button>
-   </div>
-   <div class="term-actions">
-    <button class="term-act-btn" id="cliCopyBtn" title="Copy the previous output">Copy last</button>
-    <button class="term-act-btn" id="cliThemeBtn" title="Cycle modern / retro / amber">Theme: modern</button>
+  <div class="term-nav-bar td-bar">
+   <div class="td" id="termDeck" role="toolbar" aria-label="${_t('Terminal controls','Controlos do terminal')}">
+    <div class="td-cmd" id="cliChips" aria-label="${_t('Quick commands','Comandos rápidos')}">
+     <button type="button" class="td-launch" id="cliPaletteBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="cliPalette" title="${_t('Open quick commands','Abrir comandos rápidos')}" aria-label="${_t('Open quick commands','Abrir comandos rápidos')}">
+      ${searchIco}<span class="td-launch-label" id="cliPaletteLbl">${_t('Quick commands','Comandos rápidos')}</span><span class="td-count" id="cliPaletteCount">${termQuickCount()}</span><kbd class="td-kbd td-launch-kbd" id="cliPaletteKbd">${termModKey()}</kbd>${chevIco}
+     </button>
+     <div class="td-palette" id="cliPalette" role="dialog" aria-label="${_t('Quick commands','Comandos rápidos')}" hidden>
+      <div class="td-palette-head">${searchIco}<input type="search" id="cliPaletteQ" autocomplete="off" spellcheck="false" placeholder="${_t('Filter commands…','Filtrar comandos…')}" aria-label="${_t('Filter commands…','Filtrar comandos…')}"><kbd class="td-kbd">esc</kbd></div>
+      <div class="td-list" id="cliPaletteList"></div>
+      <div class="td-palette-foot" id="cliPaletteFoot"></div>
+     </div>
+    </div>
+    <span class="td-sep" aria-hidden="true"></span>
+    <button type="button" class="td-tool" id="cliCopyBtn" title="${_t('Copy last output','Copiar última saída')}" aria-label="${_t('Copy last output','Copiar última saída')}">${copyIco}<span class="td-tool-lbl" id="cliCopyLbl">${_t('Copy last','Copiar último')}</span></button>
+    <span class="td-sep" aria-hidden="true"></span>
+    <div class="td-theme">
+     <button type="button" class="td-dial-btn" id="cliThemeBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="cliThemeWheel" title="${_t('Change terminal theme','Alterar tema do terminal')}" aria-label="${_t('Change terminal theme','Alterar tema do terminal')}">
+      <span class="td-dial-sw" id="cliThemeSwatch" aria-hidden="true"></span><span class="td-dial-lbl" id="cliThemeLbl">${_t('Theme','Tema')}</span>
+     </button>
+     <div class="td-wheel-pop" id="cliThemeWheel" role="radiogroup" aria-label="${_t('Terminal theme','Tema do terminal')}" hidden>
+      <div class="td-wheel" id="cliThemeDial">
+       <div class="td-wheel-ring" aria-hidden="true"></div>
+       <span class="td-wheel-halo" aria-hidden="true"></span>
+       <div class="td-wheel-nodes" id="cliThemeNodes"></div>
+       <div class="td-wheel-hub" aria-hidden="true"><span class="td-wheel-hub-ico" id="cliThemeHubIco">◐</span><span class="td-wheel-hub-lbl" id="cliThemeHub">Modern</span></div>
+      </div>
+      <div class="td-wheel-caption" id="cliThemeCap">${_t('Choose a theme','Escolhe um tema')}</div>
+     </div>
+    </div>
    </div>
   </div>
 
   <!-- Intentionally empty of data: output is written strictly after an authenticated open -->
   <div class="term-body cli" id="termBody">
    <div class="cli-out" id="cliOut" aria-live="polite"></div>
-   <div class="cli-prompt"><label class="cli-ps1" id="cliPs1" for="cliIn"></label><div class="cli-inw"><div class="cli-hl" aria-hidden="true"><span></span></div><input id="cliIn" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Terminal command"></div></div>
+   <div class="cli-prompt"><label class="cli-ps1" id="cliPs1" for="cliIn"></label><div class="cli-inw"><div class="cli-hl" aria-hidden="true"><span></span></div><input id="cliIn" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${_t('Terminal command','Comando do terminal')}"></div></div>
   </div>
  </aside>`;
  document.body.appendChild(ov);
@@ -1879,15 +2112,74 @@ function termShell(){
  $('#termFsBtn').onclick = () => $('#termDrawer').classList.toggle('fullscreen');
  $('#termOverlay').onclick = (e) => { if(e.target === $('#termOverlay')) termClose(); };
  $('#termBody').addEventListener('click', () => { if(!getSelection().toString()) $('#cliIn').focus(); });
+
+ /* quick commands: click runs, Shift+click edits in the prompt */
  $('#cliChips').addEventListener('click', e => {
-  const b = e.target.closest('.term-chip'); if(!b || !termInst || termInst.busy) return;
-  termInst.exec(b.dataset.cmd);
+  const item = e.target.closest('.td-item');
+  if(item){ e.preventDefault(); termDeckPick(item, e.shiftKey); return; }
+  if(e.target.closest('#cliPaletteBtn')){ e.preventDefault(); termPaletteOpen(); }
  });
- $('#cliCopyBtn').onclick = () => termInst && termInst.exec('copy');
- $('#cliThemeBtn').onclick = () => {
-  const order = ['modern','retro','amber'], cur = termInst ? termInst.theme : 'modern';
-  SkyTerm.setTheme(order[(order.indexOf(cur)+1) % order.length]);
- };
+ const pq = $('#cliPaletteQ'); if(pq) pq.addEventListener('input', () => termFilterPalette(pq.value));
+ const pal = $('#cliPalette');
+ if(pal) pal.addEventListener('keydown', e => {
+  if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); termPaletteOpen(false); const b = $('#cliPaletteBtn'); if(b) b.focus(); return; }
+  if(e.key === 'Enter' && e.target.id === 'cliPaletteQ'){
+   const first = [...pal.querySelectorAll('.td-item')].find(b => !b.hidden);
+   if(first){ e.preventDefault(); termDeckPick(first, e.shiftKey); }
+   return;
+  }
+  if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){
+   const items = [...pal.querySelectorAll('.td-item')].filter(b => !b.hidden);
+   if(!items.length) return;
+   const i = items.indexOf(document.activeElement);
+   let n;
+   if(e.target.id === 'cliPaletteQ') n = e.key === 'ArrowDown' ? 0 : items.length - 1;
+   else n = e.key === 'ArrowDown' ? (i + 1) % items.length : (i - 1 + items.length) % items.length;
+   e.preventDefault(); items[n].focus();
+  }
+ });
+
+ $('#cliCopyBtn').onclick = () => { if(termInst && !termInst.busy) termInst.exec('copy'); };
+
+ /* theme dial */
+ $('#cliThemeBtn').onclick = e => { e.stopPropagation(); termWheelOpen(); };
+ const wheel = $('#cliThemeWheel');
+ if(wheel){
+  wheel.addEventListener('click', e => {
+   const n = e.target.closest('.td-node'); if(!n) return;
+   const id = n.dataset.theme;
+   if(termDeckXmas() && typeof XmasTerm.set === 'function') XmasTerm.set(id);
+   else if(typeof SkyTerm !== 'undefined' && SkyTerm.setTheme) SkyTerm.setTheme(id);
+   termSyncTheme();
+   setTimeout(() => { termWheelOpen(false); const b = $('#cliThemeBtn'); if(b) b.focus(); }, 160);
+  });
+  wheel.addEventListener('keydown', e => {
+   const nodes = [...wheel.querySelectorAll('.td-node')];
+   const i = nodes.indexOf(document.activeElement);
+   if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); termWheelOpen(false); const b = $('#cliThemeBtn'); if(b) b.focus(); return; }
+   if(i < 0) return;
+   let n = -1;
+   if(e.key === 'ArrowRight' || e.key === 'ArrowDown') n = (i + 1) % nodes.length;
+   else if(e.key === 'ArrowLeft' || e.key === 'ArrowUp') n = (i - 1 + nodes.length) % nodes.length;
+   if(n >= 0){ e.preventDefault(); nodes[n].focus(); }
+  });
+  const preview = e => {
+   const n = e.target.closest && e.target.closest('.td-node'); if(!n) return;
+   const th = termDeckState().list.find(x => x.id === n.dataset.theme);
+   if(th) termDeckHubSet(th);
+  };
+  const restore = () => termDeckHubSet(termDeckState().active);
+  wheel.addEventListener('pointerover', preview);
+  wheel.addEventListener('focusin', preview);
+  wheel.addEventListener('pointerleave', restore);
+  wheel.addEventListener('focusout', e => { if(!wheel.contains(e.relatedTarget)) restore(); });
+ }
+ document.addEventListener('click', e => {
+  if(!termIsOpen) return;
+  if(!e.target.closest('#cliChips')) termPaletteOpen(false);
+  if(!e.target.closest('.td-theme')) termWheelOpen(false);
+ });
+ termRelabelChrome();
  return ov;
 }
 
@@ -1906,12 +2198,13 @@ function termOpen(importedHistory){
  const hc = (typeof homeCity==='function') ? homeCity() : null;
  const pl = place || ((hc && isFinite(hc.lat) && isFinite(hc.lon)) ? { lat:+hc.lat, lon:+hc.lon } : { lat:38.7223, lon:-9.1393 });
  const ov = termShell();
+ termRelabelChrome();
  termIsOpen = true;
  ov.classList.add('active');
  ov.setAttribute('aria-hidden','false');
  document.documentElement.classList.add('hlock');
 
- $('#termOpTag').textContent = `OPERATOR: @${currentUser.username.toUpperCase()} // LEVEL-2 TELEMETRY LINK`;
+ $('#termOpTag').textContent = LANG === 'pt' ? `OPERADOR: @${currentUser.username.toUpperCase()} // LIGAÇÃO DE TELEMETRIA NÍVEL 2` : `OPERATOR: @${currentUser.username.toUpperCase()} // LEVEL-2 TELEMETRY LINK`;
  $('#termCoords').textContent = `LAT: ${pl.lat.toFixed(4)}° LON: ${pl.lon.toFixed(4)}°`;
  $('#termElev').textContent = `ELEV: ${(data && data.elevation != null) ? data.elevation : '--'} m`;
  const tick = () => { $('#termUtc').textContent = `UTC: ${new Date().toISOString().replace('T',' ').slice(0,19)}Z`; };
@@ -1929,6 +2222,8 @@ function termOpen(importedHistory){
 
 function termClose(){
  termIsOpen = false;
+ if(typeof termPaletteOpen === 'function') termPaletteOpen(false);
+ if(typeof termWheelOpen === 'function') termWheelOpen(false);
  clearInterval(termClockT);
  const ov = $('#termOverlay');
  if(ov){
@@ -1949,7 +2244,14 @@ document.addEventListener('click', e => {
  termOpen();
 });
 document.addEventListener('keydown', e => {
- if(e.key !== 'Escape' || !termIsOpen) return;
+ if(!termIsOpen) return;
+ if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k'){
+  e.preventDefault(); termPaletteOpen(); return;
+ }
+ if(e.key !== 'Escape') return;
+ const pal = $('#cliPalette'), wh = $('#cliThemeWheel');
+ if(pal && !pal.hidden){ e.preventDefault(); termPaletteOpen(false); const b = $('#cliPaletteBtn'); if(b) b.focus(); return; }
+ if(wh && !wh.hidden){ e.preventDefault(); termWheelOpen(false); const b = $('#cliThemeBtn'); if(b) b.focus(); return; }
  const i = $('#cliIn');
  if(i && i.value){ i.value = ''; return; }
  termClose();

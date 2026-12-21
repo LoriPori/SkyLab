@@ -33,11 +33,11 @@ ${sec('rights',8,L('Your rights','Os teus direitos'),`<p>${L('You can delete you
 let pvPushed=false;
 function pvRender(){
  const p=$('#privPage');if(!p)return;
- const y=p.scrollTop;p.innerHTML=privacyHTML(p.dataset.lang==='pt');p.scrollTop=y;
+ const y=p.scrollTop;p.dataset.lang=LANG;p.setAttribute('aria-label',LANG==='pt'?'Privacidade':'Privacy');p.innerHTML=privacyHTML(p.dataset.lang==='pt');p.scrollTop=y;
 }
 function pvShow(){
  let p=$('#privPage');
- if(!p){p=document.createElement('div');p.id='privPage';p.setAttribute('role','dialog');p.setAttribute('aria-modal','true');p.setAttribute('aria-label','Privacy');p.hidden=true;document.body.appendChild(p);
+ if(!p){p=document.createElement('div');p.id='privPage';p.setAttribute('role','dialog');p.setAttribute('aria-modal','true');p.setAttribute('aria-label',LANG==='pt'?'Privacidade':'Privacy');p.hidden=true;document.body.appendChild(p);
   p.addEventListener('click',e=>{
    if(e.target.closest('[data-priv-close]')){e.preventDefault();closePrivacy();return}
    const l=e.target.closest('[data-pv-lang]');if(l){const language=l.dataset.pvLang;if(typeof setLang==='function'){const previous=LANG;setLang(language);if(previous===language&&typeof lsSet==='function')lsSet('lang',language)}else{try{localStorage.setItem('lang',JSON.stringify(language))}catch(e){}}document.documentElement.lang=language;p.dataset.lang=language;pvRender();return}

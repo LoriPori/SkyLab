@@ -539,8 +539,8 @@ function radarPane(){
   <button type="button" class="pill dk rfront" id="rfront" aria-pressed="false" title="${T2('Detect fronts automatically from 850 hPa θe (indicative)','Detetar frentes automaticamente a partir do θe a 850 hPa (indicativo)')}">${T2('Fronts','Frentes')}</button>
   <span class="rnow" id="rnote"></span>
  </div>
- <div id="rmap" role="application" aria-label="Weather radar map">Loading map…</div>
- <div class="rctl"><button class="pill dk" id="rplay" aria-label="Pause">❚❚</button><button type="button" class="ncbtn" id="rnc" aria-pressed="false" aria-label="${tr('Rain nowcast (optical flow)')}" title="${tr('Extrapolate the radar 60 minutes with optical flow')}" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.4V12l3 1.9"/></svg><span>${tr('Nowcast')}</span></button><input type="range" id="rsl" min="0" max="0" value="0" aria-label="Radar time"><span class="rtime" id="rtime"></span></div>
+ <div id="rmap" role="application" aria-label="${tr('Weather radar map')}">${tr('Loading map…')}</div>
+ <div class="rctl"><button class="pill dk" id="rplay" aria-label="${tr('Pause')}">❚❚</button><button type="button" class="ncbtn" id="rnc" aria-pressed="false" aria-label="${tr('Rain nowcast (optical flow)')}" title="${tr('Extrapolate the radar 60 minutes with optical flow')}" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.4V12l3 1.9"/></svg><span>${tr('Nowcast')}</span></button><input type="range" id="rsl" min="0" max="0" value="0" aria-label="${tr('Radar time')}"><span class="rtime" id="rtime"></span></div>
  <div class="rgfs" id="rgfs" hidden></div>
  <div class="rleg" id="rleg"><span>Light</span><i></i><span>Heavy</span></div>
  <div class="rleg rleg2" id="rleg2" hidden><span>Rain rate</span><span id="rlmin">— mm/h</span><i id="rlbar"></i><span id="rlmax">— mm/h</span><span id="rlsrc"></span></div>
@@ -621,12 +621,13 @@ function radarShow(i){
 
   const f=radarFrames[i];$('#rsl').value=i;
   if(f.time){
-    const d=new Date(f.time*1000);
+    const d=new Date(f.time*1000),L=LOC();
     if(f.day){
-      $('#rtime').innerHTML=`${d.toLocaleDateString('en',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'})} · <em>daily</em>`;
+      $('#rtime').innerHTML=`${d.toLocaleDateString(L,{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'})} · <em>${T2('daily','diário')}</em>`;
     }else{
-      const m=Math.round((d-Date.now())/6e4),t=d.toLocaleTimeString('en',{hour:'numeric',minute:'2-digit'});
-      $('#rtime').innerHTML=`${t} · ${f.fc?`<em>forecast</em> +${Math.max(m,0)} min`:m>-3?'now':m<-90?`${(-m/60).toFixed(1)} h ago`:`${-m} min ago`}`;
+      const m=Math.round((d-Date.now())/6e4),t=d.toLocaleTimeString(L,{hour:'numeric',minute:'2-digit'});
+      const tail=f.fc?`<em>${T2('forecast','previsão')}</em> +${Math.max(m,0)} min`:m>-3?T2('now','agora'):m<-90?T2(`${(-m/60).toFixed(1)} h ago`,`há ${(-m/60).toFixed(1)} h`):T2(`${-m} min ago`,`há ${-m} min`);
+      $('#rtime').innerHTML=`${t} · ${tail}`;
     }
   }
 }
@@ -695,8 +696,8 @@ const mapOpts = isPT
    ? '© <a href="https://www.openstreetmap.org/copyright">OSM</a> · © <a href="https://carto.com/">CARTO</a> · rain <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a> · wind/clouds <a href="https://openweathermap.org/">OpenWeatherMap</a> · sat <a href="https://earthdata.nasa.gov/gibs">NASA GIBS</a>'
    : '© <a href="https://www.openstreetmap.org/copyright">OSM</a> · © <a href="https://carto.com/">CARTO</a> · rain <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a> · wind/clouds <a href="https://openweathermap.org/">OpenWeatherMap</a> · sat <a href="https://earthdata.nasa.gov/gibs">NASA GIBS</a>';
  radarMap.attributionControl.addAttribution(att);
-  radarMap.attributionControl.addAttribution('temp <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> (CC BY 4.0)');
-  radarMap.attributionControl.addAttribution('wind, temp &amp; isobars <a href="https://www.nco.ncep.noaa.gov/pmb/products/gfs/" target="_blank" rel="noopener">NOAA/NCEP GFS</a>');
+  radarMap.attributionControl.addAttribution(T2('temp <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> (CC BY 4.0)','temp <a href="https://open-meteo.com/" target="_blank" rel="noopener">Dados meteorológicos por Open-Meteo.com</a> (CC BY 4.0)'));
+  radarMap.attributionControl.addAttribution(T2('wind, temp &amp; isobars <a href="https://www.nco.ncep.noaa.gov/pmb/products/gfs/" target="_blank" rel="noopener">NOAA/NCEP GFS</a>','vento, temperatura e isóbaras <a href="https://www.nco.ncep.noaa.gov/pmb/products/gfs/" target="_blank" rel="noopener">NOAA/NCEP GFS</a>'));
  L.marker([place.lat,place.lon],{keyboard:false,icon:L.divIcon({className:'rpin',html:'<i></i>',iconSize:[18,18]})}).addTo(radarMap);
  radarMap.on('click focus',()=>radarMap.scrollWheelZoom.enable());
  radarMap.on('mouseout',()=>radarMap.scrollWheelZoom.disable());
@@ -828,8 +829,8 @@ async function loadRainGlobal(stale){
   $('#rlmin').textContent=rateS(.1);
   $('#rlmax').textContent='> '+rateS(50);
   $('#rlbar').style.background='linear-gradient(90deg,#88ddee,#36bae5,#00a3e0,#007fb4,#005588,#c2b482,#cec087,#ffee00,#ffd200,#ffaa00,#ff8100,#ff4400)';
-  $('#rlsrc').textContent=NC_SRC;                                    // rodapé: há nowcast + previsão LK
-  const nb=$('#rnc');if(nb){nb.hidden=false;nb.disabled=false;nb.title=NC_TITLE}
+  $('#rlsrc').textContent=tr(NC_SRC);                                    // rodapé: há nowcast + previsão LK
+  const nb=$('#rnc');if(nb){nb.hidden=false;nb.disabled=false;nb.title=tr(NC_TITLE)}
   ncEngineLoad().catch(()=>{});                                     // deixa o motor pronto para o 1.º clique
   radarShow(0);radarWarm();radarBtn();radarTick();
 }
@@ -900,7 +901,7 @@ function ncOff(){                                                     // volta �
  const b=$('#rnc');if(b){b.setAttribute('aria-pressed','false');b.disabled=false}
  radarShow(ncPrev.idx);radarPlay=false;radarBtn();
  if($('#rnote'))$('#rnote').textContent=ncPrev.note;
- if($('#rlsrc'))$('#rlsrc').textContent=NC_SRC;
+ if($('#rlsrc'))$('#rlsrc').textContent=tr(NC_SRC);
  const b2=$('#rnc');if(b2)b2.title=NC_TITLE;
  ncPrev=null;ncRes=null;ncLayers=[];ncUrls=[];ncBusy=false;
 }
@@ -959,7 +960,7 @@ async function ncToggle(){
   radarPlay=false;radarBtn();radarShow(0);
   if(note)note.textContent=prevNote;                               // a nota fica como estava: sem bloco de texto
   if(btn)btn.title=ncTip(res);
-  if($('#rlsrc'))$('#rlsrc').textContent=NC_SRC;
+  if($('#rlsrc'))$('#rlsrc').textContent=tr(NC_SRC);
  }catch(e){
   console.warn('[Nowcast]',e.message);
   if(tok===ncTok&&note)note.textContent=T2('Nowcast unavailable right now.','Nowcast indisponível neste momento.');
@@ -978,7 +979,7 @@ async function loadWind(stale){
   if(stale())return;
   radarLayers=[];                                                  // a cor do vento é desenhada por windColour() (sem tiles do OpenWeatherMap)
   radarFrames=[{}];sl.max=0;
-  note.textContent=ow.note+(isPT?' · Portugal':' · Global');
+  note.textContent=tr(ow.note)+(isPT?' · Portugal':' · Global');
   $('#rtime').textContent='Current';
   $('#rleg').innerHTML=`<span>${ow.lo()}</span><i style="background:${ow.grad}"></i><span>${ow.hi()}</span><span style="margin-left:8px;font-size:10px;opacity:.7">NOAA GFS</span>`;
   $('#rleg').hidden=false;

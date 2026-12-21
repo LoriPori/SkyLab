@@ -228,6 +228,182 @@ Object.assign(PT,{
  'Locate Me':'Localizar-me','Surprise Location':'Local surpresa','Install App':'Instalar app',
  'Hurricane tracker':'Monitor de furacões','Terminal View':'Vista de Terminal','Clear':'Limpar','Sign In':'Iniciar sessão'
 });
+/* footer, páginas estáticas, fotografia do dia e polimento M6 — EN → PT */
+Object.assign(PT,{
+ /* rodapé e cabeçalho estáticos */
+ 'Weather · atmosphere · science':'Tempo · atmosfera · ciência','Explore':'Explorar','Weather':'Tempo',
+ 'Sky Science':'Ciência do céu','Photo archive':'Arquivo de fotos','Sources':'Fontes','Project':'Projeto',
+ 'About':'Sobre','Terms':'Termos','Security':'Segurança','GitHub repository':'Repositório GitHub',
+ 'GitHub repository, opens in a new tab':'Repositório GitHub, abre num novo separador','MIT License':'Licença MIT',
+ 'Weather, with context · Portugal':'Tempo, com contexto · Portugal','Account / Sign In':'Conta / Iniciar sessão',
+ 'Skylab home':'Página inicial do Skylab','Footer':'Rodapé','Close':'Fechar','Report':'Denunciar','rain':'chuva','wind/clouds':'vento/nuvens','sat':'satélite','temp':'temperatura',
+ 'Photo of the Day':'Foto do Dia','Photo archive unavailable.':'Arquivo de fotos indisponível.',
+ /* foto do dia — envio, denúncia e legenda */
+ 'Submit a photo':'Enviar uma foto',
+ 'One upload per 24 h · account ≥ 1 day old · email verified or Google. Moderated on-device, then server-side, then by Gemini at selection time.':'Um envio por 24 h · conta com ≥ 1 dia · email verificado ou Google. Moderada no dispositivo, depois no servidor e depois pelo Gemini na seleção.',
+ 'Click or drag an image here':'Clica ou arrasta uma imagem para aqui','Cancel':'Cancelar','Upload':'Enviar',
+ 'Not an image.':'Não é uma imagem.','Preparing image…':'A preparar a imagem…',
+ 'Could not read this image. Try another file.':'Não foi possível ler esta imagem. Tenta outro ficheiro.',
+ 'Checking…':'A verificar…','Uploading…':'A enviar…','Submitted for review. Thank you!':'Enviada para revisão. Obrigado!',
+ 'Rejected:':'Rejeitada:','Upload failed.':'Falha no envio.',
+ 'Your account must be at least 1 day old to upload.':'A tua conta tem de ter pelo menos 1 dia para enviar.',
+ 'Please verify your email (or sign in with Google) before uploading.':'Confirma o teu email (ou inicia sessão com o Google) antes de enviar.',
+ 'This account is banned from uploading.':'Esta conta está impedida de enviar.',
+ 'You can only upload 1 photo per 24 hours.':'Só podes enviar 1 foto a cada 24 horas.',
+ 'This photo was rejected by content moderation.':'Esta foto foi rejeitada pela moderação de conteúdo.',
+ 'No file chosen.':'Nenhum ficheiro escolhido.','Image is too large (max 20 MB).':'A imagem é demasiado grande (máx. 20 MB).',
+ 'This image looks inappropriate and was blocked on your device.':'Esta imagem parece inapropriada e foi bloqueada no teu dispositivo.',
+ 'Sign in to upload.':'Inicia sessão para enviar.',
+ 'Server rejected the session token. Please sign out and sign in again.':'O servidor rejeitou a sessão. Termina sessão e inicia-a de novo.',
+ 'Database error. Please try again.':'Erro na base de dados. Tenta novamente.',
+ 'Storage error. Please try again.':'Erro no armazenamento. Tenta novamente.',
+ 'Server error. Please try again.':'Erro no servidor. Tenta novamente.',
+ 'Report photo':'Denunciar foto',"What's wrong with this photo?":'O que está mal nesta foto?',
+ 'Not safe for work':'Conteúdo impróprio','Not a weather / sky photo':'Não é uma foto de tempo/céu',
+ 'Spam':'Spam','Copyright issue':'Problema de direitos de autor','Something else':'Outra coisa',
+ 'Sign in to report':'Inicia sessão para denunciar','Could not submit':'Não foi possível enviar',
+ 'Report submitted. Thank you.':'Denúncia enviada. Obrigado.','Network error':'Erro de rede',
+ 'Anonymous':'Anónimo','via Wikimedia Commons':'via Wikimedia Commons',
+ /* arquivo de fotos (página própria) */
+ 'Back to Skylab':'Voltar ao Skylab','The Archive':'O Arquivo',
+ 'A collection of skies from the SkyLab community and Wikimedia Commons. One frame for every day.':'Uma coleção de céus da comunidade SkyLab e da Wikimedia Commons. Um registo para cada dia.',
+ 'No archived photos yet':'Ainda não há fotos arquivadas',
+ 'The first Photo of the Day is live on the homepage. Check back tomorrow to see it here.':'A primeira Foto do Dia está na página inicial. Volta amanhã para a ver aqui.',
+ 'Go to Homepage':'Ir para a página inicial','Archive unavailable.':'Arquivo indisponível.',
+ 'You appear to be offline':'Pareces estar sem ligação','The photo archive needs a connection the first time you open it.':'O arquivo de fotos precisa de ligação na primeira vez que o abres.',
+ /* radar / vento / tempo */
+ 'Wind speed (colours) and direction (moving particles) · NOAA GFS':'Velocidade do vento (cores) e direção (partículas em movimento) · NOAA GFS',
+ 'forecast':'previsão','now':'agora','Weather data by Open-Meteo.com':'Dados meteorológicos por Open-Meteo.com',
+ 'Weather data by Open-Meteo.com (CC BY 4.0)':'Dados meteorológicos por Open-Meteo.com (CC BY 4.0)',
+ 'wind, temp & isobars':'vento, temperatura e isóbaras',
+ 'RainViewer · nowcast Lucas–Kanade +60 min':'RainViewer · nowcast Lucas–Kanade +60 min',
+ 'Extrapolate the radar 60 minutes with optical flow (Lucas–Kanade)':'Extrapola o radar 60 minutos com fluxo ótico (Lucas–Kanade)',
+ /* atmosfera / ciência */
+ 'US AQI':'IQA dos EUA','GFS CAPE':'CAPE GFS','Sunrise or sunset unavailable':'Nascer ou pôr do sol indisponível',
+ 'Air quality index over the next 24 hours':'Índice de qualidade do ar nas próximas 24 horas',
+ 'Show / hide password':'Ver / ocultar senha',
+ /* landing — países, cidades extremas e notas */
+ 'Japan':'Japão','United States':'Estados Unidos','Australia':'Austrália','Iceland':'Islândia',
+ 'United Arab Emirates':'Emirados Árabes Unidos','Lisbon':'Lisboa','Russia':'Rússia','India':'Índia',
+ 'Singapore':'Singapura','Ecuador':'Equador','Egypt':'Egito','Canada':'Canadá','Kenya':'Quénia',
+ 'Sakha, Russia':'Iacútia, Rússia','Meghalaya, India':'Meghalaya, Índia','Tierra del Fuego, Argentina':'Terra do Fogo, Argentina',
+ 'Cairo':'Cairo','Nairobi':'Nairóbi','Oymyakon':'Oymyakon','Cherrapunji':'Cherrapunji','Ushuaia':'Ushuaia',
+ 'Quito':'Quito','Vancouver':'Vancouver','FIELD NOTE · DARK-SKY OBSERVATION':'NOTA DE CAMPO · OBSERVAÇÃO DO CÉU NOTURNO',
+ 'SkyLab — Weather & Science':'SkyLab — Tempo e Ciência','LIVE · OPEN-METEO':'EM DIRETO · OPEN-METEO',
+ '· preview limit · sign in to continue in the full Terminal':'· limite de teste · inicia sessão para continuar no Terminal completo',
+ 'The preview limit was reached. Sign in to keep using the Terminal.':'Limite de teste atingido. Inicia sessão para continuares a usar o Terminal.',
+ /* conta */
+ 'Account':'Conta','Error signing in with Google.':'Erro ao iniciar sessão com o Google.',
+ 'Could not start Google Sign-In. Please try again.':'Não foi possível iniciar o início de sessão Google. Tenta novamente.',
+ /* terminal — moldura visível */
+ 'Skylab Atmospheric Physics Terminal':'Terminal de Física da Atmosfera do Skylab',
+ 'SKYLAB // ATMOSPHERIC PHYSICS TERMINAL':'SKYLAB // TERMINAL DE FÍSICA DA ATMOSFERA',
+ 'OPERATOR: LEVEL-2 TELEMETRY LINK':'OPERADOR: LIGAÇÃO DE TELEMETRIA NÍVEL 2',
+ 'STREAM: ACTIVE':'FLUXO: ATIVO','Quick commands':'Comandos rápidos',
+ 'Copy the previous output':'Copiar a saída anterior','Copy last':'Copiar último',
+ 'Cycle modern / retro / amber':'Alternar moderno / retro / âmbar','Theme: modern':'Tema: moderno',
+ 'Toggle Fullscreen':'Alternar ecrã inteiro','Close Terminal (Esc)':'Fechar terminal (Esc)',
+ 'Close Terminal':'Fechar terminal','Terminal command':'Comando do terminal'
+});
+
+/* terminal — grupos, resumos de comandos e rótulos de saída (PT) */
+Object.assign(PT,{
+ 'DATA & STATE':'DADOS E ESTADO','PARSING & FILTERING':'ANÁLISE E FILTRAGEM','ATMOSPHERIC MATH':'MATEMÁTICA ATMOSFÉRICA',
+ 'COMPARISON':'COMPARAÇÃO','VISUALIZATION':'VISUALIZAÇÃO','EXPORT':'EXPORTAÇÃO','SYSTEM':'SISTEMA',
+ 'METRICS':'MÉTRICAS','THERMODYNAMICS · KNOWN-ANSWER TESTS':'TERMODINÂMICA · TESTES DE RESPOSTA CONHECIDA',
+ '7-day table: min/max, rain, wind, UV, sunrise/sunset, solar energy':'Tabela de 7 dias: mín/máx, chuva, vento, UV, nascer/pôr do sol, energia solar',
+ 'ASCII skew-T plus convective diagnostics from the GFS profile column':'Skew-T ASCII e diagnóstico convectivo da coluna de perfil GFS',
+ 'ASCII sparkline / block chart of an hourly series':'Sparkline / gráfico de blocos ASCII de uma série horária',
+ 'Actual & saturation vapour pressure, VPD':'Pressão de vapor real e de saturação, VPD',
+ 'Air density from surface pressure & temperature (--moist = humid air)':'Densidade do ar a partir da pressão à superfície e da temperatura (--moist = ar húmido)',
+ 'Back-trajectory table (time, lat, lon, p, T, RH) from GFS history analyses':'Tabela de trajetórias inversas (hora, lat, lon, p, T, HR) das análises históricas GFS',
+ 'Beaufort number & description':'Número e descrição da escala de Beaufort',
+ 'C++ struct + const instance for ESP32/Arduino (--hours N adds forecast arrays)':'Struct C++ + instância const para ESP32/Arduino (--hours N acrescenta previsões)',
+ 'Clear the terminal output':'Limpar a saída do terminal',
+ 'Compare now with the value N hours ahead (+) or behind (−)':'Comparar agora com o valor N horas à frente (+) ou atrás (−)',
+ 'Convective Available Potential Energy (model value, or real GFS column with -loc/--gfs)':'Energia potencial disponível convectiva (valor do modelo, ou coluna GFS real com -loc/--gfs)',
+ 'Convective Inhibition (model value, or real GFS column with -loc/--gfs)':'Inibição convectiva (valor do modelo, ou coluna GFS real com -loc/--gfs)',
+ 'Copy the output of the previous command to the clipboard':'Copiar a saída do comando anterior para a área de transferência',
+ 'Current UTC time and local time at the context location':'Hora UTC atual e hora local no local em contexto',
+ 'Current snapshot + derived metrics as JSON':'Estado atual + métricas derivadas em JSON',
+ 'Density altitude (aircraft / drone performance)':'Altitude-densidade (desempenho de aeronaves / drones)',
+ 'Dew point from temperature & relative humidity (Magnus formula)':'Ponto de orvalho a partir da temperatura e humidade relativa (fórmula de Magnus)',
+ 'Dump the current state as a collapsible JSON tree':'Mostrar o estado atual como árvore JSON recolhível',
+ 'Equivalent potential temperature (moist-static energy proxy)':'Temperatura potencial equivalente (indicador de energia húmida)',
+ 'Export the context as CSV, a C++ struct for ESP32/Arduino, or JSON':'Exportar o contexto em CSV, struct C++ para ESP32/Arduino ou JSON',
+ 'Fetch Open-Meteo data for a city and set it as the active context':'Obter dados do Open-Meteo para uma cidade e defini-la como contexto ativo',
+ 'Fetch two places and print a side-by-side Δ matrix':'Obter dois locais e mostrar uma matriz Δ lado a lado',
+ 'Full atmospheric snapshot: thermo, wind, radiation, convection, soil, upper air':'Fotografia atmosférica completa: termodinâmica, vento, radiação, convecção, solo, ar superior',
+ 'Heat index & apparent thermal deviation':'Índice de calor e desvio térmico aparente',
+ 'Hourly rows as CSV (--hours rows from now, default 24)':'Linhas horárias em CSV (--hours linhas a partir de agora, por omissão 24)',
+ 'Lifting Condensation Level (estimated cloud-base height)':'Nível de condensação por levantamento (altura estimada da base das nuvens)',
+ 'List commands, or show the manual of one':'Listar comandos ou mostrar o manual de um',
+ 'List every variable in the context with unit and current value':'Listar todas as variáveis do contexto com unidade e valor atual',
+ 'List the command history (-c to wipe it)':'Listar o histórico de comandos (-c para o apagar)',
+ 'Low-level vector wind shear, 10 m → 80 m':'Cisalhamento vetorial do vento à superfície, 10 m → 80 m',
+ 'Min / max / mean / median / σ / trend for a variable over a window':'Mín / máx / média / mediana / σ / tendência de uma variável numa janela',
+ 'Monthly outlook (ECMWF ensemble, up to 46 days): weekly temperature, rain and member spread':'Previsão mensal (conjunto ECMWF, até 46 dias): temperatura, chuva e dispersão semanal',
+ 'Potential temperature':'Temperatura potencial',
+ 'Pressure altitude':'Altitude-pressão',
+ 'Print text':'Imprimir texto',
+ 'Run an atmospheric calculation on the current state (calc to list metrics)':'Fazer um cálculo atmosférico no estado atual (calc lista as métricas)',
+ 'Run dynamic physics simulations (thermal inversion, Gaussian plume dispersion, parcel sounding)':'Correr simulações de física dinâmica (inversão térmica, pluma gaussiana, som de parcela)',
+ 'Show the active context (location, rows, variables, cache)':'Mostrar o contexto ativo (local, linhas, variáveis, cache)',
+ 'Show today’s Photo of the Day, or open archive/submit/report':'Mostrar a Foto do Dia de hoje, ou abrir arquivo/enviar/denunciar',
+ "Show today's Photo of the Day, or open archive/submit/report":'Mostrar a Foto do Dia de hoje, ou abrir arquivo/enviar/denunciar',
+ 'Sound of speed':'Velocidade do som','Speed of sound':'Velocidade do som',
+ 'Sunrise, sunset, day length and next solar event':'Nascer do sol, pôr do sol, duração do dia e próximo evento solar',
+ 'Surface radiative budget (Direct, Diffuse, GHI, Clearness Index & Net Flux)':'Balanço radiativo à superfície (direta, difusa, GHI, índice de claridade e fluxo líquido)',
+ 'Switch look: modern (light), retro (green phosphor CRT), amber (amber CRT)':'Mudar o aspeto: moderno (claro), retro (CRT fósforo verde), âmbar (CRT âmbar)',
+ 'Synoptic analysis: significant PMSL highs/lows and indicative 850 hPa fronts':'Análise sinótica: altas/baixas significativas de PMSL e frentes indicativas a 850 hPa',
+ 'Table of selected variables: now + forecast steps':'Tabela de variáveis selecionadas: agora + passos de previsão',
+ 'UV index & category, with clear-sky comparison':'Índice UV e categoria, com comparação de céu limpo',
+ 'Upper-air levels (850/500 hPa), lapse rate and stability':'Níveis superiores (850/500 hPa), gradiente térmico e estabilidade',
+ 'Use offline synthetic data instead of the live API':'Usar dados sintéticos offline em vez da API em direto',
+ 'Vertical GFS profile: pressure levels, temperature, dew point, humidity, wind and height':'Perfil vertical GFS: níveis de pressão, temperatura, ponto de orvalho, humidade, vento e altura',
+ 'Water-vapour mixing ratio':'Razão de mistura de vapor de água',
+ 'Wet-bulb temperature':'Temperatura de bolbo húmido',
+ 'Wind chill factor & convective convective thermal loss':'Fator de sensação de frio e perda térmica convectiva',
+ /* rótulos de saída do terminal (agora, calc, tabelas) */
+ 'temperature':'temperatura','apparent':'sensação','dew point':'ponto de orvalho','spread T−Td':'diferença T−Td',
+ 'humidity':'humidade','surface pressure':'pressão à superfície','MSL pressure':'pressão ao nível do mar','wet-bulb':'bolbo húmido',
+ 'air density':'densidade do ar','mixing ratio':'razão de mistura','wind 10 m':'vento 10 m','wind 80 m':'vento 80 m','gusts':'rajadas',
+ 'shear 10→80 m':'cisalhamento 10→80 m','boundary layer':'camada limite','speed of sound':'velocidade do som',
+ 'shortwave (GHI)':'onda curta (GHI)','direct normal (DNI)':'direta normal (DNI)','diffuse (DHI)':'difusa (DHI)',
+ 'UV index':'Índice UV','clouds total':'nuvens total','clouds L / M / H':'nuvens B / M / A','visibility':'visibilidade',
+ 'lifted index':'índice de levantamento','freezing level':'nível de congelamento','precipitation':'precipitação',
+ 'precip. prob.':'prob. precipitação','snowfall':'queda de neve','soil temp (0 cm)':'temp. solo (0 cm)',
+ 'soil moisture (0–1 cm)':'humidade do solo (0–1 cm)',
+ 'input T':'entrada T','input Td':'entrada Td','input RH':'entrada HR','input p':'entrada p','RESULT':'RESULTADO','source':'fonte','parcel':'parcela',
+ 'vapour pressure e':'pressão de vapor e','API dew_point_2m':'dew_point_2m da API',
+ 'LCL (ASL)':'LCL (nível do mar)','T at LCL':'T no LCL','p at LCL':'p no LCL',
+ 'oppressive':'abafado','humid':'húmido','comfortable':'confortável','dry':'seco','very dry':'muito seco',
+ 'fog / very low stratus likely':'nevoeiro / estratos muito baixos prováveis','low cloud base':'base de nuvens baixa',
+ 'typical cumulus base':'base típica de cúmulos','high base, dry boundary layer':'base alta, camada limite seca',
+ 'none / negligible':'nenhuma / desprezável','marginal instability':'instabilidade marginal','moderate instability':'instabilidade moderada',
+ 'strong instability':'instabilidade forte','extreme instability':'instabilidade extrema',
+ 'extremely unstable':'extremamente instável','very unstable':'muito instável','unstable':'instável','marginally stable':'marginalmente estável','stable':'estável',
+ 'low':'baixo','moderate':'moderado','high':'alto','very high':'muito alto','extreme':'extremo',
+ '[01] THERMODYNAMICS & MOISTURE':'[01] TERMODINÂMICA E HUMIDADE','[02] KINEMATICS':'[02] CINEMÁTICA',
+ '[03] RADIATION & CLOUDS':'[03] RADIAÇÃO E NUVENS','[04] CONVECTION & PRECIPITATION':'[04] CONVECÇÃO E PRECIPITAÇÃO',
+ '[05] SURFACE & SOIL':'[05] SUPERFÍCIE E SOLO','[06] UPPER AIR':'[06] AR SUPERIOR',
+
+ 'humid air: partial pressures of dry air + vapour':'ar húmido: pressões parciais do ar seco + vapor',
+ 'dry-air approximation (add --moist for humid air)':'aproximação de ar seco (acrescenta --moist para ar húmido)',
+ 'extreme heat stress (limit of human survivability ≈ 35 °C)':'stress térmico extremo (limite de sobrevivência humana ≈ 35 °C)',
+ 'dangerous heat stress':'stress térmico perigoso','below heat-stress thresholds':'abaixo dos limiares de stress térmico',
+ 'very high — tropical-like air mass, strong convective potential':'muito alta — massa de ar tropical, forte potencial convectivo',
+ 'warm & moist':'quente e húmida','moderate / dry air mass':'massa de ar moderada / seca',
+ 'Heat index is equal to dry-bulb temperature below threshold':'O índice de calor é igual à temperatura de bolbo seco abaixo do limiar',
+ 'Wind chill is equal to ambient temperature under mild/calm conditions':'A sensação de frio é igual à temperatura ambiente em condições amenas/calmas',
+ 'strong low-level shear':'cisalhamento forte à superfície','moderate shear':'cisalhamento moderado','weak shear':'cisalhamento fraco',
+ 'strong cap — convection needs a strong trigger':'tampa forte — a convecção precisa de um gatilho forte','weak cap':'tampa fraca','little or no inhibition':'pouca ou nenhuma inibição',
+ 'Surface energy surplus (driving upward sensible & latent heat flux)':'Excedente de energia à superfície (fluxo ascendente de calor sensível e latente)',
+ 'Surface radiative cooling deficit (nighttime/inversion regime)':'Défice radiativo de arrefecimento à superfície (noite/inversão)',
+ 'DATE':'DATA','TMIN':'TMIN','TMAX':'TMAX','RAIN':'CHUVA','WIND':'VENTO','GUST':'RAJADA','RISE':'NASCER','SET':'PÔR',
+ 'METRIC':'MÉTRICA','VALUE':'VALOR','UNIT':'UNIDADE','NOTE':'NOTA','CHECK':'TESTE','GOT':'OBTIDO','EXPECTED':'ESPERADO'
+});
+
 const LOW={};Object.values(LABEL).forEach(en=>{if(PT[en])LOW[en.toLowerCase()]=PT[en].toLowerCase()});
 const TW={Freezing:'Gelado',Cold:'Frio',Cool:'Fresco',Mild:'Ameno',Warm:'Quente',Hot:'Muito quente'};
 const WW={'calm':'calmo','a light breeze':'com brisa ligeira','breezy':'com vento moderado','windy':'ventoso','gusty':'com rajadas'};
@@ -345,19 +521,33 @@ new MutationObserver(ms=>{
   if(!indRaf)indRaf=requestAnimationFrame(()=>{indRaf=0;if(typeof moveInd==='function')moveInd()});          // as abas mudam de largura
 }).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:TR_ATTRS});
 
+const META_L={en:{t:'Skylab — Weather & Science',d:'Skylab is an advanced, privacy-first weather forecasting and atmospheric science platform featuring live global radar, synoptic pattern analysis, and interactive telemetry.'},
+ pt:{t:'Skylab — Tempo e Ciência',d:'O Skylab é uma plataforma avançada de previsão do tempo e ciência da atmosfera, focada na privacidade, com radar global em direto, análise de padrões sinóticos e telemetria interativa.'}};
+function paintMeta(){
+ const m=META_L[LANG==='pt'?'pt':'en'];
+ const set=(sel,attr,val)=>{const el=document.querySelector(sel);if(el)el.setAttribute(attr,val)};
+ set('meta[name="description"]','content',m.d);set('meta[property="og:title"]','content',m.t);
+ set('meta[property="og:description"]','content',m.d);set('meta[name="twitter:title"]','content',m.t);
+ set('meta[name="twitter:description"]','content',m.d);
+}
 function paintLang(swap){
  const i=$('#lngi'),t=$('#lngt'),b=$('#lng');if(!i)return;
  i.src=LANG=='pt'?'portugal-icon.png':'us-icon.png';
  t.textContent=LANG.toUpperCase();
  b.title=b.ariaLabel=LANG=='pt'?'Mudar para inglês':'Switch to Portuguese';
  if(swap&&!still){i.classList.remove('swap');void i.offsetWidth;i.classList.add('swap')}
+ paintMeta();
 }
 function setLang(l){
  if(l==LANG)return;
  LANG=l;lsSet('lang',l);document.documentElement.lang=l;
   setUnit(l=='pt'?'c':'f',true,true);   // o idioma define as unidades (o botão °C/°F continua a poder mudá-las)
  trTree(document.body);paintLang(true);
- if(typeof updateAuthUI === 'function') updateAuthUI(); // <-- ADICIONAR ESTA LINHA
+ if(typeof updateAuthUI === 'function') updateAuthUI();
+ if(typeof pvRender==='function'&&$('#privPage')&&!$('#privPage').hidden){const p=$('#privPage');p.dataset.lang=l;pvRender()}
+ if(typeof authModalOpen!=='undefined'&&authModalOpen&&typeof authSetMode==='function')authSetMode(authMode);
+ if(typeof hOpen!=='undefined'&&hOpen&&typeof hurrPaint==='function')hurrPaint();
+ if(typeof favOpen!=='undefined'&&favOpen&&typeof favPaint==='function')favPaint(false);
  if(data)render();else if(!place&&main.classList.contains('lnd'))landing();   // relê T2()/tr() na landing WebGL ao mudar PT ↔ EN
 }
 $('#lng').onclick=()=>setLang(LANG=='pt'?'en':'pt');

@@ -2,7 +2,8 @@
 (function(){
   'use strict';
   const EDGE = window.SKYLAB_PHOTODAY_EDGE || 'https://pxwlmgzepmgjccecjkkf.supabase.co/functions/v1';
-  const REASONS = [['nsfw','Not safe for work'],['not_weather','Not a weather / sky photo'],['spam','Spam'],['copyright','Copyright issue'],['other','Something else']];
+  const _t = (en, pt) => (typeof LANG !== 'undefined' && LANG === 'pt') ? pt : en;
+  const REASONS = [['nsfw',['Not safe for work','Conteúdo impróprio']],['not_weather',['Not a weather / sky photo','Não é uma foto de tempo/céu']],['spam',['Spam','Spam']],['copyright',['Copyright issue','Problema de direitos de autor']],['other',['Something else','Outra coisa']]];
   let openEl = null;
 
   function toast(msg, err){
@@ -13,17 +14,17 @@
 
   async function submit(photoId, reason){
     const token = typeof currentToken !== 'undefined' ? currentToken : localStorage.getItem('skylab_auth_token');
-    if(!token){ toast('Sign in to report', true); return false; }
+    if(!token){ toast(_t('Sign in to report','Inicia sessão para denunciar'), true); return false; }
     try{
       const r = await fetch(EDGE + '/photoday-report', {
         method:'POST',
         headers:{authorization:'Bearer ' + token, 'content-type':'application/json'},
         body: JSON.stringify({photo_id: photoId, reason}),
       });
-      if(r.status === 401){ toast('Sign in to report', true); return false; }
-      if(!r.ok){ toast('Could not submit', true); return false; }
-      toast('Report submitted. Thank you.'); return true;
-    }catch{ toast('Network error', true); return false; }
+      if(r.status === 401){ toast(_t('Sign in to report','Inicia sessão para denunciar'), true); return false; }
+      if(!r.ok){ toast(_t('Could not submit','Não foi possível enviar'), true); return false; }
+      toast(_t('Report submitted. Thank you.','Denúncia enviada. Obrigado.')); return true;
+    }catch{ toast(_t('Network error','Erro de rede'), true); return false; }
   }
 
   window.PhotodayReport = {
@@ -33,12 +34,12 @@
       openEl = document.createElement('div');
       openEl.className = 'photoday-drawer';
       openEl.innerHTML = `<div class="pd-box" role="dialog" aria-modal="true">
-        <h2 class="pd-h">Report photo</h2>
-        <p class="pd-sub">What's wrong with this photo?</p>
+        <h2 class="pd-h">${_t('Report photo','Denunciar foto')}</h2>
+        <p class="pd-sub">${_t("What's wrong with this photo?",'O que está mal nesta foto?')}</p>
         <div class="pd-actions" style="flex-direction:column;align-items:stretch">
-          ${REASONS.map(([k,l]) => `<button class="pd-go pd-reason" data-r="${k}" type="button" style="text-align:left;margin-bottom:6px">${l}</button>`).join('')}
+          ${REASONS.map(([k,l]) => `<button class="pd-go pd-reason" data-r="${k}" type="button" style="text-align:left;margin-bottom:6px">${_t(l[0],l[1])}</button>`).join('')}
         </div>
-        <div class="pd-actions"><button class="pd-cancel" type="button">Cancel</button></div>
+        <div class="pd-actions"><button class="pd-cancel" type="button">${_t('Cancel','Cancelar')}</button></div>
       </div>`;
       document.body.appendChild(openEl);
       requestAnimationFrame(() => openEl.classList.add('on'));

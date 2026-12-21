@@ -1,4 +1,4 @@
-const C='skylab-v31';   // sobe sempre que mudares index.html / styles.css / js/: apaga a cache antiga no 'activate'
+const C='skylab-v32';   // sobe sempre que mudares index.html / styles.css / js/: apaga a cache antiga no 'activate'
 const KEEP=/^skylab-atmos/;   // cache dos tiles GFS (gerida pelo js/atmos.js, não pelo SW): nunca a apagues aqui
 /* A lista do 'install' tem de existir TODA, senão caches.addAll falha e o SW nunca activa (era o caso do app.js).
    Por isso: poucos ficheiros essenciais, cada um tolerante a falha; o resto entra na cache à medida que é usado. */

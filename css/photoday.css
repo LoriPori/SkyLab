@@ -267,3 +267,23 @@
   margin: 0;
   line-height: 1.5;
 }
+/* ============ Archive top bar + language switch (M6) ============ */
+.pd-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.pd-topbar .pd-back-btn { margin-bottom: 0; }
+.pd-lang { flex: none; }
+.pd-lang button { min-width: 44px; min-height: 32px; cursor: pointer; }
+@media (max-width: 600px) {
+  .pd-topbar { justify-content: center; }
+  .pd-lang button { min-height: 40px; padding: 8px 14px; }
+  .photoday-archive-header h1 { overflow-wrap: anywhere; }
+}
+
+/* localized decorative label (M6 i18n pass) */
+html[lang="pt"] .lx-santa-mark::before { content: "PAI NATAL · VOO 24"; }

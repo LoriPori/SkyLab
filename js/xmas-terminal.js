@@ -28,14 +28,14 @@
     if (!inSeason()){
       /* season over: just strip any leftover seasonal class, leave the legacy theme alone */
       for (var i=0;i<SEASONAL.length;i++){ if (dr.classList.contains(SEASONAL[i])) dr.classList.remove(SEASONAL[i]); }
+      if (typeof termSyncTheme === 'function') termSyncTheme();
       return;
     }
     var want = 'xmas-' + current;
     for (var j=0;j<SEASONAL.length;j++){ if (SEASONAL[j] !== want && dr.classList.contains(SEASONAL[j])) dr.classList.remove(SEASONAL[j]); }
     if (!dr.classList.contains(want)) dr.classList.add(want);      /* idempotent: no write if already set */
-    var b = document.getElementById('cliThemeBtn');
-    if (b){ var lbl = 'Theme: ' + current; if (b.textContent !== lbl) b.textContent = lbl; }
     try { if (typeof termInst !== 'undefined' && termInst && termInst.theme !== current) termInst.theme = current; } catch(e){}
+    if (typeof termSyncTheme === 'function') termSyncTheme();
   }
 
   function setScheme(s){
@@ -68,13 +68,6 @@
     SkyTerm.__xmasWrapped = true;
   }
 
-  /* the built-in cycle button (modern/retro/amber) is hijacked during the season to cycle the festive three */
-  document.addEventListener('click', function(e){
-    if (!inSeason()) return;
-    var t = e.target;
-    var b = t && t.closest ? t.closest('#cliThemeBtn') : null;
-    if (b){ e.preventDefault(); e.stopPropagation(); cycle(); }
-  }, true);
 
   function boot(){ install(); apply(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

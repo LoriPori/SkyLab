@@ -66,7 +66,7 @@ async function showSearchResultsPage(query, apiCandidates=[]){
     <div class="src-list" id="srcList">
       ${list.map((c,i)=>`
         <button class="src-row" data-i="${i}" style="--n:${i}">
-          <span class="src-main"><b>${escH(c.name)}</b><small>${escH(c.sub||'')}</small></span>
+          <span class="src-main"><b>${escH(tr(c.name))}</b><small>${escH(tr(c.sub||''))}</small></span>
           <span class="src-wx" id="srcWx${i}"><span class="sk" style="display:inline-block;width:46px;height:14px;border-radius:7px;background:rgba(20,49,79,.1)"></span></span>
         </button>`).join('')}
     </div>

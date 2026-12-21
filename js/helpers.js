@@ -11,7 +11,7 @@ function heroLine(){
  return`${tempW[0].toUpperCase()+tempW.slice(1)} and ${windW}, ${(LABEL[c.weather_code]||'').toLowerCase()}${rc}.`;
 }
 function story(){
- const d=data.daily,nm=d.time.map((t,i)=>i?new Date(t+'T12:00').toLocaleDateString('en',{weekday:'long'}):'today');
+ const d=data.daily,nm=d.time.map((t,i)=>i?new Date(t+'T12:00').toLocaleDateString(LOC(),{weekday:'long'}):'today');
  const wet=d.weather_code.findIndex(c=>c>=51&&c<=67||c>=80&&c<=82||c>=95),snow=d.weather_code.findIndex(c=>c>=71&&c<=77||c==85||c==86);
  const hi=d.temperature_2m_max.indexOf(Math.max(...d.temperature_2m_max)),lo=d.temperature_2m_min.indexOf(Math.min(...d.temperature_2m_min));
  const sky=snow>=0?`snow arrives ${nm[snow]}`:wet>=0?`rain arrives ${nm[wet]}`:'skies stay dry all week';

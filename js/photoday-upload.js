@@ -2,6 +2,7 @@
 (function(){
   'use strict';
   const EDGE = window.SKYLAB_PHOTODAY_EDGE || 'https://pxwlmgzepmgjccecjkkf.supabase.co/functions/v1';
+  const _t = (en, pt) => (typeof LANG !== 'undefined' && LANG === 'pt') ? pt : en;
   const NSFW_THRESHOLD = 0.5;
   let model = null, modelLoading = null, openEl = null;
 
@@ -54,18 +55,18 @@
   }
 
   const ERR = {
-    account_too_new:'Your account must be at least 1 day old to upload.',
-    unverified:'Please verify your email (or sign in with Google) before uploading.',
-    banned:'This account is banned from uploading.',
-    rate_limited:'You can only upload 1 photo per 24 hours.',
-    flagged:'This photo was rejected by content moderation.',
-    no_file:'No file chosen.', too_large:'Image is too large (max 20 MB).',
-    nsfw_detected:'This image looks inappropriate and was blocked on your device.',
-    not_logged_in:'Sign in to upload.', unauthorized:'Sign in to upload.',
-    "invalid JWT": "Server rejected the session token. Please sign out and sign in again.",
-    db_failed: "Database error. Please try again.",
-    storage_failed: "Storage error. Please try again.",
-    internal: "Server error. Please try again."
+    account_too_new:['Your account must be at least 1 day old to upload.','A tua conta tem de ter pelo menos 1 dia para enviar.'],
+    unverified:['Please verify your email (or sign in with Google) before uploading.','Confirma o teu email (ou inicia sessão com o Google) antes de enviar.'],
+    banned:['This account is banned from uploading.','Esta conta está impedida de enviar.'],
+    rate_limited:['You can only upload 1 photo per 24 hours.','Só podes enviar 1 foto a cada 24 horas.'],
+    flagged:['This photo was rejected by content moderation.','Esta foto foi rejeitada pela moderação de conteúdo.'],
+    no_file:['No file chosen.','Nenhum ficheiro escolhido.'], too_large:['Image is too large (max 20 MB).','A imagem é demasiado grande (máx. 20 MB).'],
+    nsfw_detected:['This image looks inappropriate and was blocked on your device.','Esta imagem parece inapropriada e foi bloqueada no teu dispositivo.'],
+    not_logged_in:['Sign in to upload.','Inicia sessão para enviar.'], unauthorized:['Sign in to upload.','Inicia sessão para enviar.'],
+    "invalid JWT":['Server rejected the session token. Please sign out and sign in again.','O servidor rejeitou a sessão. Termina sessão e inicia-a de novo.'],
+    db_failed:['Database error. Please try again.','Erro na base de dados. Tenta novamente.'],
+    storage_failed:['Storage error. Please try again.','Erro no armazenamento. Tenta novamente.'],
+    internal:['Server error. Please try again.','Erro no servidor. Tenta novamente.']
   };
 
   async function upload(file){
@@ -95,12 +96,12 @@
       openEl = document.createElement('div');
       openEl.className = 'photoday-drawer';
       openEl.innerHTML = `<div class="pd-box" role="dialog" aria-modal="true">
-        <h2 class="pd-h">Submit a photo</h2>
-        <p class="pd-sub">One upload per 24 h · account ≥ 1 day old · email verified or Google. Moderated on-device, then server-side, then by Gemini at selection time.</p>
-        <label class="pd-drop" id="pdDrop"><input type="file" accept="image/*" id="pdFile"><span id="pdDropText">Click or drag an image here</span></label>
+        <h2 class="pd-h">${_t('Submit a photo','Enviar uma foto')}</h2>
+        <p class="pd-sub">${_t('One upload per 24 h · account ≥ 1 day old · email verified or Google. Moderated on-device, then server-side, then by Gemini at selection time.','Um envio por 24 h · conta com ≥ 1 dia · email verificado ou Google. Moderada no dispositivo, depois no servidor e depois pelo Gemini na seleção.')}</p>
+        <label class="pd-drop" id="pdDrop"><input type="file" accept="image/*" id="pdFile"><span id="pdDropText">${_t('Click or drag an image here','Clica ou arrasta uma imagem para aqui')}</span></label>
         <img class="pd-preview" id="pdPreview" alt="" hidden>
         <div class="pd-err" id="pdErr" hidden></div>
-        <div class="pd-actions"><button class="pd-cancel" type="button">Cancel</button><button class="pd-go" id="pdGo" type="button" disabled>Upload</button></div>
+        <div class="pd-actions"><button class="pd-cancel" type="button">${_t('Cancel','Cancelar')}</button><button class="pd-go" id="pdGo" type="button" disabled>${_t('Upload','Enviar')}</button></div>
       </div>`;
       document.body.appendChild(openEl);
       requestAnimationFrame(() => openEl.classList.add('on'));
@@ -137,10 +138,10 @@
 
       const setFile = async f => {
         errBox.hidden = true;
-        if(!f){ chosen = null; goBtn.disabled = true; prev.hidden = true; dropTxt.textContent = 'Click or drag an image here'; return; }
-        if(!f.type.startsWith('image/')){ showErr('Not an image.'); return; }
-        if(f.size > 20 * 1024 * 1024){ showErr(ERR.too_large); return; }
-        dropTxt.textContent = 'Preparing image…';
+        if(!f){ chosen = null; goBtn.disabled = true; prev.hidden = true; dropTxt.textContent = _t('Click or drag an image here','Clica ou arrasta uma imagem para aqui'); return; }
+        if(!f.type.startsWith('image/')){ showErr(_t('Not an image.','Não é uma imagem.')); return; }
+        if(f.size > 20 * 1024 * 1024){ showErr(_t(ERR.too_large[0],ERR.too_large[1])); return; }
+        dropTxt.textContent = _t('Preparing image…','A preparar a imagem…');
         goBtn.disabled = true;
         try {
           chosen = await resizeImage(f);
@@ -148,7 +149,7 @@
           prev.src = URL.createObjectURL(chosen); prev.hidden = false;
           dropTxt.textContent = chosen.name;
         } catch (e) {
-          showErr('Could not read this image. Try another file.');
+          showErr(_t('Could not read this image. Try another file.','Não foi possível ler esta imagem. Tenta outro ficheiro.'));
         }
       };
       fileIn.addEventListener('change', () => setFile(fileIn.files && fileIn.files[0]));
@@ -159,17 +160,17 @@
       openEl.addEventListener('click', e => { if(e.target === openEl) close(); });
       goBtn.addEventListener('click', async () => {
         if(!chosen) return;
-        goBtn.disabled = true; goBtn.textContent = 'Checking…';
+        goBtn.disabled = true; goBtn.textContent = _t('Checking…','A verificar…');
         try{
-          goBtn.textContent = 'Uploading…';
+          goBtn.textContent = _t('Uploading…','A enviar…');
           await upload(chosen);
-          toast('Submitted for review. Thank you!');
+          toast(_t('Submitted for review. Thank you!','Enviada para revisão. Obrigado!'));
           close();
         }catch(e){ 
           console.error('[upload failed]', e);
-          const msg = e.code === 'flagged' && e.reason ? `Rejected: ${e.reason}` : (ERR[e.code] || e.message || 'Upload failed.');
+          const msg = e.code === 'flagged' && e.reason ? _t('Rejected: ','Rejeitada: ')+e.reason : (ERR[e.code] ? _t(ERR[e.code][0],ERR[e.code][1]) : (e.message || _t('Upload failed.','Falha no envio.')));
           showErr(msg); 
-          goBtn.disabled = false; goBtn.textContent = 'Upload'; 
+          goBtn.disabled = false; goBtn.textContent = _t('Upload','Enviar');
         }
       });
     }

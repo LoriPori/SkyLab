@@ -134,7 +134,7 @@ async function loadStation(){
 function todayPane(){
  const c=data.current,d=data.daily,m=moon(),uv=d.uv_index_max[0],ci=comfortInfo(),h=data.hourly;
  const uvl=uv<3?'Low':uv<6?'Moderate':uv<8?'High':uv<11?'Very high':'Extreme';
- const best=ci.best<0?'Daylight has passed for today.':`Best time outside: <b>${new Date(h.time[ci.best]).toLocaleTimeString('en',{hour:'numeric'})}</b> · ${T(h.temperature_2m[ci.best])}° · ${h.precipitation_probability[ci.best]}% rain`;
+ const best=ci.best<0?'Daylight has passed for today.':`Best time outside: <b>${new Date(h.time[ci.best]).toLocaleTimeString(LOC(),{hour:'numeric'})}</b> · ${T(h.temperature_2m[ci.best])}° · ${h.precipitation_probability[ci.best]}% rain`;
  return`${window.SkyOrb?SkyOrb.html():''}<div class="pane g2"> <section class="card"> ${sourceBadge()}
   <div class="strip">
    ${ringHTML(ci)}
@@ -169,7 +169,7 @@ function scrub(){
   const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*600,i=Math.max(0,Math.min(n,Math.round((x-24)/(552/n))));
   const px=24+i*(552/n);ln.setAttribute('x1',px);ln.setAttribute('x2',px);ln.style.opacity=1;
   const j=i0+i;tip.style.left=`clamp(44px, ${px/600*100}%, calc(100% - 44px))`;tip.style.opacity=1;
-  tip.innerHTML=`<b>${T(v[i])}°</b><br><small>${new Date(h.time[j]).toLocaleTimeString('en',{hour:'numeric'})} · ${h.precipitation_probability[j]}% rain</small>`;
+  tip.innerHTML=`<b>${T(v[i])}°</b><br><small>${new Date(h.time[j]).toLocaleTimeString(LOC(),{hour:'numeric'})} · ${h.precipitation_probability[j]}% rain</small>`;
  };
  svg.addEventListener('pointermove',mv);svg.addEventListener('pointerdown',mv);
  svg.addEventListener('pointerleave',()=>{ln.style.opacity=0;tip.style.opacity=0});
@@ -442,7 +442,7 @@ async function weekPaneAsync(){
   const cols=d.time.map((t,i)=>{
     const lo=(d.temperature_2m_min[i]-mn)/sp*100,ht=Math.max(10,(d.temperature_2m_max[i]-d.temperature_2m_min[i])/sp*100);
     const rp=d.precipitation_probability_max?d.precipitation_probability_max[i]:0;
-    return`<div class="dcol" style="--n:${i}"><b>${i?new Date(t+'T12:00').toLocaleDateString('en',{weekday:'short'}):'Today'}</b><span class="dic">${emoji(d.weather_code[i])}</span><span class="hi">${T(d.temperature_2m_max[i])}°</span><div class="dbar"><i style="--lo:${lo}%;--h:${ht}%;--n:${i};background:linear-gradient(${tempColor(d.temperature_2m_max[i])},${tempColor(d.temperature_2m_min[i])})"></i></div><span class="lo">${T(d.temperature_2m_min[i])}°</span><small>${rp>=20?rp+'%':'&nbsp;'}</small></div>`;
+    return`<div class="dcol" style="--n:${i}"><b>${i?new Date(t+'T12:00').toLocaleDateString(LOC(),{weekday:'short'}):'Today'}</b><span class="dic">${emoji(d.weather_code[i])}</span><span class="hi">${T(d.temperature_2m_max[i])}°</span><div class="dbar"><i style="--lo:${lo}%;--h:${ht}%;--n:${i};background:linear-gradient(${tempColor(d.temperature_2m_max[i])},${tempColor(d.temperature_2m_min[i])})"></i></div><span class="lo">${T(d.temperature_2m_min[i])}°</span><small>${rp>=20?rp+'%':'&nbsp;'}</small></div>`;
   }).join('');
   const hrs=h.time.slice(i0,i0+24).map((t,j)=>{const i=i0+j;return`<div class="hr" style="--n:${j}"><div class="t">${j?t.slice(11,13)+'h':'Now'}</div><div class="e">${emoji(h.weather_code[i],h.is_day[i])}</div><div>${T(h.temperature_2m[i])}°</div><div class="p">${h.precipitation_probability[i]>=20?h.precipitation_probability[i]+'%':''}</div></div>`}).join('');
   return`<div class="pane"><section class="card"><p class="story">${story()}</p><div class="wk">${cols}</div></section>
@@ -1179,7 +1179,11 @@ function trajExplainHTML(res){
  if(st)parts.push(L(`The air moved very little (${st.distanceKm} km in total, ${st.speed} m/s on average): expect little renewal of the air mass, so conditions tend to persist.`,`O ar deslocou-se muito pouco (${st.distanceKm} km no total, ${st.speed} m/s em média): espera-se pouca renovação da massa de ar, por isso as condições tendem a manter-se.`));
  if(ex.limited)parts.push(L(`The history archive currently only covers ${res.span} h, so the trajectory was limited to that window.`,`O arquivo de histórico só cobre atualmente ${res.span} h, por isso a trajetória ficou limitada a essa janela.`));
  const stopped=(ex.statements||[]).find(s=>s.id==='stopped');
- if(stopped)parts.push(L(`Some levels stopped early after ${stopped.hours} h (${stopped.reasons.join(', ')}).`,`Alguns níveis pararam antes do fim, após ${stopped.hours} h (${stopped.reasons.join(', ')}).`));
+ if(stopped){
+  const rmap={below:L('below ground','abaixo do solo'),above:L('above the domain','acima do domínio'),pole:L('near the pole','perto do polo'),data:L('no data','sem dados'),error:L('error','erro')};
+  const rs=stopped.reasons.map(r=>rmap[r]||r).join(', ');
+  parts.push(L(`Some levels stopped early after ${stopped.hours} h (${rs}).`,`Alguns níveis pararam antes do fim, após ${stopped.hours} h (${rs}).`));
+ }
  if(!parts.length)parts.push(L('No trajectory data could be computed for this location.','Não foi possível calcular trajetórias para este local.'));
  const age=Math.max(0,Math.round((Date.now()-(res.ts||Date.now()))/36e5));
  return `${parts.map(p=>`<span>${p}</span>`).join(' ')} <small class="sci-traj-conf">${L('Confidence','Confiança')}: ${cf} · ${L('start levels','níveis de partida')} ${res.levels.join('/')} hPa · ${L('isobaric/omega trajectory','trajetória isobárica/omega')} · GFS ${(res.cycle||'').slice(8)}Z · ${age} h ${L('old','antigos')}</small>`;
@@ -1550,7 +1554,7 @@ function drawSkewT(col,diag){
  ctx.textAlign='right';ctx.fillText('°C',W-4,H-12);
  ctx.textAlign='center';ctx.fillText(T2('wind (kt)','vento (kt)'),padL+pw+26,H-12);
  // accessible summary
- cv.setAttribute('aria-label',`Skew-T: CAPE ${Math.round(diag.cape)} J/kg, CIN ${Math.round(diag.cin)} J/kg, LCL ${diag.lcl?Math.round(diag.lcl.z):'—'} m`);
+ cv.setAttribute('aria-label',T2(`Skew-T: CAPE ${Math.round(diag.cape)} J/kg, CIN ${Math.round(diag.cin)} J/kg, LCL ${diag.lcl?Math.round(diag.lcl.z):'—'} m`,`Skew-T: CAPE ${Math.round(diag.cape)} J/kg, CIN ${Math.round(diag.cin)} J/kg, LCL ${diag.lcl?Math.round(diag.lcl.z):'—'} m`));
 }
 function drawSci(){
  const b=$('#sbody');if(!b)return;
