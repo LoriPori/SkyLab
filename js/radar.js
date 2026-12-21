@@ -424,7 +424,7 @@ function tileBlob(url){
       for(let a=0;a<3;a++){
         let r;
         try{r=await fetch(url)}catch(e){if(a<1){await sleep(1200);continue}noCors.add(host);return url}
-        if(r.status==429){await sleep(900*(a+1));continue}
+        if(r.status==429||r.status==503){await sleep((r.status==503?1500:900)*(a+1));continue}
         if(!r.ok)throw new Error('HTTP '+r.status);
         const u=URL.createObjectURL(await r.blob());
         tileCache.set(url,u);
@@ -452,6 +452,37 @@ const mkLayer=(url,opts)=>{
   });
   return new CachedTiles(url,{pane:'radar',className:'rlayer',opacity:0,fadeAnimation:false,
     updateWhenZooming:false,updateWhenIdle:true,keepBuffer:2,...opts});
+};
+
+/* Camada de satélite polar (JPEG): o preto puro é "sem dados" (listras entre órbitas). Fica transparente e, por baixo,
+   desenha-se o segundo satélite mais fresco (Terra/Aqua/VIIRS têm órbitas desfasadas), por isso as lacunas fecham-se. */
+let SatTiles;
+const mkSatLayer=(url,under,opts)=>{
+  SatTiles=SatTiles||L.TileLayer.extend({
+    createTile(coords,done){
+      const c=document.createElement('canvas');c.width=c.height=256;c.setAttribute('role','presentation');
+      const g=c.getContext('2d',{willReadFrequently:true});
+      const img=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src});
+      const fill=u=>u.replace('{z}',coords.z).replace('{y}',coords.y).replace('{x}',coords.x);
+      (async()=>{
+        if(this.options.under){try{g.drawImage(await img(await tileBlob(fill(this.options.under))),0,0,256,256)}catch(e){}}
+        try{
+          const im=await img(await tileBlob(fill(this.options.tpl)));
+          const t=document.createElement('canvas');t.width=t.height=256;
+          const tg=t.getContext('2d',{willReadFrequently:true});tg.drawImage(im,0,0,256,256);
+          try{
+            const d=tg.getImageData(0,0,256,256),a=d.data;
+            for(let i=0;i<a.length;i+=4){const m=Math.max(a[i],a[i+1],a[i+2]);if(m<12)a[i+3]=m<5?0:Math.round((m-5)/7*255)}
+            tg.putImageData(d,0,0);
+          }catch(e){}                                              // tile sem CORS: fica como veio
+          g.drawImage(t,0,0);
+        }catch(e){}
+        done(null,c);
+      })();
+      return c;
+    }
+  });
+  return new SatTiles('',{pane:'radar',className:'rlayer',opacity:0,fadeAnimation:false,updateWhenZooming:false,updateWhenIdle:true,keepBuffer:2,tpl:url,under,...opts});
 };
 
 const WORKER=ATMO.base.replace('/v1','');
@@ -625,8 +656,8 @@ function radarShow(i){
     if(f.day){
       $('#rtime').innerHTML=`${d.toLocaleDateString(L,{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'})} · <em>${T2('daily','diário')}</em>`;
     }else{
-      const m=Math.round((d-Date.now())/6e4),t=d.toLocaleTimeString(L,{hour:'numeric',minute:'2-digit'});
-      const tail=f.fc?`<em>${T2('forecast','previsão')}</em> +${Math.max(m,0)} min`:m>-3?T2('now','agora'):m<-90?T2(`${(-m/60).toFixed(1)} h ago`,`há ${(-m/60).toFixed(1)} h`):T2(`${-m} min ago`,`há ${-m} min`);
+      const m=Math.round((d-Date.now())/6e4),t=m>720?d.toLocaleString(L,{weekday:'short',hour:'numeric',minute:'2-digit'}):d.toLocaleTimeString(L,{hour:'numeric',minute:'2-digit'});
+      const tail=f.fc?`<em>${T2('forecast','previsão')}</em> +${ccAhead(Math.max(m,0))}`:m>-3?T2('now','agora'):m<-90?T2(`${(-m/60).toFixed(1)} h ago`,`há ${(-m/60).toFixed(1)} h`):T2(`${-m} min ago`,`há ${-m} min`);
       $('#rtime').innerHTML=`${t} · ${tail}`;
     }
   }
@@ -713,8 +744,8 @@ const mapOpts = isPT
    radarStop();
    radarInit().catch(()=>{});
  };
- $('#rplay').onclick=()=>{if(tlOn()&&tlN){tlPlayToggle();return}radarPlay=!radarPlay;radarBtn();radarTick()};
- $('#rsl').oninput=e=>{if(tlOn()&&tlN){tlPlaying=false;tlPlayId++;radarPlay=false;radarBtn();tlSet(e.target.value);return}radarPlay=false;radarBtn();clearTimeout(radarTimer);radarShow(+e.target.value)};
+ $('#rplay').onclick=()=>{if(tlOn()&&tlN){tlPlayToggle();return}radarKick();radarPlay=!radarPlay;radarBtn();radarTick()};
+ $('#rsl').oninput=e=>{if(tlOn()&&tlN){tlPlaying=false;tlPlayId++;radarPlay=false;radarBtn();tlSet(e.target.value);return}radarKick();radarPlay=false;radarBtn();clearTimeout(radarTimer);radarShow(+e.target.value)};
  const rnc=$('#rnc');if(rnc)rnc.onclick=ncToggle;
  const rfront=$('#rfront');if(rfront)rfront.onclick=frontToggle;
  radarMap.on('moveend',()=>{                                        // saiu da área do nowcast: volta ao radar
@@ -760,9 +791,10 @@ async function radarLoadKind(k){
   ncDrop();
   clearRadarLayers();
   tlReset();
-  radarLayers=[];radarFrames=[];
+  radarLayers=[];radarFrames=[];radarLazy=false;
   radarKind=k;
   $$('#rsw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rk==k));
+  ccSwitchEnsure();
   radarPlay=!still;radarBtn();
   note.textContent='';$('#rtime').textContent='';
 
@@ -811,11 +843,21 @@ async function loadRainPT(stale){
 }
 
 /* ---- Rain: RainViewer (global) ---- */
+/* weather-maps.json via worker (/rv/meta): cache de borda de 60 s e cópia antiga se o RainViewer falhar; null → método antigo */
+async function rvViaWorker(){
+  try{
+    const r=await fetch(WORKER+'/rv/meta',{signal:AbortSignal.timeout(10000)});
+    if(!r.ok)return null;
+    const j=await r.json(),past=(j.radar&&j.radar.past)||[];
+    if(!j.host||!past.length)return null;
+    return {host:j.host,all:past.map(f=>({time:f.time*1000,path:f.path,fc:false}))};
+  }catch(e){return null}
+}
 async function loadRainGlobal(stale){
   const note=$('#rnote'),sl=$('#rsl'),pl=$('#rplay');
   sl.disabled=true;pl.disabled=true;
   note.textContent=tr('Loading RainViewer…');
-  const rv=await rainViewerLoad();
+  const rv=(await rvViaWorker())||(await rainViewerLoad());
   if(stale())return;
   if(!rv||!rv.all.length){note.textContent=tr('RainViewer unavailable right now.');return}
   const frames=rv.all.slice(-6);
@@ -988,25 +1030,390 @@ async function loadWind(stale){
   tlBarInit(stale);                                                // M2: barra de tempo (sem atmos fica desativada)
 }
 
-/* ---- Clouds (OpenWeatherMap) ---- */
-async function loadCloud(stale,isPT){
+/* ============ Clouds · modelo GFS (WebGL) + satélite observado (NASA GIBS) ============
+   Dois modos, escolhidos por um interruptor por baixo do âmbito (PT/Global):
+   • Modelo  · tiles próprios do GFS (PYTHON/gfs_clouds.py → Supabase → worker /gfs/clouds, /gfs/c/…). Cobertura baixa/média/alta/total
+               de 3 em 3 h até +72 h, interpolada no tempo e desenhada num único canvas WebGL: o campo de 0,5° ganha detalhe por ruído
+               fractal (mais oitavas ao aproximar), sombra projetada e relevo. O ruído é só cosmético: a cobertura em cada ponto é a do modelo.
+   • Observado · satélites geoestacionários do NASA GIBS (GOES-Leste, GOES-Oeste, Himawari), infravermelho colorido (topos frios = altos),
+               com GeoColor como alternativa. Cada tile escolhe o satélite mais próximo, por isso o mapa-múndi vira um mosaico.
+               O GIBS não tem Meteosat: a Europa a leste de ~6° E, África e o Índico ficam sem cobertura (o mapa-base aparece). */
+let cloudSrc=lsGet('cloudSrc')==='sat'?'sat':'gfs',radarLazy=false;
+const radarKick=()=>{if(radarLazy){radarLazy=false;radarWarm()}};
+const ccAhead=m=>m<120?m+' min':m<2880?Math.round(m/60)+' h':(m/1440).toFixed(1)+' d';
+
+const CC_VS='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+const CC_FS=`precision highp float;
+uniform vec2 uSize;
+uniform float uScale;
+uniform vec2 uCenter;
+uniform float uWorld;
+uniform vec2 uTex;
+uniform sampler2D uA;
+uniform sampler2D uB;
+uniform float uMix;
+uniform float uHrs;
+uniform float uOpacity;
+const float PI = 3.14159265;
+const float F0 = 0.22;
+float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
+float vnoise(vec2 p){
+  vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);
+  return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);
+}
+float fbm(vec2 p,float pxCycle){
+  float s=0.,w=0.,a=1.,wl=pxCycle;
+  for(int i=0;i<8;i++){
+    float fade=smoothstep(1.5,6.,wl);
+    s+=a*fade*vnoise(p);w+=a*fade;
+    p=p*2.03+vec2(7.1,3.7);a*=.5;wl*=.5;
+  }
+  return s/max(w,1e-3);
+}
+float loOf(float c){
+  if(c<.1)return mix(1.1,.75,c/.1);
+  if(c<.25)return mix(.75,.58,(c-.1)/.15);
+  if(c<.5)return mix(.58,.36,(c-.25)/.25);
+  if(c<.75)return mix(.36,.15,(c-.5)/.25);
+  if(c<.9)return mix(.15,-.02,(c-.75)/.15);
+  return mix(-.02,-.3,(c-.9)/.1);
+}
+float dens(float c,float n){
+  n=clamp((n-.5)*2.1+.5,0.,1.);
+  float lo=loOf(c);
+  return smoothstep(lo,lo+.26,n);
+}
+void over(inout vec3 rgb,inout float a,vec3 col,float al){rgb=col*al+rgb*(1.-al);a=al+a*(1.-al);}
+void main(){
+  vec2 px=vec2(gl_FragCoord.x/uScale,uSize.y-gl_FragCoord.y/uScale);
+  vec2 w=uCenter+px-.5*uSize;
+  float ny=clamp(PI*(1.-2.*w.y/uWorld),-3.1,3.1);
+  float lat=degrees(atan(.5*(exp(ny)-exp(-ny))));
+  float lon=w.x/uWorld*360.-180.;
+  float lon360=mod(lon+360.,360.);
+  vec2 uv=vec2(lon360/360.*(uTex.x-1.)/uTex.x+.5/uTex.x,(90.-lat)/180.*(uTex.y-1.)/uTex.y+.5/uTex.y);
+  vec4 c=clamp(mix(texture2D(uA,uv),texture2D(uB,uv),uMix)*2.55,0.,1.);
+  float comb=1.-(1.-c.r)*(1.-c.g)*(1.-c.b);
+  vec3 cov=c.rgb*clamp(c.a/max(comb,.02),0.,1.);
+  if(max(cov.r,max(cov.g,cov.b))<.004){gl_FragColor=vec4(0.);return;}
+  float cl=cos(radians(lat));
+  vec2 q=vec2((lon-uHrs*.30)*cl,lat)*F0;
+  float pxCycle=(1./F0)*(uWorld/360.);
+  float degPx=360./uWorld*F0;
+  vec2 qL=q,qM=q*1.15+vec2(17.3,5.1),qH=vec2(q.x*.42,q.y*1.1)+vec2(41.7,23.9);
+  float nL=fbm(qL,pxCycle),nM=fbm(qM,pxCycle*.87),nH=fbm(qH,pxCycle*2.3);
+  float dL=dens(cov.r,nL)*.94,dM=dens(cov.g,nM)*.86,dH=dens(cov.b,nH)*.62;
+  float nLl=fbm(qL+vec2(-1.,1.)*degPx*7.,pxCycle);
+  float lit=clamp(.5+(nL-nLl)*4.,0.,1.);
+  float shade=mix(.74,1.,lit)*mix(.86,1.,smoothstep(.3,.8,nL));
+  vec2 so=vec2(6.*cl,-8.)*degPx;
+  float sL=dens(cov.r,fbm(qL+so,pxCycle))*.94,sM=dens(cov.g,fbm(qM+so,pxCycle*.87))*.86;
+  float sh=clamp(max(sL,sM),0.,1.)*.24;
+  vec3 rgb=vec3(0.);float a=sh;
+  over(rgb,a,vec3(.88,.91,.96)*shade,dL);
+  over(rgb,a,vec3(.94,.95,.98)*mix(.86,1.,lit)*mix(.9,1.,smoothstep(.3,.8,nM)),dM);
+  over(rgb,a,vec3(1.,.985,.99),dH);
+  gl_FragColor=vec4(rgb,a)*uOpacity;
+}`;
+
+const CloudGL={
+  n:0,map:null,cv:null,gl:null,u:{},cur:null,ok:null,lost:false,scale:.65,
+  init(){
+    if(this.gl)return !this.lost;
+    if(this.ok===false)return false;
+    try{
+      const cv=document.createElement('canvas');
+      cv.className='rcloudgl';cv.setAttribute('role','presentation');
+      cv.style.cssText='position:absolute;left:0;top:0;pointer-events:none';
+      const gl=cv.getContext('webgl',{premultipliedAlpha:true,alpha:true,antialias:false,depth:false,stencil:false});
+      if(!gl)throw new Error('sem WebGL');
+      const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
+      const pr=gl.createProgram();
+      gl.attachShader(pr,sh(gl.VERTEX_SHADER,CC_VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,CC_FS));gl.linkProgram(pr);
+      if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pr));
+      gl.useProgram(pr);
+      gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+      const loc=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+      for(const n of ['uSize','uScale','uCenter','uWorld','uTex','uA','uB','uMix','uHrs','uOpacity'])this.u[n]=gl.getUniformLocation(pr,n);
+      gl.uniform1i(this.u.uA,0);gl.uniform1i(this.u.uB,1);
+      cv.addEventListener('webglcontextlost',e=>{e.preventDefault();this.lost=true});
+      this.cv=cv;this.gl=gl;this.ok=true;return true;
+    }catch(e){console.warn('[CloudGL]',e.message);this.ok=false;return false}
+  },
+  tex(f){
+    const gl=this.gl;if(f.tex)return f.tex;
+    const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,f.W,f.H,0,gl.RGBA,gl.UNSIGNED_BYTE,f.px);
+    return f.tex=t;
+  },
+  free(f){if(f&&f.tex&&this.gl&&!this.lost){this.gl.deleteTexture(f.tex)}if(f)f.tex=null},
+  attach(map){
+    if(this.map===map){this.n++;return}
+    if(this.map)this.detachAll();
+    this.map=map;this.n=1;
+    map.getPane('radar').appendChild(this.cv);
+    this._h=()=>this.draw();
+    this._zs=()=>{this.cv.style.visibility='hidden'};
+    this._ze=()=>{this.cv.style.visibility='visible';this.draw()};
+    map.on('move zoom resize viewreset',this._h);map.on('zoomstart',this._zs);map.on('zoomend',this._ze);
+  },
+  release(map){if(this.map!==map)return;if(--this.n<=0)this.detachAll()},
+  detachAll(){
+    const m=this.map;
+    if(m){try{m.off('move zoom resize viewreset',this._h);m.off('zoomstart',this._zs);m.off('zoomend',this._ze)}catch(e){}}
+    if(this.cv&&this.cv.parentNode)this.cv.parentNode.removeChild(this.cv);
+    this.map=null;this.n=0;this.cur=null;
+  },
+  draw(){
+    const m=this.map,c=this.cur,gl=this.gl;
+    if(!m||!c||!c._ready||this.lost||!gl)return;
+    const sz=m.getSize(),z=m.getZoom(),cw=Math.max(2,Math.round(sz.x*this.scale)),ch=Math.max(2,Math.round(sz.y*this.scale));
+    if(this.cv.width!==cw||this.cv.height!==ch){this.cv.width=cw;this.cv.height=ch}
+    this.cv.style.width=sz.x+'px';this.cv.style.height=sz.y+'px';
+    L.DomUtil.setPosition(this.cv,m.containerPointToLayerPoint([0,0]));
+    const world=256*Math.pow(2,z),cp=m.project(m.getCenter(),z),u=this.u;
+    gl.viewport(0,0,cw,ch);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.tex(c._A));
+    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,this.tex(c._B));
+    gl.uniform2f(u.uSize,sz.x,sz.y);gl.uniform1f(u.uScale,cw/sz.x);gl.uniform2f(u.uCenter,cp.x,cp.y);gl.uniform1f(u.uWorld,world);
+    gl.uniform2f(u.uTex,c._A.W,c._A.H);gl.uniform1f(u.uMix,c._b.mix);gl.uniform1f(u.uHrs,c._h);gl.uniform1f(u.uOpacity,c._op||.95);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+  }
+};
+
+/* manifesto + campos (um ficheiro de ~0,3 MB por hora de previsão; só se descarrega o que se vê, mais o intervalo seguinte) */
+const CC_MAXAGE=30*3600e3;
+let ccMan=null,ccManAt=0,ccManP=null;
+const ccF=new Map(),ccP=new Map();
+function ccDrop(){for(const f of ccF.values())CloudGL.free(f);ccF.clear();ccP.clear()}
+async function ccManifest(){
+  if(ccMan&&Date.now()-ccManAt<6e5)return ccMan;
+  if(ccManP)return ccManP;
+  ccManP=(async()=>{
+    try{
+      const r=await fetch(WORKER+'/gfs/clouds',{signal:AbortSignal.timeout(10000)});
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      const m=await r.json();
+      if(!m||m.v!==1||!(m.w>=8)||!(m.h>=8)||!/^\d{10}$/.test(m.run||'')||!Array.isArray(m.hours)||!m.hours.length)throw new Error('forma');
+      if(Date.now()-m.issued>CC_MAXAGE)throw new Error('desatualizado');
+      if(!ccMan||ccMan.run!==m.run)ccDrop();
+      ccMan=m;ccManAt=Date.now();return m;
+    }catch(e){console.warn('[Clouds]',e.message);return ccMan&&Date.now()-ccMan.issued<CC_MAXAGE?ccMan:null}
+    finally{ccManP=null}
+  })();
+  return ccManP;
+}
+async function ccField(hh){
+  const m=await ccManifest();if(!m)throw new Error('sem manifesto');
+  const k=m.run+'/'+hh;
+  if(ccF.has(k)){const v=ccF.get(k);ccF.delete(k);ccF.set(k,v);return v}
+  if(ccP.has(k))return ccP.get(k);
+  const p=(async()=>{
+    const r=await fetch(`${WORKER}/gfs/c/${m.run}/${String(hh).padStart(3,'0')}.bin`,{signal:AbortSignal.timeout(60000)});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    let ab=await r.arrayBuffer();
+    const h=new Uint8Array(ab,0,2);
+    if(h[0]===0x1f&&h[1]===0x8b)ab=await new Response(new Blob([ab]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    const u=new Uint8Array(ab),dv=new DataView(ab);
+    if(String.fromCharCode(u[0],u[1],u[2],u[3])!=='SKC1')throw new Error('formato');
+    const W=dv.getUint16(4,true),H=dv.getUint16(6,true),C=u[8],fl=u[9];
+    if(W!==m.w||H!==m.h||C!==4||u.length<16+4*W*H)throw new Error('dimensões');
+    const n=W*H,px=new Uint8Array(n*4);
+    for(let c=0;c<4;c++){
+      const o=16+c*n;
+      for(let r2=0;r2<H;r2++){
+        let a=0;const b=r2*W;
+        for(let i=0;i<W;i++){a=(fl&1)?(a+u[o+b+i])&255:u[o+b+i];px[(b+i)*4+c]=a}
+      }
+    }
+    return {k,px,W,H,tex:null};
+  })();
+  ccP.set(k,p);
+  try{
+    const v=await p;ccF.set(k,v);
+    while(ccF.size>8){const kk=ccF.keys().next().value;CloudGL.free(ccF.get(kk));ccF.delete(kk)}
+    return v;
+  }finally{ccP.delete(k)}
+}
+function ccBracket(m,h){
+  const a=m.hours;let k=0;
+  while(k+1<a.length&&a[k+1]<=h)k++;
+  const hA=a[k],hB=a[Math.min(k+1,a.length-1)];
+  return {hA,hB,mix:hB>hA?Math.min(1,Math.max(0,(h-hA)/(hB-hA))):0};
+}
+const ccRunMs=m=>Date.parse(`${m.run.slice(0,4)}-${m.run.slice(4,6)}-${m.run.slice(6,8)}T${m.run.slice(8,10)}:00:00Z`);
+/* horas (desde o ciclo) a mostrar: de hora a hora nas próximas 24 h, depois de 3 em 3 h até ao fim do modelo */
+function ccPlan(m){
+  const run=ccRunMs(m),a=m.hours,hMin=a[0],hMax=a[a.length-1];
+  const nowH=(Date.now()-run)/36e5,h0=Math.min(hMax,Math.max(hMin,Math.floor(nowH)));
+  const hs=[];
+  for(let h=h0;h<=Math.min(hMax,h0+24);h++)hs.push(h);
+  for(let h=Math.ceil((h0+25)/3)*3;h<=hMax;h+=3)hs.push(h);
+  return hs.map(h=>({h,time:run+h*36e5}));
+}
+let CloudFrame=null;
+function ccDefineLayer(){
+  if(CloudFrame)return;
+  CloudFrame=L.Layer.extend({
+    options:{pane:'radar',className:'rlayer rcloud'},
+    initialize(m,h){this._m=m;this._h=h;this._b=ccBracket(m,h);this._ready=false;this._loading=false;this._op=0},
+    onAdd(map){
+      CloudGL.attach(map);
+      this._loading=true;                                   // o radarShow() espera pelo evento 'load'
+      Promise.all([ccField(this._b.hA),ccField(this._b.hB)]).then(([A,B])=>{
+        if(!this._map)return;
+        this._A=A;this._B=B;this._ready=true;this._loading=false;this.fire('load');
+        const a=this._m.hours,k=a.indexOf(this._b.hB);          // pré-carrega o intervalo seguinte
+        if(k>=0&&k+1<a.length)ccField(a[k+1]).catch(()=>{});
+      }).catch(e=>{
+        console.warn('[Clouds]',e.message);this._loading=false;this.fire('load');
+        const n=$('#rnote');if(n)n.textContent=T2('Cloud data unavailable right now.','Dados de nuvens indisponíveis neste momento.');
+      });
+    },
+    onRemove(map){if(CloudGL.cur===this)CloudGL.cur=null;this._ready=false;CloudGL.release(map)},
+    setOpacity(op){this._op=op;if(op>0){CloudGL.cur=this;CloudGL.draw()}return this}
+  });
+}
+async function loadCloudGFS(stale,isPT,pre){
   const note=$('#rnote'),sl=$('#rsl'),pl=$('#rplay');
-  sl.disabled=true;pl.disabled=true;
-  note.textContent='Loading cloud layer…';
+  if(!CloudGL.init())return false;
+  const m=await ccManifest();
+  if(stale())return true;
+  if(!m)return false;
+  ccDefineLayer();
+  const plan=ccPlan(m),now=Date.now();
+  radarFrames=plan.map(f=>({time:f.time/1000,fc:f.time>now+18e5}));
+  radarLayers=plan.map(f=>new CloudFrame(m,f.h));
+  sl.disabled=false;pl.disabled=false;sl.max=plan.length-1;sl.value=0;
+  note.textContent=(pre?pre+' · ':'')+T2('Clouds · NOAA GFS model · low, mid and high layers · run '+m.run.slice(8)+' UTC','Nuvens · modelo NOAA GFS · camadas baixa, média e alta · ciclo das '+m.run.slice(8)+' UTC')+(isPT?' · Portugal':' · Global');
+  $('#rtime').textContent='';
+  radarPlay=false;radarShow(0);radarBtn();
+  return true;
+}
+
+/* ---- observado: mosaico de geoestacionários do GIBS ---- */
+const CC_GEO=[
+  {id:'GOES-East_ABI_Band13_Clean_Infrared',alt:'GOES-East_ABI_GeoColor',name:'GOES-East',lon:-75.2},
+  {id:'GOES-West_ABI_Band13_Clean_Infrared',alt:'GOES-West_ABI_GeoColor',name:'GOES-West',lon:-137},
+  {id:'Himawari_AHI_Band13_Clean_Infrared',alt:null,name:'Himawari',lon:140.7}
+];
+const CC_ARC=74;                                                    // além deste ângulo ao ponto subsatélite a imagem é demasiado oblíqua
+const geoArc=(la1,lo1,la2,lo2)=>{const r=Math.PI/180;return Math.acos(Math.max(-1,Math.min(1,Math.sin(la1*r)*Math.sin(la2*r)+Math.cos(la1*r)*Math.cos(la2*r)*Math.cos((lo1-lo2)*r))))/r};
+let GeoTiles=null;
+function ccGeoLayer(sets,nz,maxZoom){
+  GeoTiles=GeoTiles||L.TileLayer.extend({
+    createTile(coords,done){
+      const img=document.createElement('img');img.alt='';img.setAttribute('role','presentation');
+      const set=src=>{img.onload=()=>done(null,img);img.onerror=()=>done(null,img);img.src=src};
+      const n=Math.pow(2,coords.z),lon=(coords.x+.5)/n*360-180,lat=Math.atan(Math.sinh(Math.PI*(1-2*(coords.y+.5)/n)))*180/Math.PI;
+      let best=null,ba=CC_ARC;
+      for(const s of this.options.sets){const a=geoArc(lat,lon,0,s.lon);if(a<ba){ba=a;best=s}}
+      if(!best){set(BLANK);return img}
+      tileBlob(best.tpl.replace('{z}',coords.z).replace('{y}',coords.y).replace('{x}',coords.x)).then(set).catch(()=>set(BLANK));
+      return img;
+    }
+  });
+  return new GeoTiles('',{pane:'radar',className:'rlayer',opacity:0,fadeAnimation:false,updateWhenZooming:false,updateWhenIdle:true,keepBuffer:2,maxNativeZoom:nz,maxZoom,sets});
+}
+async function loadCloudObserved(stale,isPT){
+  const note=$('#rnote'),sl=$('#rsl'),pl=$('#rplay');
+  const sats=[];
+  await Promise.all(CC_GEO.map(async g=>{
+    for(const id of [g.id,g.alt].filter(Boolean)){
+      let j;try{j=await satInfo(id)}catch(e){continue}
+      if(!j||j.fallback||!j.found||!j.end||!j.stepMs||j.stepMs>=864e5||!j.tms)continue;
+      sats.push({g,id,j,end:Date.parse(j.end)-j.stepMs,nz:+((j.tms.match(/Level(\d+)/)||[0,7])[1]),ir:id===g.id});
+      return;
+    }
+  }));
+  if(stale())return true;
+  if(!sats.length)return false;
+  const N=6,dt=2*sats[0].j.stepMs,ref=Math.max(...sats.map(s=>s.end));
+  radarFrames=Array.from({length:N},(_,i)=>({time:(ref-(N-1-i)*dt)/1000,fc:false}));
+  const nz=Math.min(...sats.map(s=>s.nz));
+  radarLayers=radarFrames.map((_,i)=>ccGeoLayer(sats.map(s=>({lon:s.g.lon,tpl:satURL(s.id,s.j,s.end-(N-1-i)*(2*s.j.stepMs))})),nz,isPT?11:9));
+  sl.disabled=false;pl.disabled=false;sl.max=N-1;sl.value=N-1;
+  const names=sats.map(s=>s.g.name).join(' · '),ir=sats.some(s=>s.ir);
+  note.textContent='NASA GIBS · '+names+' · '+(ir?T2('clean infrared: colder, higher cloud tops stand out','infravermelho: topos de nuvem mais frios e altos destacam-se'):'GeoColor')+' · '+T2('no coverage over Europe east of 6°E, Africa and the Indian Ocean','sem cobertura na Europa a leste de 6° E, África e Índico');
+  try{radarMap.attributionControl.addAttribution('satellite <a href="https://earthdata.nasa.gov/gibs" target="_blank" rel="noopener">NASA GIBS</a>')}catch(e){}
+  radarPlay=false;radarShow(N-1);radarBtn();radarLazy=true;
+  return true;
+}
+
+/* ---- OpenWeatherMap (legado, só se o worker tiver OWM_KEY) ---- */
+async function loadCloudOWM(stale,isPT){
+  const note=$('#rnote'),sl=$('#rsl');
   let ok=false;
   try{ok=(await fetch(WORKER+'/clouds/0/0/0.png')).ok}catch(e){}
-  if(stale())return;
-  if(!ok){
-    note.textContent=tr('Cloud layer needs OWM_KEY, showing satellite instead.');
-    isoStop();
-    return loadSat(stale);
-  }
-  radarLayers=[mkLayer(WORKER+'/clouds/{z}/{x}/{y}.png',
-    {maxNativeZoom:6,maxZoom:isPT?11:9,className:'rlayer rcloud'})];
+  if(stale())return true;
+  if(!ok)return false;
+  radarLayers=[mkLayer(WORKER+'/clouds/{z}/{x}/{y}.png',{maxNativeZoom:6,maxZoom:isPT?11:9,className:'rlayer rcloud'})];
   radarFrames=[{}];sl.max=0;
   note.textContent=tr('Clouds · OpenWeatherMap')+(isPT?' · Portugal':' · Global');
   $('#rtime').textContent='Current';
   radarShow(0);radarBtn();
+  return true;
+}
+
+/* ---- Clouds: modelo (GFS) ⇄ observado (satélite) ---- */
+async function loadCloud(stale,isPT){
+  const note=$('#rnote'),sl=$('#rsl'),pl=$('#rplay');
+  sl.disabled=true;pl.disabled=true;
+  note.textContent=T2('Loading cloud layer…','A carregar nuvens…');
+  let pre='';
+  if(cloudSrc==='sat'){
+    if(await loadCloudObserved(stale,isPT))return;
+    if(stale())return;
+    pre=T2('No live satellite imagery available, showing the model','Sem satélite em direto, a mostrar o modelo');
+  }
+  if(await loadCloudGFS(stale,isPT,pre))return;
+  if(stale())return;
+  if(await loadCloudOWM(stale,isPT))return;
+  if(stale())return;
+  note.textContent=T2('Cloud model unavailable, showing satellite instead.','Modelo de nuvens indisponível, a mostrar o satélite.');
+  isoStop();
+  return loadSat(stale);
+}
+
+/* interruptor Modelo / Observado: clona o estilo do seletor PT/Global (#rscope) */
+function ccCloneStyles(){
+  if(document.getElementById('rcsrc-css'))return;
+  let css='';
+  const grab=rules=>{for(const r of rules){
+    try{
+      if(r.selectorText&&r.selectorText.includes('#rscope'))css+=r.cssText.replace(/#rscope/g,'#rcsrc')+'\n';
+      else if(r.cssRules&&r.conditionText!==undefined)css+='@media '+r.conditionText+'{'+[...r.cssRules].filter(x=>x.selectorText&&x.selectorText.includes('#rscope')).map(x=>x.cssText.replace(/#rscope/g,'#rcsrc')).join('')+'}\n';
+    }catch(e){}
+  }};
+  for(const s of document.styleSheets){try{grab(s.cssRules)}catch(e){}}
+  const st=document.createElement('style');st.id='rcsrc-css';st.textContent=css;document.head.appendChild(st);
+}
+function ccSwitchEnsure(){
+  let el=$('#rcsrc');
+  if(radarKind!=='cloud'){if(el)el.style.display='none';return}
+  const sc=$('#rscope');if(!sc)return;
+  if(!el){
+    ccCloneStyles();
+    el=sc.cloneNode(false);el.id='rcsrc';el.removeAttribute('hidden');
+    const b0=sc.querySelector('button');
+    [['gfs',T2('Model','Modelo')+' · GFS'],['sat',T2('Observed','Observado')+' · '+T2('satellite','satélite')]].forEach(([k,t])=>{
+      const b=b0?b0.cloneNode(false):document.createElement('button');
+      b.type='button';b.removeAttribute('data-rs');b.removeAttribute('id');b.dataset.cs=k;b.textContent=t;el.appendChild(b);
+    });
+    sc.insertAdjacentElement('afterend',el);
+    el.onclick=e=>{
+      const b=e.target.closest('[data-cs]');
+      if(!b||b.dataset.cs===cloudSrc)return;
+      cloudSrc=b.dataset.cs;lsSet('cloudSrc',cloudSrc);radarLoadKind('cloud');
+    };
+  }
+  el.style.display='';
+  el.setAttribute('aria-label',T2('Cloud source','Fonte das nuvens'));
+  el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cs===cloudSrc));
 }
 
 /* ---- Satellite (NASA GIBS true colour, idêntico nos dois âmbitos) ---- */
@@ -1038,7 +1445,7 @@ async function satBest(){
     const [id,name]=SAT_PREF[0];
     pick={id,name,j:await satInfo(id),end:0,fb:true};
   }
-  satPick={at:Date.now(),...pick};
+  satPick={at:Date.now(),...pick,alt:(good[0]&&good[1])?good[1]:null};
   return satPick;
 }
 async function loadSat(stale){
@@ -1059,12 +1466,13 @@ async function loadSat(stale){
   const times=Array.from({length:N},(_,i)=>end-(N-1-i)*j.stepMs).filter(t=>t>=start);
   const nz=+((j.tms.match(/Level(\d+)/)||[0,9])[1]);
   radarFrames=times.map(t=>({time:t/1000,fc:false,day:daily}));
-  radarLayers=times.map(t=>mkLayer(satURL(pick.id,j,t),{maxNativeZoom:nz,maxZoom:9}));
+  const alt=daily&&pick.alt&&pick.alt.j.stepMs>=864e5?pick.alt:null;                  // 2.º produto por baixo: fecha as lacunas
+  radarLayers=times.map(t=>mkSatLayer(satURL(pick.id,j,t),alt?satURL(alt.id,alt.j,Math.min(t,alt.end)):null,{maxNativeZoom:nz,maxZoom:9}));
   sl.disabled=false;pl.disabled=false;sl.max=times.length-1;
   sl.value=times.length-1;
   note.textContent='NASA '+pick.name+' · '+T2('true colour','cor real')+' · '+(daily?T2('daily composite','compósito diário'):T2('30 min frames','imagens de 30 min'));
   radarShow(times.length-1);
-  radarPlay=false;radarBtn();radarWarm();
+  radarPlay=false;radarBtn();radarLazy=true;                          // só a frame visível; as outras carregam no 1.º play/arrastar
 }
 
 /* ============ Temperature radar (Open-Meteo · free, no key) ============ */
@@ -1753,3 +2161,7 @@ function isoStop(){
   }
   isoOld.clear();isoGrp=null;
 }
+
+// "Do you see yonder cloud that's almost in shape of a camel?
+//  ... By th' mass, and 'tis like a camel indeed."
+// — William Shakespeare, Hamlet, Act III, Scene II

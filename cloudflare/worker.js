@@ -151,7 +151,7 @@ async function handle(request, env, ctx, url) {
   }
 
   // ---- ROTAS METEOROLÓGICAS: limite em memória por IP ------------------
-  const cls = /^\/(clouds|owm|rv)\//.test(p) ? ['tiles', 900] : p.startsWith('/gfs/') ? ['gfs', 240] : p === '/grid' ? ['grid', 150] : (p === '/marine' || p === '/normals') ? ['om', 40] : ['misc', 120];
+  const cls = /^\/(clouds|owm|rv)\//.test(p) ? ['tiles', 2400] : p.startsWith('/gfs/') ? ['gfs', 240] : p === '/grid' ? ['grid', 150] : (p === '/marine' || p === '/normals') ? ['om', 40] : ['misc', 120];
   const lim = memLimit(cls[0] + '|' + sec.ipHash, cls[1], 60000);
   if (lim.retry) {
     if (lim.severe) recordFailure(sec, 'flood', cls[0], 3);
@@ -203,7 +203,8 @@ async function handle(request, env, ctx, url) {
       { status: latest ? 200 : 502, headers: { ...cors, 'Content-Type': 'application/json' } });
   }
 
-  const GIBS_OK = ['GOES-East_ABI_GeoColor', 'GOES-West_ABI_GeoColor', 'IMERG_Precipitation_Rate_30min',
+  const GIBS_OK = ['GOES-East_ABI_GeoColor', 'GOES-West_ABI_GeoColor',
+                   'GOES-East_ABI_Band13_Clean_Infrared', 'GOES-West_ABI_Band13_Clean_Infrared', 'Himawari_AHI_Band13_Clean_Infrared', 'IMERG_Precipitation_Rate_30min',
                    'VIIRS_SNPP_CorrectedReflectance_TrueColor', 'VIIRS_NOAA20_CorrectedReflectance_TrueColor',
                    'VIIRS_NOAA21_CorrectedReflectance_TrueColor', 'MODIS_Terra_CorrectedReflectance_TrueColor',
                    'MODIS_Aqua_CorrectedReflectance_TrueColor'];
@@ -277,10 +278,11 @@ async function handle(request, env, ctx, url) {
   }
 
   const rv = p.match(/^\/rv\/([A-Za-z0-9_]{4,40})\/256\/(\d+)\/(\d+)\/(\d+)\/(\d+)\/(\d_\d)\.png$/);
-  if (rv) return rvRoute(rv, cors);
+  if (rv) return rvRoute(rv, cors, ctx);
+  if (p === '/rv/meta') return rvMetaRoute(cors, ctx);
 
   if (p === '/boot') return bootRoute(url, env, cors);
-  if (p === '/gfs/manifest' || p.startsWith('/gfs/f/') || p.startsWith('/gfs/a/')) return gfsRoute(p, env, cors);
+  if (p === '/gfs/manifest' || p === '/gfs/clouds' || p.startsWith('/gfs/f/') || p.startsWith('/gfs/a/') || p.startsWith('/gfs/c/')) return gfsRoute(p, env, cors);
   if (p === '/pressure') return pressureRoute(env, cors);
   if (p === '/marine') return marineRoute(url, env, cors);
   if (p === '/normals') return normalsRoute(url, env, cors);
@@ -1788,6 +1790,19 @@ async function gfsRoute(p, env, cors) {
       if (!r.ok) return new Response(JSON.stringify({ error: 'sem dados' }), { status: 404, headers: jh });
       return new Response(r.body, { headers: { ...jh, 'Cache-Control': 'public, max-age=300' } });
     }
+    // nuvens (GFS 0,5°): /gfs/clouds → clouds.json · /gfs/c/<ciclo>/<hhh>.bin → <ciclo>/c/<hhh>.bin.gz (imutável)
+    if (p === '/gfs/clouds') {
+      const rc = await get('clouds.json', 300);
+      if (!rc.ok) return new Response(JSON.stringify({ error: 'sem dados' }), { status: 404, headers: jh });
+      return new Response(rc.body, { headers: { ...jh, 'Cache-Control': 'public, max-age=300' } });
+    }
+    const cm = /^\/gfs\/c\/(\d{10})\/(\d{3})\.bin$/.exec(p);
+    if (cm) {
+      const rcm = await get(`${cm[1]}/c/${cm[2]}.bin.gz`, 31536000);
+      if (!rcm.ok) return new Response(JSON.stringify({ error: 'sem dados' }), { status: 404, headers: jh });
+      return new Response(rcm.body, { headers: { ...cors, 'Content-Type': 'application/octet-stream',
+        'Cache-Control': 'public, max-age=31536000, immutable' } });
+    }
     // atmos (SLA2): /gfs/a/<ciclo>/<mapa m006_wind | perfil p_r3c11 | histórico h_r3c11>.bin → <ciclo>/a/<nome>.bin.gz, imutável
     const am = /^\/gfs\/a\/(\d{10})\/(m\d{3}_(?:wind|temp|pmsl)|[ph]_r[0-5]c(?:[0-9]|1[01]))\.bin$/.exec(p);
     if (am) {
@@ -1809,19 +1824,88 @@ async function gfsRoute(p, env, cors) {
   }
 }
 
-/* ===== /rv — tiles do RainViewer via worker ===== */
-async function rvRoute(m, cors) {
+/* ===== /rv — tiles do RainViewer via worker =====
+   Desde 2026 o RainViewer limita a ~100 pedidos/IP/minuto (zoom máx. 7) e responde 429 acima disso.
+   Os caminhos agora são hashes (/v2/radar/<hash>/…), por isso cada tile é imutável. Daí:
+     1. Cache de borda explícita (Cache API): cada tile sai do RainViewer UMA vez por datacenter, seja qual for o número de visitantes.
+        (O antigo cf.cacheTtl cacheava TODAS as respostas, incluindo 429 — um 429 ficava preso 1 h. Agora só se guarda 200 e 404.)
+     2. Single-flight: pedidos iguais em simultâneo na mesma instância partilham um único fetch.
+     3. 429 a montante: 2 novas tentativas com atraso + jitter; se persistir, "arrefecimento" curto (503 + Retry-After, nunca 429 para o cliente).
+   /rv/meta → weather-maps.json (cache 60 s, stale até 1 h se o RainViewer falhar). */
+const RV_FLIGHT = new Map();
+let RV_COOL = 0;
+const rvSleep = ms => new Promise(r => setTimeout(r, ms));
+async function rvFetchUpstream(url) {
+  let last = null;
+  for (let a = 0; a < 3; a++) {
+    if (a) await rvSleep(300 * a + Math.random() * 250);
+    let r;
+    try { r = await fetch(url, { headers: { 'User-Agent': 'SkyLab/1.0 (+https://loripori.github.io/SkyLab)' }, signal: AbortSignal.timeout(9000), cf: { cacheTtl: 0 } }); }
+    catch (e) { last = { status: 502 }; continue; }
+    if (r.status === 429) {
+      const ra = parseInt(r.headers.get('Retry-After') || '', 10);
+      RV_COOL = Date.now() + Math.min(Math.max((ra > 0 ? ra : 4) * 1000, 3000), 20000);
+      last = { status: 429 };
+      continue;
+    }
+    if (r.ok) return { status: 200, buf: await r.arrayBuffer(), type: r.headers.get('Content-Type') || 'image/png' };
+    if (r.status === 404 || r.status === 403) return { status: 404, buf: new ArrayBuffer(0), type: 'text/plain' };
+    last = { status: r.status };
+  }
+  return last || { status: 502 };
+}
+async function rvRoute(m, cors, ctx) {
   const [, id, z, x, y, scheme, opts] = m;
-  if (+z > 8) return new Response('zoom', { status: 400, headers: cors });
-  let r;
-  try {
-    r = await fetch(`https://tilecache.rainviewer.com/v2/radar/${id}/256/${z}/${x}/${y}/${scheme}/${opts}.png`,
-      { cf: { cacheTtl: 3600, cacheEverything: true } });
-  } catch (e) { return new Response('upstream unreachable', { status: 502, headers: cors }); }
-  const h = new Headers(r.headers);
-  for (const [k, v] of Object.entries(cors)) h.set(k, v);
-  if (r.ok) h.set('Cache-Control', 'public, max-age=3600');
-  return new Response(r.body, { status: r.status, headers: h });
+  if (+z > 7) return new Response('zoom', { status: 400, headers: cors });          // o RainViewer só tem tiles até ao zoom 7
+  const key = new Request(`https://skylab-cache.invalid/rv/${id}/${z}/${x}/${y}/${scheme}/${opts}`);
+  const cache = caches.default;
+  const out = (status, buf, type, tag, extra) => new Response(status === 200 ? buf : null, { status, headers: { ...cors,
+    'Content-Type': type, 'X-RV': tag, 'Cache-Control': status === 200 ? 'public, max-age=86400, immutable' : 'public, max-age=60', ...(extra || {}) } });
+  const hit = await cache.match(key);
+  if (hit) return out(hit.status === 200 ? 200 : 404, hit.status === 200 ? await hit.arrayBuffer() : null, hit.headers.get('Content-Type') || 'image/png', 'hit');
+  if (Date.now() < RV_COOL) return out(503, null, 'text/plain', 'cool', { 'Retry-After': String(Math.ceil((RV_COOL - Date.now()) / 1000)) });
+  const fk = key.url;
+  let fl = RV_FLIGHT.get(fk);
+  if (!fl) {
+    fl = rvFetchUpstream(`https://tilecache.rainviewer.com/v2/radar/${id}/256/${z}/${x}/${y}/${scheme}/${opts}.png`)
+      .finally(() => RV_FLIGHT.delete(fk));
+    RV_FLIGHT.set(fk, fl);
+  }
+  const u = await fl;
+  if (u.status === 200 || u.status === 404) {
+    const body = u.status === 200 ? u.buf.slice(0) : null;
+    ctx.waitUntil(cache.put(key, new Response(body, { status: u.status === 200 ? 200 : 404,
+      headers: { 'Content-Type': u.type, 'Cache-Control': u.status === 200 ? 'public, max-age=86400' : 'public, max-age=120' } })));
+  }
+  if (u.status === 200) return out(200, u.buf, u.type, 'miss');
+  if (u.status === 404) return out(404, null, 'text/plain', 'miss');
+  return out(503, null, 'text/plain', 'err' + u.status, { 'Retry-After': '4' });
+}
+async function rvMetaRoute(cors, ctx) {
+  const key = new Request('https://skylab-cache.invalid/rv/meta');
+  const stale = new Request('https://skylab-cache.invalid/rv/meta-stale');
+  const cache = caches.default;
+  const jh = { ...cors, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=60' };
+  const hit = await cache.match(key);
+  if (hit) return new Response(hit.body, { headers: { ...jh, 'X-RV': 'hit' } });
+  let body = null;
+  if (Date.now() >= RV_COOL) {
+    try {
+      const r = await fetch('https://api.rainviewer.com/public/weather-maps.json', { signal: AbortSignal.timeout(8000), cf: { cacheTtl: 0 } });
+      if (r.ok) body = await r.text();
+      else if (r.status === 429) RV_COOL = Date.now() + 5000;
+    } catch (e) {}
+  }
+  if (body) {
+    ctx.waitUntil(Promise.all([
+      cache.put(key, new Response(body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' } })),
+      cache.put(stale, new Response(body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' } }))
+    ]));
+    return new Response(body, { headers: { ...jh, 'X-RV': 'miss' } });
+  }
+  const old = await cache.match(stale);
+  if (old) return new Response(old.body, { headers: { ...jh, 'X-RV': 'stale' } });
+  return new Response(JSON.stringify({ error: 'upstream' }), { status: 503, headers: { ...jh, 'Cache-Control': 'no-store', 'Retry-After': '5' } });
 }
 
 /* ═══════════ SKYSCORE — motor de pontuação (colar IGUAL no app.js e no worker.js) ═══════════ */
@@ -2289,3 +2373,7 @@ async function maybeSky(env, s, w) {
   }
   return false;
 }
+
+// "How poor are they that have not patience!
+//  What wound did ever heal but by degrees?"
+// — William Shakespeare, Othello, Act II, Scene III
