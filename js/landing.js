@@ -218,11 +218,18 @@ function lxUpgradeLanding(root) {
   lxInitTerminal(root);
 }
 function lxInitTerminal(root) {
-  if (!window.SkyTerm || !SkyTerm.Terminal) return;
+  /* SkyTerm is a top-level `const` in terminal.js (a global lexical binding, not a window property),
+     so `window.SkyTerm` is always undefined. Checking it here silently skipped this whole init:
+     the input had no keydown handler and its transparent text had no highlight layer. */
+  if (typeof SkyTerm === 'undefined' || typeof SkyTerm.Terminal !== 'function') return;
   const outEl = $('#lxTermOutput', root), inEl = $('#lxTermInput', root);
   if (!outEl || !inEl) return;
   lxLandingTerminal = new SkyTerm.Terminal({ outEl: outEl, inEl: inEl, psEl: $('#lxTermPs1', root), scrollEl: $('#lxTermBody', root), historyKey: 'lxTermHistory', submitHandler: function (line, terminal) { return lxSubmitLandingCommand(line, terminal, root); } });
   lxUpdateTerminalAccess(root);
+  const bodyEl = $('#lxTermBody', root);
+  if (bodyEl) bodyEl.addEventListener('click', function () {
+    if (lxLandingTerminal && !lxLandingTerminal.busy && !getSelection().toString()) inEl.focus();
+  });
   const request = lxLandingTerminal.exec('fetch -loc 38.7223,-9.1393', { recordHistory: false });
   request.then(function () { const state = $('#lxTermState', root); if (state) state.textContent = lxLandingTerminal.ctx ? T2('LISBON · CONTEXT READY', 'LISBOA · CONTEXTO PRONTO') : T2('REQUEST FAILED · TRY FETCH -LOC LISBON', 'ERRO NA CONSULTA · TENTA FETCH -LOC LISBON'); }).catch(function () { const state = $('#lxTermState', root); if (state) state.textContent = T2('REQUEST FAILED · TRY FETCH -LOC LISBON', 'ERRO NA CONSULTA · TENTA FETCH -LOC LISBON'); });
 }

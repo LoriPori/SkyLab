@@ -99,7 +99,7 @@
   transition:transform .5s cubic-bezier(.3,1.3,.5,1)}
 .td-node{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;padding:0;border-radius:50%!important;
   justify-content:center;border:2px solid var(--nc2)!important;background:var(--nc1)!important;color:var(--nc2)!important;
-  transform:rotate(var(--a)) translateX(66px) rotate(calc(var(--a) * -1));transition:box-shadow .2s ease!important}
+  transform:rotate(var(--td-a,-90deg)) translateX(66px) rotate(calc(var(--td-a,-90deg) * -1));transition:box-shadow .2s ease!important}
 .td-node i{font-style:normal;font-size:17px;line-height:1;transition:transform .18s ease}
 .td-node:hover i,.td-node:focus-visible i{transform:scale(1.28)}
 .td-node:hover,.td-node:focus-visible{box-shadow:0 0 0 4px color-mix(in srgb,var(--nc2) 26%,transparent)}

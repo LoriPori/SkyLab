@@ -1981,7 +1981,10 @@ function termSyncTheme(){
    nodes.dataset.sig = sig;
    nodes.innerHTML = list.map((t, i) => {
     const lab = pt ? t.pt : t.en;
-    return `<button type="button" class="td-node${t.id === active.id ? ' on' : ''}" role="radio" aria-checked="${t.id === active.id}" data-theme="${t.id}" style="--a:${-90 + i * step}deg;--nc1:${t.c1};--nc2:${t.c2}" title="${esc(lab)}" aria-label="${esc(lab)}"><i aria-hidden="true">${t.ico}</i></button>`;
+    /* --a is the app's global temperature-colour variable (forced with !important on html.xmas).
+       Reusing it here made the nodes' angle resolve to a colour, so `transform` became invalid and
+       every node stacked on the same spot — only the last one (dark/night) could be clicked. */
+    return `<button type="button" class="td-node${t.id === active.id ? ' on' : ''}" role="radio" aria-checked="${t.id === active.id}" data-theme="${t.id}" style="--td-a:${-90 + i * step}deg;--nc1:${t.c1};--nc2:${t.c2}" title="${esc(lab)}" aria-label="${esc(lab)}"><i aria-hidden="true">${t.ico}</i></button>`;
    }).join('');
   }else{
    nodes.querySelectorAll('.td-node').forEach(b => {
