@@ -16,13 +16,20 @@ let termInst = null, termClockT = null;
 function isUserAuth(){
  return !!(currentUser && currentUser.username && currentToken);
 }
-
+/* Shared HTML-escaping helper — used by terminal shell functions at module scope */
+function esc(s){
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 const SkyTerm = (() => {
 'use strict';
 
 /* ---------- config & tiny helpers ---------- */
 const CFG = { mock:false, cacheMs:10*60*1000, histMax:200, version:'1.0' };
-const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 /* cores da linha de comandos (como o pip): 1.º termo = comando, -x / --xx = opção (esbatida), resto = argumentos */
 const hlCmd = line => { let first = true;
  return String(line).replace(/("[^"]*"?|'[^']*'?|\s+|\S+)/g, t => {
