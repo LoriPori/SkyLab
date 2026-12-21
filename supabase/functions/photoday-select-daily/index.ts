@@ -81,10 +81,26 @@ function toBase64(buf: Uint8Array): string {
   for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000));
   return btoa(s);
 }
+function secureRandomInt(maxExclusive: number): number {
+  if (!Number.isInteger(maxExclusive) || maxExclusive <= 0) {
+    throw new Error("maxExclusive must be a positive integer");
+  }
+
+  const range = 0x1_0000_0000; // 2^32
+  const limit = Math.floor(range / maxExclusive) * maxExclusive;
+  const buf = new Uint32Array(1);
+
+  while (true) {
+    crypto.getRandomValues(buf);
+    const x = buf[0];
+    if (x < limit) return x % maxExclusive;
+  }
+}
+
 function shuffle<T>(a: T[]): T[] {
   const out = [...a];
   for (let i = out.length - 1; i > 0; i--) {
-    const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1);
+    const j = secureRandomInt(i + 1);
     [out[i], out[j]] = [out[j], out[i]];
   }
   return out;
