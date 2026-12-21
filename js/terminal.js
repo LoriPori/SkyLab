@@ -1865,9 +1865,8 @@ const termQuickCount = () => TERM_QUICK.reduce((n, g) => n + g.items.length, 0);
 const termDeckPt = () => typeof LANG !== 'undefined' && LANG === 'pt';
 const termDeckXmas = () => typeof XmasTerm !== 'undefined' && !!XmasTerm && typeof XmasTerm.inSeason === 'function' && !!XmasTerm.inSeason();
 
-/* The selector halo always advances clockwise. Jumping straight to `-90 + idx * step`
-   made, e.g., the last theme -> first theme spin anticlockwise by two steps. Keep a
-   running angle and advance by whole steps forward instead. */
+/* Keep a running angle for the dial pointer and take the shortest route to the
+   selected node: a 2-step move on a 3-node wheel travels -120deg, not +240deg. */
 let termHaloIdx = null, termHaloAngle = 0, termHaloStep = 0, termHaloSig = '';
 
 /* ---- quick-command palette: three category columns, type-to-filter, Enter runs, Shift+Enter edits ---- */
@@ -1969,11 +1968,17 @@ function termSyncTheme(){
  if(termHaloIdx === null || termHaloStep !== step || termHaloSig !== sig){
   termHaloAngle = target;                                      /* first paint / theme-set change: snap */
  }else if(idx !== termHaloIdx){
-  termHaloAngle += ((idx - termHaloIdx + list.length) % list.length) * step;  /* forward only */
+  const forward = (idx - termHaloIdx + list.length) % list.length;
+  const shortest = forward > list.length / 2 ? forward - list.length : forward;
+  termHaloAngle += shortest * step;                            /* shortest signed route */
  }
  termHaloIdx = idx; termHaloStep = step; termHaloSig = sig;
- const stops = list.map((t, i) => `${t.c2} ${i * step}deg ${(i + 1) * step}deg`).join(',');
- const ring = `conic-gradient(from ${-step / 2}deg,${stops})`;
+ const gap = 6;
+ const stops = list.map((t, i) => {
+  const a = i * step + gap / 2, b = (i + 1) * step - gap / 2;
+  return `${t.c2} ${a}deg ${b}deg, transparent ${b}deg ${Math.min(360, b + gap)}deg`;
+ }).join(',');
+ const ring = `conic-gradient(from ${-step / 2}deg,${stops})`;  /* conic 0deg is up, so segment centres line up with the nodes */
  dial.style.setProperty('--ring', ring);
  dial.style.setProperty('--sel', termHaloAngle + 'deg');
  dial.style.setProperty('--cur1', active.c1);
@@ -2049,6 +2054,7 @@ function termRelabelChrome(){
   const cpl = $('#cliCopyLbl'); if(cpl) cpl.textContent = t('Copy last','Copiar último');
  }
  const ci = $('#cliIn'); if(ci) ci.setAttribute('aria-label', t('Terminal command','Comando do terminal'));
+ const th = $('#cliThemeHead'); if(th) th.textContent = t('Terminal theme','Tema do terminal');
  termRenderPalette();
  termSyncTheme();
 }
@@ -2110,9 +2116,10 @@ function termShell(){
       <span class="td-dial-sw" id="cliThemeSwatch" aria-hidden="true"></span><span class="td-dial-lbl" id="cliThemeLbl">${_t('Theme','Tema')}</span>
      </button>
      <div class="td-wheel-pop" id="cliThemeWheel" role="radiogroup" aria-label="${_t('Terminal theme','Tema do terminal')}" hidden>
+      <div class="td-wheel-head" aria-hidden="true"><i></i><span id="cliThemeHead">${_t('Terminal theme','Tema do terminal')}</span><i></i></div>
       <div class="td-wheel" id="cliThemeDial">
        <div class="td-wheel-ring" aria-hidden="true"></div>
-       <span class="td-wheel-halo" aria-hidden="true"></span>
+       <span class="td-wheel-active" aria-hidden="true"></span>
        <div class="td-wheel-nodes" id="cliThemeNodes"></div>
        <div class="td-wheel-hub" aria-hidden="true"><span class="td-wheel-hub-ico" id="cliThemeHubIco">◐</span><span class="td-wheel-hub-lbl" id="cliThemeHub">Modern</span></div>
       </div>
