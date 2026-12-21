@@ -1865,6 +1865,11 @@ const termQuickCount = () => TERM_QUICK.reduce((n, g) => n + g.items.length, 0);
 const termDeckPt = () => typeof LANG !== 'undefined' && LANG === 'pt';
 const termDeckXmas = () => typeof XmasTerm !== 'undefined' && !!XmasTerm && typeof XmasTerm.inSeason === 'function' && !!XmasTerm.inSeason();
 
+/* The selector halo always advances clockwise. Jumping straight to `-90 + idx * step`
+   made, e.g., the last theme -> first theme spin anticlockwise by two steps. Keep a
+   running angle and advance by whole steps forward instead. */
+let termHaloIdx = null, termHaloAngle = 0, termHaloStep = 0, termHaloSig = '';
+
 /* ---- quick-command palette: three category columns, type-to-filter, Enter runs, Shift+Enter edits ---- */
 function termRenderPalette(){
  const list = $('#cliPaletteList'); if(!list) return;
@@ -1959,10 +1964,18 @@ function termSyncTheme(){
  const dial = $('#cliThemeDial'); if(!dial) return;
  const pt = termDeckPt();
  const { list, active, idx, step } = termDeckState();
+ const sig = list.map(t => t.id).join('|');
+ const target = -90 + idx * step;
+ if(termHaloIdx === null || termHaloStep !== step || termHaloSig !== sig){
+  termHaloAngle = target;                                      /* first paint / theme-set change: snap */
+ }else if(idx !== termHaloIdx){
+  termHaloAngle += ((idx - termHaloIdx + list.length) % list.length) * step;  /* forward only */
+ }
+ termHaloIdx = idx; termHaloStep = step; termHaloSig = sig;
  const stops = list.map((t, i) => `${t.c2} ${i * step}deg ${(i + 1) * step}deg`).join(',');
  const ring = `conic-gradient(from ${-step / 2}deg,${stops})`;
  dial.style.setProperty('--ring', ring);
- dial.style.setProperty('--sel', (-90 + idx * step) + 'deg');
+ dial.style.setProperty('--sel', termHaloAngle + 'deg');
  dial.style.setProperty('--cur1', active.c1);
  dial.style.setProperty('--cur2', active.c2);
  const trg = $('#cliThemeBtn');
@@ -1976,7 +1989,6 @@ function termSyncTheme(){
  }
  const nodes = $('#cliThemeNodes');
  if(nodes){
-  const sig = list.map(t => t.id).join('|');
   if(nodes.dataset.sig !== sig){
    nodes.dataset.sig = sig;
    nodes.innerHTML = list.map((t, i) => {
