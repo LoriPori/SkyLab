@@ -243,3 +243,4 @@ let qs=(()=>{
  return qNew();
 })();
 const qSave=()=>lsSet('qz3',qs);
+if(typeof i18nFacts==='function')i18nFacts();

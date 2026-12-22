@@ -16,7 +16,6 @@ const OWM_KINDS={wind:{
  grad:'linear-gradient(90deg,#38b060 0%,#8cd050 12%,#f0e046 25%,#f6a63a 40%,#e8543a 60%,#aa1028 100%)'
 }};
 let radarMap,radarKey='',radarLayers=[],radarFrames=[],radarIdx=0,radarTimer,radarPlay=!still,radarKind='rain',radarMeta=null,radarMetaT=0,radarTok=0,leafletP;
-let radarScope = lsGet('radarScope') || 'pt';
 let radarKT=0;
 const BLANK='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
@@ -485,7 +484,7 @@ const mkSatLayer=(url,under,opts)=>{
   return new SatTiles('',{pane:'radar',className:'rlayer',opacity:0,fadeAnimation:false,updateWhenZooming:false,updateWhenIdle:true,keepBuffer:2,tpl:url,under,...opts});
 };
 
-const WORKER=ATMO.base.replace('/v1','');
+/* WORKER and radarScope are declared in core.js (shared with eager scripts) */
 /* (SAT_ID was a fixed layer; the satellite tab now picks the freshest product — see SAT_PREF) */
 
 function loadLeaflet(){

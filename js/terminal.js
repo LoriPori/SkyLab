@@ -1570,6 +1570,7 @@ SkyTerm.commands.register('storms', {
     out.dim('Reading the shared Hurricane Tracker feed…');
 
     // Same cache, requests, data and ordering as the tracker.
+    if(typeof hurrGet!=='function'&&typeof SkyLazy!=='undefined') await SkyLazy.ensure('warnings');
     const tracker = await hurrGet(!!flags.refresh);
 
     if (!tracker || !Array.isArray(tracker.storms)) {

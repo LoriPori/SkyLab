@@ -89,10 +89,21 @@ const IPMA_TO_WMO={
 };
 
 /* ============ shared helpers (kept here so feature scripts can be lazy-loaded) ============ */
+/* helpers shared with lazy scripts (facts/privacy/warnings load later) */
+const escH=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hav=(a,b,c,d)=>{const r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 12742*Math.asin(Math.sqrt(x))};
+const CONTACT_EMAIL='skylab.support@gmail.com';
+const WORKER='https://aged-mountain-a883.lourencoalvesfonseca2011.workers.dev';
+let radarScope=lsGet('radarScope')||'pt';   // 'pt' | 'global' (shared with radar.js / render.js)
+/* temperature formatting used by tabs/hero too (sky-explained.js is lazy) */
+const Traw=c=>unit=='c'?c:c*9/5+32; // igual a T(), mas sem arredondar (mantém casas decimais)
+const dec1=v=>(LANG==='pt'?v.toFixed(1).replace('.',','):v.toFixed(1));
+const decT=v=>{const n=Traw(v);return LANG==='pt'?n.toFixed(1).replace('.',','):n.toFixed(1)}; // valor ABSOLUTO de temperatura, 1 casa decimal, sensível à unidade
+const decDT=v=>{const n=unit=='c'?v:v*9/5;return LANG==='pt'?n.toFixed(1).replace('.',','):n.toFixed(1)}; // DIFERENÇA de temperatura (sem +32!), sensível à unidade
 const T2=(en,pt)=>LANG==='pt'?pt:en;
 const pMSL=()=>{const c=data.current;return isFinite(c.pressure_msl)?c.pressure_msl:c.surface_pressure};
 const dayN=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
-const dailyFact=()=>DAILY[((dayN()%DAILY.length)+DAILY.length)%DAILY.length];
+const dailyFact=()=>{ if(typeof DAILY==='undefined'||!Array.isArray(DAILY)||!DAILY.length) return null; return DAILY[((dayN()%DAILY.length)+DAILY.length)%DAILY.length]; };
 async function fetchJSON(url, headers, timeoutMs = 12000) {
     const ac = new AbortController();
     const t = setTimeout(() => {
@@ -141,26 +152,36 @@ a11yApply();
 /* ============ lazy feature loader ============ */
 const SkyLazy=(()=>{
  const G={
-  app:['js/sky-explained.js','js/atmos.js','js/hero.js','js/tabs.js','js/render.js','js/nowcast.js','js/radar.js','js/orb.js','js/skyscore.js'],
+  /* app = only what the first forecast paint needs (Today tab + hero). */
+  app:['js/hero.js','js/tabs.js','js/render.js','js/orb.js','js/skyscore.js'],
+  /* secondary tabs (Radar / Sky explained / Science atmosphere) load on demand or after first paint */
+  'app-tabs':['js/sky-explained.js','js/atmos.js','js/nowcast.js','js/radar.js'],
+  facts:['js/facts.js'],
+  warnings:['js/warnings.js'],
+  privacy:['js/privacy.js'],
   terminal:['js/terminal.js','js/xmas-terminal.js'],
-  photoday:['js/vendor/gsap.min.js','js/vendor/ScrollTrigger.min.js','js/photoday.js','js/photoday-hero.js'],
+  photoday:['js/vendor/gsap.min.js','js/vendor/ScrollTrigger.min.js','js/photoday.js','js/photoday-hero.js','js/photoday-report.js','js/photoday-upload.js','js/photoday-share.js'],
   prefs:['js/prefs-page.js']
  };
  const state={},done={},hooks={};
- function load(src){
-  return new Promise((res,rej)=>{
-   const s=document.createElement('script');
-   s.src=src; s.async=false; s.dataset.lazy=src;
-   s.onload=()=>res();
-   s.onerror=()=>{ s.remove(); rej(new Error('Failed to load '+src)); };
-   document.head.appendChild(s);
-  });
- }
  function ensure(name){
   if(state[name]) return state[name];
   const list=G[name]||[];
   state[name]=(async()=>{
-   for(const src of list){ if(!document.querySelector('script[data-lazy="'+src+'"]')) await load(src); }
+   /* Append every script at once with async=false: the browser downloads them in parallel but still
+      executes them in insertion order, so classic-script dependencies keep working (no serial RTTs). */
+   const waits=[];
+   for(const src of list){
+    if(document.querySelector('script[data-lazy="'+src+'"]')) continue;
+    waits.push(new Promise((res,rej)=>{
+     const s=document.createElement('script');
+     s.src=src; s.async=false; s.dataset.lazy=src;
+     s.onload=()=>res();
+     s.onerror=()=>{ s.remove(); rej(new Error('Failed to load '+src)); };
+     document.head.appendChild(s);
+    }));
+   }
+   await Promise.all(waits);
    done[name]=true;
    (hooks[name]||[]).forEach(fn=>{ try{fn()}catch(e){ console.warn('[lazy]',name,e); } });
    hooks[name]=[];
@@ -173,6 +194,55 @@ const SkyLazy=(()=>{
  }
  return { ensure, on, has:n=>!!done[n] };
 })();
+
+/* after the first forecast paint, fetch the secondary tabs + warnings in the background (skipped on Save-Data) */
+function warmAfterPaint(){
+ if(typeof navigator!=='undefined'&&navigator.connection&&navigator.connection.saveData)return;
+ const run=()=>{ SkyLazy.ensure('app-tabs').catch(()=>{}); SkyLazy.ensure('warnings').catch(()=>{}); SkyLazy.ensure('facts').catch(()=>{}); };
+ /* wait for the load event + a short pause so background scripts never compete with the hero image/fonts */
+ const sched=()=>setTimeout(()=>{ if('requestIdleCallback' in window) requestIdleCallback(run,{timeout:4000}); else run(); },1500);
+ if(document.readyState==='complete') sched(); else addEventListener('load',sched,{once:true});
+}
+
+/* warnings.js (IPMA warnings + hurricane tracker) is lazy: queue the latest place until it loads */
+let __ipmaArg=null,__ipmaQueued=false;
+function ipmaUpdate(p){
+ if(window.__ipmaUpdateReal){ window.__ipmaUpdateReal(p); return; }
+ if(p==null) return;                                   // landing clears the pill; nothing to fetch yet
+ __ipmaArg=p; __ipmaQueued=true;
+ SkyLazy.ensure('warnings').then(function(){ if(__ipmaQueued&&window.__ipmaUpdateReal){ __ipmaQueued=false; window.__ipmaUpdateReal(__ipmaArg); } }).catch(function(){});
+}
+document.addEventListener('click',function(e){
+ if(window.__warningsReady)return;
+ const t=e.target&&e.target.closest&&e.target.closest('#hbtn,#wrn');
+ if(!t)return;
+ e.preventDefault(); e.stopImmediatePropagation();
+ SkyLazy.ensure('warnings').then(function(){ t.click(); }).catch(function(){});
+},true);
+
+/* privacy.js is lazy: load it on [data-priv] click or when the hash is #privacy */
+function openPrivacy(){
+ SkyLazy.ensure('privacy').then(function(){ if(typeof window.__openPrivacyReal==='function') window.__openPrivacyReal(); }).catch(function(){});
+}
+document.addEventListener('click',function(e){
+ const b=e.target&&e.target.closest&&e.target.closest('[data-priv]');
+ if(!b||window.__privacyReady)return;
+ e.preventDefault();
+ openPrivacy();
+});
+function __privacyHash(){ if(location.hash==='#privacy') SkyLazy.ensure('privacy').catch(function(){}); }
+addEventListener('hashchange',__privacyHash);
+__privacyHash();
+
+/* forecast ticker (lives here, not in the lazy privacy page) */
+function startTicker(){
+ clearInterval(tickT);const el=$('#tk');if(!el)return;
+ if(typeof factPool!=='function'){ SkyLazy.ensure('facts').then(function(){ if(data&&$('#tk')) startTicker(); }).catch(function(){}); return; }
+ const pool=factPool();tI=data?0:Math.floor(Math.random()*pool.length);
+ const put=()=>{const f=pool[tI%pool.length];el.dataset.i=tI%pool.length;el.innerHTML=`<span class="spark">✦</span><b>${f[1]}</b><span class="tkb">${f[2].split('. ')[0].replace(/\.$/,'')}.</span>`;tI++};
+ put();
+ tickT=setInterval(()=>{const e=$('#tk');if(!e)return clearInterval(tickT);e.classList.add('out');setTimeout(()=>{put();e.classList.remove('out')},still?0:380)},8000);
+}
 
 /* Preferences & Accessibility page: lazy-loaded on first open */
 function openPrefsPage(){

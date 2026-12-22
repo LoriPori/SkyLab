@@ -1,6 +1,5 @@
 /* Skylab · privacy.js — privacy page (#privacy) · load order 12/28 (classic script, shared global scope) */
 /* ============ Privacidade / Privacy — página própria (#privacy), no estilo do Skylab; abre a partir de qualquer [data-priv] ============ */
-const CONTACT_EMAIL='skylab.support@gmail.com';
 function privacyHTML(pt){
  const L=(en,p)=>pt?p:en,m=`<a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>`;
  const ck='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -81,10 +80,4 @@ async function worldFetch(lats,lons,daily){
   }
   throw last;
 }
-function startTicker(){
- clearInterval(tickT);const el=$('#tk');if(!el)return;
- const pool=factPool();tI=data?0:Math.floor(Math.random()*pool.length);
- const put=()=>{const f=pool[tI%pool.length];el.dataset.i=tI%pool.length;el.innerHTML=`<span class="spark">✦</span><b>${f[1]}</b><span class="tkb">${f[2].split('. ')[0].replace(/\.$/,'')}.</span>`;tI++};
- put();
- tickT=setInterval(()=>{const e=$('#tk');if(!e)return clearInterval(tickT);e.classList.add('out');setTimeout(()=>{put();e.classList.remove('out')},still?0:380)},8000);
-}
+window.__openPrivacyReal=openPrivacy;window.__privacyReady=true;

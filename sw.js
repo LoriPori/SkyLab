@@ -1,7 +1,7 @@
-const C='skylab-v38';   // sobe sempre que mudares index.html / styles.css / js/: apaga a cache antiga no 'activate'
+const C='skylab-v39';   // sobe sempre que mudares index.html / styles.css / js/: apaga a cache antiga no 'activate'
 const KEEP=/^skylab-atmos/;   // cache dos tiles GFS (gerida pelo js/atmos.js, não pelo SW): nunca a apagues aqui
 /* Critical shell precached on install; every other same-origin static asset is cached on first use. */
-const SHELL=['./','index.html','styles.css','landing.css','terminal-deck.css','early.js','js/core.js','js/crdt.js','js/theme.js','js/i18n.js','js/data.js','js/landing.js','js/warnings.js','js/account.js','js/start.js','js/nowcast_worker.js','js/nowcast_wasm.wasm','fonts/schibsted-grotesk.woff2'];
+const SHELL=['./','index.html','skylab.min.css','skylab.min.js','early.js','js/paint.js','js/boot.js','fonts/schibsted-grotesk.woff2'];
 self.addEventListener('install',e=>{
  self.skipWaiting();
  e.waitUntil(caches.open(C).then(c=>Promise.all(SHELL.map(u=>c.add(u).catch(()=>{})))));

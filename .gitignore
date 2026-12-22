@@ -1,2 +1,4 @@
 .workbuddy-ai/
 rust/nowcast/target/
+node_modules/
+dist/

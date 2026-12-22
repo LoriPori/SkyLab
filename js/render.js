@@ -26,6 +26,7 @@ lastKey=key;
    theme(c.temperature_2m,k);if(mode!==k)fxSet(k);
    startTicker();loadExtras();loadXtra();checkAlerts();
    if(typeof ncHero==='function')setTimeout(ncHero,1400);
+   if(typeof warmAfterPaint==='function')warmAfterPaint();
    document.title=`${T(c.temperature_2m)}° ${place.name} — Skylab`;
    return;
   }
@@ -36,6 +37,7 @@ lastKey=key;
   setTab(tab);loadExtras();loadXtra();
   checkAlerts();
   if(typeof ncHero==='function')setTimeout(ncHero,1400);
+  if(typeof warmAfterPaint==='function')warmAfterPaint();
   document.title=`${T(c.temperature_2m)}° ${place.name} — Skylab`;
   if(fresh){
    window.scrollTo({ top: 0, behavior: 'instant' });
