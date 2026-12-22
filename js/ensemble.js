@@ -90,18 +90,6 @@ const SkyEns=(()=>{
   const label=total===0||wet===0||pct<5?'<5%':pct>95?'>95%':Math.round(pct/5)*5+'%';
   return{wet,total,pct:+pct.toFixed(1),label,runs:`${wet} of ${total} runs`};
  }
- /* banda centrada no valor mostrado (IPMA/Open-Meteo): low = shown + (p10 − p50) · high = shown + (p90 − p50) */
- function bandFor(day,shownHigh,shownLow){
-  if(!day||!day.tmax||!day.tmin)return null;
-  const x=day.tmax,n=day.tmin;
-  const hi0=shownHigh+(x.p10-x.p50),hi1=shownHigh+(x.p90-x.p50);
-  const lo0=shownLow+(n.p10-n.p50),lo1=shownLow+(n.p90-n.p50);
-  if(![hi0,hi1,lo0,lo1].every(Number.isFinite))return null;
-  return{highLow:+hi0.toFixed(2),highHigh:+hi1.toFixed(2),lowLow:+lo0.toFixed(2),lowHigh:+lo1.toFixed(2),
-   low:+Math.min(lo0,hi0).toFixed(2),high:+Math.max(hi1,lo1).toFixed(2),
-   p10max:x.p10,p50max:x.p50,p90max:x.p90,p10min:n.p10,p50min:n.p50,p90min:n.p90};
- }
-
  /* ---------- valores diários por membro + estatísticas ----------
    Devolve {cycle, members:31, days:[{date, windows:[f…], members:{apcp[31], tmax[31], tmin[31]}, rain:{wet,total,pct,label,runs}, tmax:{p10,p50,p90}, tmin:{…}}], byDate} */
  async function daily(lat,lon,opts){
@@ -168,5 +156,5 @@ const SkyEns=(()=>{
   return res;
  }
 
- return{CACHE_NAME,manifest,daily,rainStats,percentile,percentiles,bandFor,spaghetti,pointTile,cycleMs};
+ return{CACHE_NAME,manifest,daily,rainStats,percentile,percentiles,spaghetti,pointTile,cycleMs};
 })();
