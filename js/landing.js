@@ -250,11 +250,16 @@ function lxObservePhotoday(root) {
   const el = $('#photoday', root);
   if (!el) return;
   if (window.PhotodayHero) { lxMountPhotoday(); return; }
+  /* The section starts with [hidden] (zero size), so observing it directly never fires an intersection.
+     Watch the visible section right before it instead, with the same 400px margin. */
+  let anchor = el.previousElementSibling;
+  while (anchor && anchor.hidden) anchor = anchor.previousElementSibling;
+  if (!anchor) anchor = el.parentNode;
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) { if (entry.isIntersecting) { io.disconnect(); lxEnsurePhotoday(); } });
     }, { rootMargin: '400px 0px' });
-    io.observe(el);
+    io.observe(anchor);
   } else setTimeout(lxEnsurePhotoday, 1200);
 }
 function lxInitTerminal(root) {
