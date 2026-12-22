@@ -272,6 +272,7 @@ SkyLab stands on the shoulders of these open services. Thank you!
 | 🌧️ | [RainViewer](https://www.rainviewer.com/) | Radar tiles |
 | ☁️ | [OpenWeatherMap](https://openweathermap.org/) | Cloud, wind and temperature tiles |
 | 🌐 | [NOAA/NCEP GFS](https://www.nco.ncep.noaa.gov/pmb/products/gfs/) | Multi-level/multi-hour atmosphere tiles, wind, temperature, PMSL, skew-T profiles and back-trajectories (public domain) |
+| 🌊 | [NOAA/NCEP GEFS](https://www.nco.ncep.noaa.gov/pmb/products/gens/) | 31-member ensemble tiles: chance of rain, temperature spread and 500 hPa spaghetti (public domain) |
 | ⚠️ | [IPMA](https://www.ipma.pt/) | Portuguese weather warnings |
 | 🌀 | [NHC](https://www.nhc.noaa.gov/) and [GDACS](https://www.gdacs.org/) | Tropical storms |
 | 🌼 | [Atmospore / PollenAPI](https://pollenapi.com/) | Pollen data |

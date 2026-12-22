@@ -1,2 +1,4 @@
 .workbuddy-ai/
 rust/nowcast/target/
+__pycache__/
+node_modules/
