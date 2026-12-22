@@ -187,7 +187,7 @@ ${k==='uv'?`<div class="m-uvbar" style="margin:14px 0 8px" aria-hidden="true"><i
   if(l){setLang(l.dataset.l);setTimeout(()=>{if(openId==='mMenu')$('#mMenuB').innerHTML=menuHTML()},60);return}
   if(!a)return;const k=a.dataset.act;
   if(k==='snd'){const s=$('#snd');if(s)s.click();a.setAttribute('aria-pressed',s&&s.getAttribute('aria-pressed')==='true');return}
-   if(k==='skj'){skjOpen();return}
+   if(k==='skj'){const open=()=>{if(typeof skjOpen==='function')skjOpen()};if(typeof skjOpen==='function')open();else if(typeof SkyLazy!=='undefined')SkyLazy.ensure('app').then(open).catch(()=>{});return}
   closeSheets();
   if(k==='loc')return locate();
   if(k==='sur')return surprise();
@@ -405,8 +405,12 @@ ${k==='uv'?`<div class="m-uvbar" style="margin:14px 0 8px" aria-hidden="true"><i
   const al=e.target.closest('#mAlert');if(al){e.stopPropagation();const w=$('#wrn');if(w)w.click();return}
  });
  window.addEventListener('pagehide',()=>closeSheets());
- const _render=render;render=function(){_render();afterRender()};
- const _setTab=setTab;setTab=function(k){_setTab(k);afterTab(k)};
+ function installAppHooks(){
+  if(window.__skyMAppHooked)return;window.__skyMAppHooked=true;
+  const _render=render;render=function(){_render();afterRender()};
+  const _setTab=setTab;setTab=function(k){_setTab(k);afterTab(k)};
+ }
+ if(typeof SkyLazy!=='undefined')SkyLazy.on('app',installAppHooks);
  const _landing=landing;landing=function(){_landing();afterLanding()};
  window.SkyM={sheet,cities,afterRender,afterTab};
  if(!data&&$('#hero.land'))afterLanding();

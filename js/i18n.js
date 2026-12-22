@@ -545,6 +545,7 @@ function setLang(l){
  trTree(document.body);paintLang(true);
  if(typeof updateAuthUI === 'function') updateAuthUI();
  if(typeof pvRender==='function'&&$('#privPage')&&!$('#privPage').hidden){const p=$('#privPage');p.dataset.lang=l;pvRender()}
+ if(typeof prefsPageRefresh==='function')prefsPageRefresh();
  if(typeof authModalOpen!=='undefined'&&authModalOpen&&typeof authSetMode==='function')authSetMode(authMode);
  if(typeof hOpen!=='undefined'&&hOpen&&typeof hurrPaint==='function')hurrPaint();
  if(typeof favOpen!=='undefined'&&favOpen&&typeof favPaint==='function')favPaint(false);

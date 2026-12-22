@@ -144,11 +144,13 @@
 
 .terms-page .pv-logo .lg {
   display: inline-block;
-  width: 24px;
-  height: 24px;
+  flex: none;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fff 0 8%, #8cdaff 10% 25%, #2087c4 47%, #15466f 72%);
-  box-shadow: inset -3px -3px 6px rgba(7,38,78,.35), 0 2px 8px rgba(10,30,60,.24);
+  background: #f5b942;
+  border: 1px solid rgba(11,30,51,.18);
+  box-shadow: none;
 }
 
 .terms-page .pv-seg {

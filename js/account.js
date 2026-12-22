@@ -158,7 +158,7 @@ function prefsApplied(){
   try{
     if((l==='pt'||l==='en') && l!==LANG) setLang(l);
     if(u==='c'||u==='f'){ lsSet('unitPick',u); if(u!==unit) setUnit(u,false,true); }
-    if(termInst){
+    if(typeof termInst!=='undefined'&&termInst&&typeof SkyTerm!=='undefined'){
       const h = lsGet('termHist'); termInst.history = Array.isArray(h) ? h.slice(-SkyTerm.CFG.histMax) : []; termInst.hIdx = termInst.history.length;
       const th = lsGet('termTheme'); if(th) SkyTerm.setTheme(th);
     }
@@ -308,6 +308,9 @@ function authSetMode(mode){
   if($('#authDividerTxt')) $('#authDividerTxt').textContent = LANG==='pt'?'ou com email':'or with email';
   if($('#lblEmail')) $('#lblEmail').textContent = LANG==='pt'?'Email':'Email';
   if($('#lblPassword')) $('#lblPassword').textContent = LANG==='pt'?'Palavra-passe':'Password';
+  if($('#prefsRowLbl')) $('#prefsRowLbl').textContent = LANG==='pt'?'Preferências e Acessibilidade':'Preferences & Accessibility';
+  if($('#prefsRowDesc')) $('#prefsRowDesc').textContent = LANG==='pt'?'Unidades, idioma, movimento e contraste':'Units, language, motion and contrast';
+  if($('#prefsLinkTxt')) $('#prefsLinkTxt').textContent = LANG==='pt'?'Preferências e Acessibilidade':'Preferences & Accessibility';
 
   $('#authTabSignup').classList.toggle('active',isUp);
   $('#authTabSignup').setAttribute('aria-selected',isUp);
@@ -442,6 +445,11 @@ function authShell(){
     </label>
     <span class="auth-prog-state">→</span>
    </div>
+   <button type="button" class="auth-prog auth-prefs-row" id="prefsOpenBtn" data-prefs-open>
+    <span class="auth-prog-btn" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2.2" fill="currentColor" stroke="none"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2.2" fill="currentColor" stroke="none"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="10" cy="18" r="2.2" fill="currentColor" stroke="none"/></svg></span>
+    <span class="auth-prog-txt"><b id="prefsRowLbl">Preferences &amp; Accessibility</b><span id="prefsRowDesc">Units, language, motion and contrast</span></span>
+    <span class="auth-prog-state" aria-hidden="true">→</span>
+   </button>
    <div class="auth-profile-actions">
     <button type="button" class="pill solid big auth-logout-btn" id="authLogoutBtn">Terminar Sessão</button>
     <button type="button" class="pill solid big auth-delete-btn" id="authDeleteBtn">Apagar Conta</button>
@@ -538,6 +546,7 @@ function authShell(){
     <span id="authSwitchMsg">Já tens conta?</span>
     <button type="button" class="auth-switch-link" id="authSwitchLink">Iniciar sessão</button>
    </div>
+   <p class="auth-prefs-prompt"><button type="button" class="auth-switch-link" data-prefs-open><span id="prefsLinkTxt">Preferences &amp; Accessibility</span></button></p>
   </div>
  </div>`;
   document.body.appendChild(ov);
@@ -640,6 +649,7 @@ function initAuthInputs(){
   }
 
   $('#authBtn').onclick=()=>authModalOpen?authClose():authOpen();
+  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-prefs-open]');if(!b)return;e.preventDefault();authClose();if(typeof openPrefsPage==='function')openPrefsPage()});
   $('#authClose').onclick=authClose;
   $('#authTabSignup').onclick=()=>authSetMode('signup');
   $('#authTabSignin').onclick=()=>authSetMode('signin');
@@ -647,9 +657,9 @@ function initAuthInputs(){
 
   // Terminar Sessão
   $('#authLogoutBtn').onclick=async()=>{
-    termClose();
+    if(typeof termClose==='function')termClose();
     pushDisable(currentToken);                       // desliga as notificações push deste dispositivo
-    if(termInst){termInst.history=[];termInst.hIdx=0}// o histórico de comandos não fica para o próximo utilizador
+    if(typeof termInst!=='undefined'&&termInst){termInst.history=[];termInst.hIdx=0}// o histórico de comandos não fica para o próximo utilizador
     stopUserWeatherLoop();
     const tok=currentToken;
     currentUser=null;

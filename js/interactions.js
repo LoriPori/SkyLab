@@ -156,6 +156,6 @@ document.addEventListener('keydown',e=>{
  if(e.key=='h'){lsSet('place',null);landing()}
  if(data&&'1234567'.includes(e.key)&&e.key)setTab(TABS[+e.key-1][0]);
 });
-addEventListener('load',moveInd);
+addEventListener('load',()=>{if(typeof moveInd==='function')moveInd()});
 setInterval(()=>{if(place&&!document.hidden&&navigator.onLine&&tab!='radar')show(place.lat,place.lon,place.name,place.sub)},6e5);   // não reconstrói o radar a meio
 addEventListener('online',()=>{if(place)show(place.lat,place.lon,place.name,place.sub)});

@@ -1,7 +1,7 @@
 /* Skylab · sky-explained.js — Céu Explicado: pattern detection, Iberia, isobars, hand-drawn diagrams · load order 08/28 (classic script, shared global scope) */
 /* ============ Céu Explicado: deteção de padrões ============ */
 const dec1=v=>(LANG==='pt'?v.toFixed(1).replace('.',','):v.toFixed(1));
-const T2=(en,pt)=>LANG==='pt'?pt:en;
+/* T2 is defined in core.js so landing/initial scripts can use it before this file is lazy-loaded */
 const Traw=c=>unit=='c'?c:c*9/5+32; // igual a T(), mas sem arredondar (mantém casas decimais)
 const decT=v=>{const n=Traw(v);return LANG==='pt'?n.toFixed(1).replace('.',','):n.toFixed(1)}; // valor ABSOLUTO de temperatura, 1 casa decimal, sensível à unidade
 const decDT=v=>{const n=unit=='c'?v:v*9/5;return LANG==='pt'?n.toFixed(1).replace('.',','):n.toFixed(1)}; // DIFERENÇA de temperatura (sem +32!), sensível à unidade
@@ -294,7 +294,7 @@ Object.assign(PT,{
 
 /* ============ Céu Explicado × isóbaras ============ */
 /* Usa o MESMO campo de pressão do mapa (isoCache + gridLoad + isoBuild), por isso o A/B que vês no radar é o A/B que o Céu Explicado conhece. */
-const pMSL=()=>{const c=data.current;return isFinite(c.pressure_msl)?c.pressure_msl:c.surface_pressure};   // pressão ao nível do mar (a de superfície engana em locais altos)
+/* pMSL is defined in core.js (shared with mobile.js) */
 const SYN_Z=6;                                                     // passo de 5°: escala regional
 let synMemo={k:'',t:0,a:null},synBusy=false;
 const synKey=()=>place.lat.toFixed(2)+','+place.lon.toFixed(2);

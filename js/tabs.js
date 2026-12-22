@@ -4,10 +4,7 @@ const TABS=[['today','Today'],['week','Week'],['radar','Radar'],['uv','UV'],['ai
 function shell(){
  return`<div class="tabs" role="tablist" id="tabs"><i class="ind" id="ind"></i>${TABS.map(([k,n])=>`<button class="tab" role="tab" data-t="${k}" aria-selected="${k==tab}">${n}</button>`).join('')}</div><div id="pane"></div>`;
 }
-function moveInd(){
- const b=$('.tab[aria-selected=true]'),i=$('#ind');if(!b||!i)return;
- i.style.left=b.offsetLeft+'px';i.style.width=b.offsetWidth+'px';
-}
+/* moveInd is defined in core.js (used by interactions.js on load) */
 const PANES={today:()=>todayPane(),week:()=>weekPane(),radar:()=>radarPane(),uv:()=>uvPane(),air:()=>airPane(),sky:()=>skyPane(),sci:()=>sciPane()};
 const INIT={today:()=>{scrub();loadStation()},radar:()=>radarInit().catch(()=>{}),sci:()=>{sciAtmInit();trajInit()},sky:()=>{if(typeof trajInit==='function')trajInit();if(typeof synInit==='function')synInit()}};
 function setTab(k){
@@ -910,24 +907,7 @@ async function loadAir(){
 /* Pollen: Atmospore first, Open-Meteo as fallback */
 const LVL=['Low','Moderate','High','Very high'];
 const pLevel=v=>v<=20?0:v<=50?1:v<=100?2:3;
-async function fetchJSON(url, headers, timeoutMs = 12000) {
-    const ac = new AbortController();
-    const t = setTimeout(() => {
-        try {
-            ac.abort(new DOMException('Timeout', 'TimeoutError'));
-        } catch (_) {
-            ac.abort();
-        }
-    }, timeoutMs);
-
-    try {
-        const r = await fetch(url, { headers, signal: ac.signal });
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        return await r.json();
-    } finally {
-        clearTimeout(t);
-    }
-}
+/* fetchJSON is defined in core.js (used by initial scripts ipma/warnings) */
 let speciesMeta=lsGet('speciesMeta');
 const RISK={low:0,moderate:1,high:2,'very high':3};
 const sig={aqi:null,pollen:null};
@@ -1021,8 +1001,7 @@ async function loadPollen(){
 }
 
 /* --- Science --- */
-const dayN=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};   // nº do dia (hora local)
-const dailyFact=()=>DAILY[((dayN()%DAILY.length)+DAILY.length)%DAILY.length];
+/* dayN and dailyFact are defined in core.js (used by landing.js before tabs.js loads) */
 function dailyHTML(isNew){
  const f=dailyFact(),dt=new Date().toLocaleDateString(LOC(),{day:'numeric',month:'long'});
  const title=LANG==='pt'&&f[3]?f[3][0]:f[1];

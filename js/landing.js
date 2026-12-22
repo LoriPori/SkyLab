@@ -21,12 +21,13 @@ function lxFactHTML(){
 }
 function lxHTML(){
  const image=lxChristmas()?'imgs/landing/winter-landing-image.png':'imgs/landing/landing-image.jpg';
+ const heroWebp=lxChristmas()?'imgs/landing/hero-winter.webp':'imgs/landing/hero-summer.webp';
  const worlds=LX_WORLD.map((c,i)=>`<button class="lx-city" type="button" data-lx-city="${i}"><span>${escH(tr(c[0]))}</span><b data-temp="${i}">—°</b></button>`).join('');
  const sources=LX_SOURCES.map(s=>`<li><a href="${s[1]}" target="_blank" rel="noopener noreferrer"><span>${s[0]}</span><small>${T2(s[2][0],s[2][1])}</small>${LX_ARROW}</a></li>`).join('');
  const fact=lxFactHTML();
  const christmas='';
  return`<div class="lx-landing" id="lnx">
-  <section class="lx-hero" aria-labelledby="lxTitle"><img class="lx-hero-photo" src="${image}" alt="" fetchpriority="high" decoding="async">
+  <section class="lx-hero" aria-labelledby="lxTitle"><picture class="lx-hero-media"><source type="image/webp" srcset="${heroWebp}"><img class="lx-hero-photo" src="${image}" alt="" width="1376" height="768" fetchpriority="high" decoding="async"></picture>
   <div class="lx-hero-brand"><span class="lx-mark" aria-hidden="true"><svg viewBox="0 0 36 36"><ellipse cx="18" cy="18" rx="15" ry="6.5" transform="rotate(-34 18 18)" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="18" cy="18" r="2.3" fill="currentColor"/><path d="m9 8 1.2 2.4L13 11l-2.8.8L9 14l-1.1-2.2L5 11l2.9-.6z" fill="currentColor"/></svg></span><span>SkyLab</span></div>
    <button class="lx-hero-account" type="button" data-lx-account><span>${lxAccountLabel()}</span></button>
    <div class="lx-hero-content"><h1 id="lxTitle">${T2('The sky,','O céu,')}<br><em>${T2('explained.','explicado.')}</em></h1><p>${T2('Weather is the story. Science is the why.','O tempo é a história. A ciência explica porquê.')}</p><div class="lx-hero-actions"><button class="lx-primary" type="button" data-lx-scroll>${T2('Explore your sky','Explora o teu céu')} ${LX_ARROW}</button><button class="lx-ghost" type="button" data-locate>${LX_PIN}<span>${T2('Use my location','Usar a minha localização')}</span></button></div><small>${T2('Live forecasts · open science · anywhere on Earth','Previsões em direto · ciência aberta · em qualquer ponto da Terra')}</small></div>
@@ -157,7 +158,7 @@ function lxUpgradeLanding(root) {
     if (oldImage) {
       const figure = document.createElement('figure');
       figure.className = 'lx-desert-feature';
-      figure.innerHTML = '<img src="imgs/landing/desert.png" alt="' + T2('The Milky Way above a quiet desert, revealing a sky that reaches beyond the forecast.', 'A Via Láctea sobre um deserto tranquilo, mostrando um céu que vai além da previsão.') + '" loading="lazy" decoding="async"><figcaption><span>' + T2('FIELD NOTE · DARK-SKY OBSERVATION', 'NOTA DE CAMPO · OBSERVAÇÃO DO CÉU NOTURNO') + '</span><b>' + T2('The atmosphere is only the beginning.', 'A atmosfera é só o começo.') + '</b><small>' + T2('A clear night lets us look far beyond the weather.', 'Uma noite limpa deixa-nos olhar para lá do tempo.') + '</small></figcaption><i class="lx-photo-orbit" aria-hidden="true"></i>';
+      figure.innerHTML = '<img src="imgs/landing/desert.webp" alt="' + T2('The Milky Way above a quiet desert, revealing a sky that reaches beyond the forecast.', 'A Via Láctea sobre um deserto tranquilo, mostrando um céu que vai além da previsão.') + '" width="1376" height="768" loading="lazy" decoding="async"><figcaption><span>' + T2('FIELD NOTE · DARK-SKY OBSERVATION', 'NOTA DE CAMPO · OBSERVAÇÃO DO CÉU NOTURNO') + '</span><b>' + T2('The atmosphere is only the beginning.', 'A atmosfera é só o começo.') + '</b><small>' + T2('A clear night lets us look far beyond the weather.', 'Uma noite limpa deixa-nos olhar para lá do tempo.') + '</small></figcaption><i class="lx-photo-orbit" aria-hidden="true"></i>';
       oldImage.replaceWith(figure);
     }
     const introCopy = intro.querySelector(':scope > div:last-child');
@@ -215,9 +216,49 @@ function lxUpgradeLanding(root) {
   lxScrollReveal(root);
   lxWorldLoad(root);
   lxTelemetry(root);
-  lxInitTerminal(root);
+  lxObserveTerminal(root);
+  lxObservePhotoday(root);
+}
+function lxEnsureTerminal(root) {
+  if (typeof SkyTerm !== 'undefined') { lxInitTerminal(root); return Promise.resolve(); }
+  if (typeof SkyLazy === 'undefined') return Promise.resolve();
+  return SkyLazy.ensure('terminal').then(function () { lxInitTerminal(root); }).catch(function () {});
+}
+function lxObserveTerminal(root) {
+  const win = $('.lx-terminal-window', root);
+  if (!win) return;
+  if (typeof SkyTerm !== 'undefined') { lxInitTerminal(root); return; }
+  const trigger = function () { lxEnsureTerminal(root); };
+  win.addEventListener('pointerdown', trigger);
+  win.addEventListener('focusin', trigger);
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) { if (entry.isIntersecting) { io.disconnect(); trigger(); } });
+    }, { rootMargin: '400px 0px' });
+    io.observe(win);
+  } else setTimeout(trigger, 1200);
+}
+function lxMountPhotoday() {
+  if (window.PhotodayHero && typeof window.PhotodayHero.mount === 'function') window.PhotodayHero.mount();
+}
+function lxEnsurePhotoday() {
+  if (window.PhotodayHero) { lxMountPhotoday(); return Promise.resolve(); }
+  if (typeof SkyLazy === 'undefined') return Promise.resolve();
+  return SkyLazy.ensure('photoday').then(lxMountPhotoday).catch(function () {});
+}
+function lxObservePhotoday(root) {
+  const el = $('#photoday', root);
+  if (!el) return;
+  if (window.PhotodayHero) { lxMountPhotoday(); return; }
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) { if (entry.isIntersecting) { io.disconnect(); lxEnsurePhotoday(); } });
+    }, { rootMargin: '400px 0px' });
+    io.observe(el);
+  } else setTimeout(lxEnsurePhotoday, 1200);
 }
 function lxInitTerminal(root) {
+  if (lxLandingTerminal) return;
   /* SkyTerm is a top-level `const` in terminal.js (a global lexical binding, not a window property),
      so `window.SkyTerm` is always undefined. Checking it here silently skipped this whole init:
      the input had no keydown handler and its transparent text had no highlight layer. */
@@ -233,41 +274,60 @@ function lxInitTerminal(root) {
   const request = lxLandingTerminal.exec('fetch -loc 38.7223,-9.1393', { recordHistory: false });
   request.then(function () { const state = $('#lxTermState', root); if (state) state.textContent = lxLandingTerminal.ctx ? T2('LISBON · CONTEXT READY', 'LISBOA · CONTEXTO PRONTO') : T2('REQUEST FAILED · TRY FETCH -LOC LISBON', 'ERRO NA CONSULTA · TENTA FETCH -LOC LISBON'); }).catch(function () { const state = $('#lxTermState', root); if (state) state.textContent = T2('REQUEST FAILED · TRY FETCH -LOC LISBON', 'ERRO NA CONSULTA · TENTA FETCH -LOC LISBON'); });
 }
-async function lxWorldLoad(root) {
-  const list = $('#lxWorld', root), state = $('.lx-cities-head span:last-child', root);
-  if (!list) return;
-  if (!navigator.onLine) { if (state) state.textContent = T2('OFFLINE · LIVE DATA PAUSED', 'SEM LIGAÇÃO · DADOS EM DIRETO PAUSADOS'); return; }
-  const token = ++lxWorldToken;
-  if (state) state.textContent = T2('CONNECTING TO SIX STATIONS…', 'A LIGAR A SEIS ESTAÇÕES…');
-  const results = await Promise.allSettled(LX_WORLD.map(async function (city, i) {
-    const controller = new AbortController(), timer = setTimeout(function () { controller.abort(); }, 12000);
-    try {
-      const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + city[2] + '&longitude=' + city[3] + '&current=temperature_2m,weather_code&timezone=auto';
-      const response = await fetch(url, { signal: controller.signal });
-      if (!response.ok) throw new Error('Open-Meteo ' + response.status);
-      const data = await response.json();
-      return { index: i, current: data.current };
-    } finally { clearTimeout(timer); }
-  }));
-  if (token !== lxWorldToken || !root.isConnected) return;
+const LX_WORLD_CACHE_KEY='lxWorldCache', LX_WORLD_TTL=5*60e3;
+let lxWorldPending=null;
+function lxWorldPaint(root, list, vals) {
   let loaded = 0;
-  results.forEach(function (result, i) {
+  vals.forEach(function (v, i) {
     const button = $('.lx-city[data-lx-city="' + i + '"]', list);
     if (!button) return;
     const temp = $('[data-temp="' + i + '"]', button), condition = $('[data-city-condition]', button), icon = $('.lx-city-icon', button);
-    if (result.status === 'fulfilled' && result.value.current) {
-      const c = result.value.current;
-      if (temp) temp.textContent = T(c.temperature_2m) + '°';
-      const label = typeof LABEL !== 'undefined' ? (LABEL[c.weather_code] || T2('Current conditions', 'Condições atuais')) : T2('Current conditions', 'Condições atuais');
+    if (v && isFinite(v.t)) {
+      if (temp) temp.textContent = T(v.t) + '°';
+      const label = typeof LABEL !== 'undefined' ? (LABEL[v.c] || T2('Current conditions', 'Condições atuais')) : T2('Current conditions', 'Condições atuais');
       if (condition) condition.textContent = label;
-      if (icon) { icon.dataset.code = String(c.weather_code); icon.innerHTML = lxWxIcon(c.weather_code); }
+      if (icon) { icon.dataset.code = String(v.c); icon.innerHTML = lxWxIcon(v.c); }
       loaded++;
     } else {
       if (temp) temp.textContent = '—°';
       if (condition) condition.textContent = T2('Live reading unavailable', 'Leitura em direto indisponível');
     }
   });
-  if (state) state.textContent = loaded === LX_WORLD.length ? T2('OPEN-METEO · 6 LIVE CITIES', 'OPEN-METEO · 6 CIDADES EM DIRETO') : T2('OPEN-METEO · ' + loaded + ' OF 6 CITIES LIVE', 'OPEN-METEO · ' + loaded + ' DE 6 CIDADES EM DIRETO');
+  return loaded;
+}
+async function lxWorldLoad(root, force) {
+  const list = $('#lxWorld', root), state = $('.lx-cities-head span:last-child', root);
+  if (!list) return;
+  const cache = lsGet(LX_WORLD_CACHE_KEY);
+  const hasCache = !!(cache && Array.isArray(cache.vals));
+  if (hasCache) {
+    const cachedLoaded = lxWorldPaint(root, list, cache.vals);
+    if (state && !navigator.onLine) state.textContent = cachedLoaded ? T2('OFFLINE · CACHED READINGS', 'SEM LIGAÇÃO · LEITURAS GUARDADAS') : T2('OFFLINE · LIVE DATA PAUSED', 'SEM LIGAÇÃO · DADOS EM DIRETO PAUSADOS');
+    else if (state && navigator.onLine && Date.now() - cache.t < LX_WORLD_TTL) state.textContent = cachedLoaded === LX_WORLD.length ? T2('OPEN-METEO · 6 LIVE CITIES', 'OPEN-METEO · 6 CIDADES EM DIRETO') : T2('OPEN-METEO · ' + cachedLoaded + ' OF 6 CITIES LIVE', 'OPEN-METEO · ' + cachedLoaded + ' DE 6 CIDADES EM DIRETO');
+  }
+  if (!navigator.onLine) { if (state && !hasCache) state.textContent = T2('OFFLINE · LIVE DATA PAUSED', 'SEM LIGAÇÃO · DADOS EM DIRETO PAUSADOS'); return; }
+  if (!force && hasCache && Date.now() - cache.t < LX_WORLD_TTL) return;
+  if (lxWorldPending) return lxWorldPending;
+  const token = ++lxWorldToken;
+  if (state) state.textContent = T2('CONNECTING TO SIX STATIONS…', 'A LIGAR A SEIS ESTAÇÕES…');
+  const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + LX_WORLD.map(function (c) { return c[2].toFixed(2); }).join(',') + '&longitude=' + LX_WORLD.map(function (c) { return c[3].toFixed(2); }).join(',') + '&current=temperature_2m,weather_code&timezone=auto';
+  lxWorldPending = (async function () {
+    try {
+      const controller = new AbortController(), timer = setTimeout(function () { controller.abort(); }, 12000);
+      let response;
+      try { response = await fetch(url, { signal: controller.signal }); } finally { clearTimeout(timer); }
+      if (!response.ok) throw new Error('Open-Meteo ' + response.status);
+      const json = await response.json(), arr = Array.isArray(json) ? json : [json];
+      if (token !== lxWorldToken || !root.isConnected) return;
+      const vals = arr.map(function (item) { return item && item.current ? { t: item.current.temperature_2m, c: item.current.weather_code } : null; });
+      lsSet(LX_WORLD_CACHE_KEY, { t: Date.now(), vals: vals });
+      const loaded = lxWorldPaint(root, list, vals);
+      if (state) state.textContent = loaded === LX_WORLD.length ? T2('OPEN-METEO · 6 LIVE CITIES', 'OPEN-METEO · 6 CIDADES EM DIRETO') : T2('OPEN-METEO · ' + loaded + ' OF 6 CITIES LIVE', 'OPEN-METEO · ' + loaded + ' DE 6 CIDADES EM DIRETO');
+    } catch (e) {
+      if (state) state.textContent = T2('LIVE DATA UNAVAILABLE', 'DADOS EM DIRETO INDISPONÍVEIS');
+    } finally { lxWorldPending = null; }
+  })();
+  return lxWorldPending;
 }
 function lxUpdateScore(hourly, currentTime) {
   const rows = [0, 1].map(function (i) {
@@ -335,78 +395,96 @@ function lxUpdateScore(hourly, currentTime) {
   const status = $('#lxScoreStatus');
   if (status) status.textContent = T2('Live Open-Meteo forecast · scored from rain, wind, cloud cover and temperature. A guide, not a safety alert.', 'Previsão Open-Meteo em direto · calculada com chuva, vento, nuvens e temperatura. É uma orientação, não um aviso de segurança.');
 }
-async function lxTelemetry(root) {
+const LX_TELEMETRY_CACHE_KEY='lxTelemetryCache', LX_TELEMETRY_TTL=5*60e3;
+let lxTelemetryPending=null;
+function lxTelemetryPaint(root, data) {
   const status = $('#lxDataStatus', root);
   const setText = function (id, text) { const el = $('#' + id, root); if (el) el.textContent = text; };
-  if (!status || !navigator.onLine) { if (status) status.textContent = T2('Live readings are unavailable offline.', 'As leituras em direto não estão disponíveis sem ligação.'); return; }
-  const token = ++lxTelemetryToken;
-  try {
-    const url = 'https://api.open-meteo.com/v1/forecast?latitude=38.7223&longitude=-9.1393&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,pressure_msl,wind_speed_10m,wind_direction_10m&hourly=temperature_2m,precipitation_probability,wind_speed_10m,cloud_cover,uv_index,pressure_msl&timezone=Europe%2FLisbon&forecast_days=2';
-    const response = await fetch(url);
-    if (!response.ok) throw new Error('Open-Meteo ' + response.status);
-    const data = await response.json(), c = data.current;
-    if (token !== lxTelemetryToken || !root.isConnected || !c) throw new Error('No current reading');
-    const t = Number(c.temperature_2m), feels = Number(c.apparent_temperature), p = Number(c.pressure_msl);
-    const w = Number(c.wind_speed_10m), h = Number(c.relative_humidity_2m), rain = Number(c.precipitation);
-    const direction = Number(c.wind_direction_10m), cardinal = lxDirection(direction), when = new Date(c.time);
-    const clock = when.toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' });
-    const condition = (typeof LABEL !== 'undefined' && LABEL[c.weather_code]) ? LABEL[c.weather_code] : T2('Current conditions', 'Condições atuais');
+  const c = data.current;
+  if (!status || !c) return;
+  const t = Number(c.temperature_2m), feels = Number(c.apparent_temperature), p = Number(c.pressure_msl);
+  const w = Number(c.wind_speed_10m), h = Number(c.relative_humidity_2m), rain = Number(c.precipitation);
+  const direction = Number(c.wind_direction_10m), cardinal = lxDirection(direction), when = new Date(c.time);
+  const clock = when.toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' });
+  const condition = (typeof LABEL !== 'undefined' && LABEL[c.weather_code]) ? LABEL[c.weather_code] : T2('Current conditions', 'Condições atuais');
 
-    setText('lxTemp', T(t) + '°');
-    setText('lxPressure', String(Math.round(p)));
-    setText('lxWind', String(Math.round(w)));
-    setText('lxHumidity', String(Math.round(h)));
-    setText('lxRain', rain.toFixed(1).replace('.', LANG === 'pt' ? ',' : '.'));
+  setText('lxTemp', T(t) + '°');
+  setText('lxPressure', String(Math.round(p)));
+  setText('lxWind', String(Math.round(w)));
+  setText('lxHumidity', String(Math.round(h)));
+  setText('lxRain', rain.toFixed(1).replace('.', LANG === 'pt' ? ',' : '.'));
 
-    const lede = $('#lxReadLede', root);
-    if (lede) {
-      const head = T2('Lisbon, ' + clock + '. ' + condition + ', ' + T(t) + '°, wind from ' + cardinal + '.',
-        'Lisboa, ' + clock + '. ' + condition + ', ' + T(t) + '°, vento de ' + cardinal + '.');
-      lede.firstChild.nodeValue = head;
-    }
-    setText('lxReadTime', T2('Open-Meteo · latest reading', 'Open-Meteo · última leitura'));
-
-    const diff = Math.round(feels - t);
-    setText('lxTempNote', Math.abs(diff) >= 2
-      ? T2('Feels like ' + T(feels) + '° once wind and humidity are counted. Measured 2 m above the ground.', 'Sente-se como ' + T(feels) + '° com o vento e a humidade. Medida a 2 m do solo.')
-      : T2('About what it feels like. Measured 2 m above the ground.', 'Muito perto do que se sente. Medida a 2 m do solo.'));
-
-    let trend = '';
-    const idx = data.hourly && data.hourly.time ? data.hourly.time.indexOf(c.time.slice(0, 13) + ':00') : -1;
-    if (idx >= 3 && Number.isFinite(data.hourly.pressure_msl[idx - 3])) {
-      const d = p - data.hourly.pressure_msl[idx - 3], ad = Math.abs(d).toFixed(1).replace('.', LANG === 'pt' ? ',' : '.');
-      trend = Math.abs(d) < .5 ? T2(' Steady over the last 3 h.', ' Estável nas últimas 3 h.')
-        : d < 0 ? T2(' Falling ' + ad + ' hPa in 3 h.', ' A descer ' + ad + ' hPa em 3 h.') : T2(' Rising ' + ad + ' hPa in 3 h.', ' A subir ' + ad + ' hPa em 3 h.');
-    }
-    setText('lxPressureNote', (p < 1005 ? T2('Low pressure: air tends to rise, so clouds and rain are more likely.', 'Pressão baixa: o ar tende a subir, por isso nuvens e chuva são mais prováveis.')
-      : p > 1022 ? T2('High pressure: air tends to sink, which usually keeps the sky settled.', 'Pressão alta: o ar tende a descer, o que costuma manter o céu estável.')
-      : T2('A typical value near the 1013 hPa average.', 'Valor típico, perto da média de 1013 hPa.')) + trend);
-
-    setText('lxWindNote', lxWindWord(w) + ' · ' + T2('from ', 'de ') + cardinal + ' (' + Math.round(direction) + '°).');
-    setText('lxHumidityNote', h < 30 ? T2('Dry air.', 'Ar seco.') + ' ' + T2('Little water vapour compared with what it could hold.', 'Pouco vapor de água para o que o ar aguentaria.')
-      : h < 60 ? T2('Comfortable air.', 'Ar confortável.') + ' ' + T2('Roughly half of the water vapour it could hold.', 'Cerca de metade do vapor que o ar aguentaria.')
-      : h < 80 ? T2('Humid air.', 'Ar húmido.') + ' ' + T2('Close to two thirds of the vapour it could hold.', 'Perto de dois terços do vapor que o ar aguentaria.')
-      : T2('Very humid air.', 'Ar muito húmido.') + ' ' + T2('Near saturation, where fog and drizzle form.', 'Perto da saturação, onde se formam nevoeiro e chuvisco.'));
-    setText('lxRainNote', rain <= 0 ? T2('No rain at the moment.', 'Sem chuva neste momento.')
-      : rain < .5 ? T2('Drizzle or a few drops.', 'Chuvisco ou uns pingos.')
-      : rain < 2.5 ? T2('Light rain.', 'Chuva fraca.') : rain < 7.6 ? T2('Moderate rain.', 'Chuva moderada.') : T2('Heavy rain.', 'Chuva forte.'));
-
-    lxUpdateScore(data.hourly, c.time);
-    status.textContent = T2('LATEST READING', 'LEITURA MAIS RECENTE') + ' · ' + when.toLocaleString(LOC(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' · Open-Meteo';
-    status.classList.remove('error');
-    status.classList.add('loaded');
-    const termState = $('#lxTermState', root);
-    if (termState && !lxLandingTerminal) termState.textContent = T2('Ready for a command', 'Pronto para um comando');
-  } catch (error) {
-    if (!root.isConnected) return;
-    status.textContent = T2('Live readings could not be loaded. Check your connection and try again.', 'Não foi possível carregar as leituras em direto. Verifica a ligação e tenta novamente.');
-    status.classList.add('error');
-    const msg = T2('Unavailable right now.', 'Indisponível neste momento.');
-    ['lxTempNote', 'lxPressureNote', 'lxWindNote', 'lxHumidityNote', 'lxRainNote'].forEach(function (id) { setText(id, msg); });
-    setText('lxReadTime', msg);
-    const scoreStatus = $('#lxScoreStatus', root);
-    if (scoreStatus) scoreStatus.textContent = T2('SkyScore is waiting for a verified live forecast.', 'O SkyScore aguarda uma previsão em direto validada.');
+  const lede = $('#lxReadLede', root);
+  if (lede) {
+    const head = T2('Lisbon, ' + clock + '. ' + condition + ', ' + T(t) + '°, wind from ' + cardinal + '.',
+      'Lisboa, ' + clock + '. ' + condition + ', ' + T(t) + '°, vento de ' + cardinal + '.');
+    lede.firstChild.nodeValue = head;
   }
+  setText('lxReadTime', T2('Open-Meteo · latest reading', 'Open-Meteo · última leitura'));
+
+  const diff = Math.round(feels - t);
+  setText('lxTempNote', Math.abs(diff) >= 2
+    ? T2('Feels like ' + T(feels) + '° once wind and humidity are counted. Measured 2 m above the ground.', 'Sente-se como ' + T(feels) + '° com o vento e a humidade. Medida a 2 m do solo.')
+    : T2('About what it feels like. Measured 2 m above the ground.', 'Muito perto do que se sente. Medida a 2 m do solo.'));
+
+  let trend = '';
+  const idx = data.hourly && data.hourly.time ? data.hourly.time.indexOf(c.time.slice(0, 13) + ':00') : -1;
+  if (idx >= 3 && Number.isFinite(data.hourly.pressure_msl[idx - 3])) {
+    const d = p - data.hourly.pressure_msl[idx - 3], ad = Math.abs(d).toFixed(1).replace('.', LANG === 'pt' ? ',' : '.');
+    trend = Math.abs(d) < .5 ? T2(' Steady over the last 3 h.', ' Estável nas últimas 3 h.')
+      : d < 0 ? T2(' Falling ' + ad + ' hPa in 3 h.', ' A descer ' + ad + ' hPa em 3 h.') : T2(' Rising ' + ad + ' hPa in 3 h.', ' A subir ' + ad + ' hPa em 3 h.');
+  }
+  setText('lxPressureNote', (p < 1005 ? T2('Low pressure: air tends to rise, so clouds and rain are more likely.', 'Pressão baixa: o ar tende a subir, por isso nuvens e chuva são mais prováveis.')
+    : p > 1022 ? T2('High pressure: air tends to sink, which usually keeps the sky settled.', 'Pressão alta: o ar tende a descer, o que costuma manter o céu estável.')
+    : T2('A typical value near the 1013 hPa average.', 'Valor típico, perto da média de 1013 hPa.')) + trend);
+
+  setText('lxWindNote', lxWindWord(w) + ' · ' + T2('from ', 'de ') + cardinal + ' (' + Math.round(direction) + '°).');
+  setText('lxHumidityNote', h < 30 ? T2('Dry air.', 'Ar seco.') + ' ' + T2('Little water vapour compared with what it could hold.', 'Pouco vapor de água para o que o ar aguentaria.')
+    : h < 60 ? T2('Comfortable air.', 'Ar confortável.') + ' ' + T2('Roughly half of the water vapour it could hold.', 'Cerca de metade do vapor que o ar aguentaria.')
+    : h < 80 ? T2('Humid air.', 'Ar húmido.') + ' ' + T2('Close to two thirds of the vapour it could hold.', 'Perto de dois terços do vapor que o ar aguentaria.')
+    : T2('Very humid air.', 'Ar muito húmido.') + ' ' + T2('Near saturation, where fog and drizzle form.', 'Perto da saturação, onde se formam nevoeiro e chuvisco.'));
+  setText('lxRainNote', rain <= 0 ? T2('No rain at the moment.', 'Sem chuva neste momento.')
+    : rain < .5 ? T2('Drizzle or a few drops.', 'Chuvisco ou uns pingos.')
+    : rain < 2.5 ? T2('Light rain.', 'Chuva fraca.') : rain < 7.6 ? T2('Moderate rain.', 'Chuva moderada.') : T2('Heavy rain.', 'Chuva forte.'));
+
+  lxUpdateScore(data.hourly, c.time);
+  status.textContent = T2('LATEST READING', 'LEITURA MAIS RECENTE') + ' · ' + when.toLocaleString(LOC(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' · Open-Meteo';
+  status.classList.remove('error');
+  status.classList.add('loaded');
+  const termState = $('#lxTermState', root);
+  if (termState && !lxLandingTerminal) termState.textContent = T2('Ready for a command', 'Pronto para um comando');
+}
+async function lxTelemetry(root, force) {
+  const status = $('#lxDataStatus', root);
+  if (!status) return;
+  const cache = lsGet(LX_TELEMETRY_CACHE_KEY);
+  const hasCache = !!(cache && cache.data && cache.data.current);
+  if (hasCache) { try { lxTelemetryPaint(root, cache.data); } catch (e) {} }
+  if (!navigator.onLine) { if (status && !hasCache) status.textContent = T2('Live readings are unavailable offline.', 'As leituras em direto não estão disponíveis sem ligação.'); return; }
+  if (!force && hasCache && Date.now() - cache.t < LX_TELEMETRY_TTL) return;
+  if (lxTelemetryPending) return lxTelemetryPending;
+  const token = ++lxTelemetryToken;
+  lxTelemetryPending = (async function () {
+    try {
+      const url = 'https://api.open-meteo.com/v1/forecast?latitude=38.7223&longitude=-9.1393&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,pressure_msl,wind_speed_10m,wind_direction_10m&hourly=temperature_2m,precipitation_probability,wind_speed_10m,cloud_cover,uv_index,pressure_msl&timezone=Europe%2FLisbon&forecast_days=2';
+      const response = await fetch(url);
+      if (!response.ok) throw new Error('Open-Meteo ' + response.status);
+      const data = await response.json();
+      if (token !== lxTelemetryToken || !root.isConnected || !data || !data.current) throw new Error('No current reading');
+      lsSet(LX_TELEMETRY_CACHE_KEY, { t: Date.now(), data: data });
+      lxTelemetryPaint(root, data);
+    } catch (error) {
+      if (!root.isConnected) return;
+      status.textContent = T2('Live readings could not be loaded. Check your connection and try again.', 'Não foi possível carregar as leituras em direto. Verifica a ligação e tenta novamente.');
+      status.classList.add('error');
+      const msg = T2('Unavailable right now.', 'Indisponível neste momento.');
+      ['lxTempNote', 'lxPressureNote', 'lxWindNote', 'lxHumidityNote', 'lxRainNote'].forEach(function (id) { const el = $('#' + id, root); if (el) el.textContent = msg; });
+      const rt = $('#lxReadTime', root); if (rt) rt.textContent = msg;
+      const scoreStatus = $('#lxScoreStatus', root);
+      if (scoreStatus) scoreStatus.textContent = T2('SkyScore is waiting for a verified live forecast.', 'O SkyScore aguarda uma previsão em direto validada.');
+    } finally { lxTelemetryPending = null; }
+  })();
+  return lxTelemetryPending;
 }
 function lxScrollReveal(root) {
   document.body.classList.add('landing-shell');
@@ -464,12 +542,18 @@ function lxScrollReveal(root) {
   } else root.querySelectorAll('.lx-watch').forEach(function (section) { section.classList.add('is-in'); });
   if (lxWorldInterval) clearInterval(lxWorldInterval);
   if (lxTelemetryInterval) clearInterval(lxTelemetryInterval);
-  lxWorldInterval = setInterval(function () { if (root.isConnected) lxWorldLoad(root); }, 600000);
-  lxTelemetryInterval = setInterval(function () { if (root.isConnected) lxTelemetry(root); }, 600000);
+  lxWorldInterval = setInterval(function () { if (root.isConnected && !document.hidden) lxWorldLoad(root); }, 600000);
+  lxTelemetryInterval = setInterval(function () { if (root.isConnected && !document.hidden) lxTelemetry(root); }, 600000);
 }
 function lxOpenTerminal() {
-  if (typeof termOpen === 'function') termOpen();
-  else if ($('#termBtn')) $('#termBtn').click();
+  const go = function () {
+    if (typeof termOpen === 'function') termOpen();
+    else if ($('#termBtn')) $('#termBtn').click();
+  };
+  if (typeof termOpen === 'function' || typeof SkyLazy === 'undefined') { go(); return; }
+  SkyLazy.ensure('terminal').then(go).catch(function () {
+    toast(T2('Terminal could not be loaded. Try again.', 'Não foi possível carregar o terminal. Tenta outra vez.'));
+  });
 }
 function lxOpenSanta() {
   if (window.SkyXmas && typeof SkyXmas.open === 'function') { SkyXmas.open(); return; }
@@ -521,12 +605,17 @@ function lxLandingClick(e) {
   }
 }
 lxClick = lxLandingClick;
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden || !main.classList.contains('lnd')) return;
+  const root = $('#lnx');
+  if (!root) return;
+  lxWorldLoad(root); lxTelemetry(root);
+});
 const lxBaseLanding = landing;
 landing = function () {
   lxBaseLanding();
   const root = $('#lnx');
   lxUpgradeLanding(root);
-  if (window.PhotodayHero) window.PhotodayHero.mount();
 };
 lxSeasonalAssets = function () {
   if (!lxChristmas()) {

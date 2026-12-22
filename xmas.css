@@ -165,6 +165,8 @@ html.xmas.is-mobile .logo::after{display:none}   /* a árvore é só do computad
 html.xmas .lg{position:relative;background:radial-gradient(circle at 36% 30%,#fffef2,#fff3b0 46%,#f1c65a);animation:ping2 2.6s infinite,xmBeat 2.6s ease-in-out infinite}
 html.xmas:not(.is-mobile) .lg{width:16px;height:16px}
 html.xmas.is-mobile .lg{width:20px;height:20px}
+/* standalone Terms page loads its own stylesheet, so match the seasonal header orb explicitly */
+html.xmas .terms-page .pv-logo .lg{width:16px;height:16px;border:0;background:radial-gradient(circle at 36% 30%,#fffef2,#fff3b0 46%,#f1c65a);animation:ping2 2.6s infinite,xmBeat 2.6s ease-in-out infinite}
 @keyframes xmBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
 /* orbe 3D: o gorro reage a tudo o que o orbe faz */
 .orb.squish .xm-oh{animation:xmHop .5s cubic-bezier(.3,1.6,.5,1)}

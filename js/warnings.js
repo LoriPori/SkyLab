@@ -280,7 +280,7 @@ function hurrDet(){
 async function hurrMap(){
  const list=hurrD?hurrD.storms:[];if(!$('#hmap')||!list.length)return;
  const tok=hTok;
- try{await loadLeaflet()}catch(e){const m=$('#hmap');if(m)m.textContent=hT('The map library couldn’t load.','Não foi possível carregar o mapa.');return}
+ try{if(typeof loadLeaflet!=='function'&&typeof SkyLazy!=='undefined')await SkyLazy.ensure('app');await loadLeaflet()}catch(e){const m=$('#hmap');if(m)m.textContent=hT('The map library couldn’t load.','Não foi possível carregar o mapa.');return}
  const box=$('#hmap');if(tok!==hTok||!hOpen||!box)return;
  box.textContent='';if(box._leaflet_id)delete box._leaflet_id;
  hMap=L.map(box,{minZoom:2,maxZoom:8,worldCopyJump:true,scrollWheelZoom:false,maxBounds:[[-85,-180],[85,180]],maxBoundsViscosity:1.0});

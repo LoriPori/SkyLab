@@ -13,7 +13,7 @@ function imgFBCode(el){
 function progUI(){
   const on=progOn(),tb=$('#termBtn');
   if(tb)tb.hidden=!on;                                              // o botão Terminal só existe com o modo programador ligado
-  if(!on&&termIsOpen)termClose();
+  if(!on&&typeof termIsOpen!=='undefined'&&termIsOpen&&typeof termClose==='function')termClose();
   const b=$('#progBtn');
   if(b){
     b.setAttribute('aria-pressed',on);
@@ -28,7 +28,7 @@ function progToggle(){
   const on=!progOn();
   lsSet('progMode',on);
   progUI();
-  if(tab==='sky'&&data)skyRepaint();                                // mostra / esconde os números da análise sinóptica
+  if(tab==='sky'&&data&&typeof skyRepaint==='function')skyRepaint();  // mostra / esconde os números da análise sinóptica
   toast(on?T2('Programmer mode on — Terminal unlocked in the top bar.','Modo programador ativo — Terminal desbloqueado na barra superior.')
           :T2('Programmer mode off.','Modo programador desligado.'));
 }

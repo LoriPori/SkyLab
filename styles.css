@@ -442,7 +442,8 @@ body.landing-shell :is(header button,header input):focus-visible{outline:none;ba
 @media(max-width:700px){.lx-atmosphere{padding:18px 16px}.lx-atmosphere>svg{margin:18px auto 6px}.lx-atmo-top,.lx-atmo-scale{font-size:8px}.lx-instrument{padding:16px 12px 13px!important}.lx-hygrometer{width:135px}.lx-wind-display .lx-windsock{height:112px}.lx-santa-hat{top:48px;right:14px;width:68px;height:51px}}
 @media(prefers-reduced-motion:reduce){.lx-sock-cloth,.lx-windstream,.lx-windtrack,.lx-atmosphere .lx-atmo-flow,.lx-santa-hat{animation:none!important}#lxHumidityNeedle{transition:none!important}}
 .lx-hero{background:#273c44;}
-.lx-hero-photo{position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover;object-position:center 52%}
+.lx-hero-media{position:absolute;inset:0;z-index:-1;display:block}
+.lx-hero-photo{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;object-position:center 52%}
 .lx-hero::before{z-index:0;background:linear-gradient(180deg,rgba(8,24,36,.48),rgba(8,24,36,.2) 28%,rgba(8,24,36,.14) 52%,rgba(8,24,36,.7) 100%),linear-gradient(90deg,rgba(8,24,36,.28),transparent 50%,rgba(8,24,36,.16))}
 .lx-hero-brand,.lx-hero-content,.lx-scroll,.lx-hero-caption{z-index:1;text-shadow:0 2px 12px rgba(0,0,0,.62)}
 .lx-instruments{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;border:0}
@@ -2208,7 +2209,7 @@ html.is-mobile #privPage .pv-hero h1{font-size:clamp(38px,8vw,60px)}
 #privPage .terms-bar{min-height:60px;border-radius:0 0 22px 22px;background:rgba(255,255,255,.2)}
 #privPage .pv-back{flex:none;color:#fff;text-decoration:none}
 #privPage .pv-seg{flex:none}
-#privPage .pv-logo .lg{display:inline-block;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 8%,#8cdaff 10% 25%,#2087c4 47%,#15466f 72%);box-shadow:inset -3px -3px 6px rgba(7,38,78,.35),0 2px 8px rgba(10,30,60,.24)}
+/* Legal/preferences page orbs use the same gold orb as the header (.lg base rule). */
 #privPage .pv-seg button{padding:6px 12px;border:0;border-radius:999px;color:rgba(255,255,255,.9);background:transparent;font-family:var(--sans);font-size:13px;font-weight:700;line-height:normal;letter-spacing:.03em;cursor:pointer}
 #privPage .pv-seg button[aria-pressed="true"]{color:var(--acc);background:#fff}
 #privPage .pv-kicker{margin:0 0 8px}
@@ -2229,9 +2230,9 @@ html.is-mobile #privPage .pv-hero h1{font-size:clamp(38px,8vw,60px)}
   #privPage .pv-card{padding:16px 15px;margin:10px 0}
   #privPage .terms-footer{align-items:flex-start;flex-direction:column}
 }
-html.xmas #privPage,html.xmas.is-mobile #privPage{background:linear-gradient(178deg,#0f1f45 0%,#25427c 46%,#5f5a9a 80%,#b97a8e 100%)}
-html.xmas #privPage{color:#fff8e8}
-html.xmas #privPage .pv-logo,html.xmas #privPage .pv-hero h1{font-family:"Mountains of Christmas",var(--serif);font-weight:700;color:#fff8e8;text-shadow:0 3px 0 #b3202a,0 0 24px rgba(255,216,107,.38)}
+html.xmas #privPage,html.xmas.is-mobile #privPage,html.xmas #prefsPage,html.xmas.is-mobile #prefsPage{background:linear-gradient(178deg,#0f1f45 0%,#25427c 46%,#5f5a9a 80%,#b97a8e 100%)}
+html.xmas #privPage,html.xmas #prefsPage{color:#fff8e8}
+html.xmas #privPage .pv-logo,html.xmas #privPage .pv-hero h1,html.xmas #prefsPage .pv-logo,html.xmas #prefsPage .pv-hero h1{font-family:"Mountains of Christmas",var(--serif);font-weight:700;color:#fff8e8;text-shadow:0 3px 0 #b3202a,0 0 24px rgba(255,216,107,.38)}
 
 /* 3) Ligação «Privacidade» no rodapé da landing (telemóvel): ficava na cor de destaque, quase invisível sobre o fundo escuro */
 html.is-mobile body:has(main.lnd) footer .priv-link,
@@ -3259,3 +3260,59 @@ html.is-mobile .lx-hero-brand,html.is-mobile .lx-hero-account{display:none}
 .lx-landing :is(h1,h2,h3){text-wrap:balance}
 .lx-landing :is(p,small){text-wrap:pretty}
 .lx-landing .lx-overline{text-wrap:balance}
+/* ═══════════ Preferences & Accessibility page + a11y preference classes ═══════════ */
+#prefsPage{position:fixed;inset:0;z-index:1500;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:linear-gradient(170deg,var(--a),var(--b));color:#fff;font-family:var(--sans);scroll-behavior:auto;text-align:left;box-sizing:border-box;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+#prefsPage *,#prefsPage *::before,#prefsPage *::after{box-sizing:border-box}
+#prefsPage::before{content:"";position:fixed;inset:-20%;pointer-events:none;background:radial-gradient(40vmax 40vmax at 18% 22%,rgba(255,255,255,.38),transparent 62%),radial-gradient(34vmax 34vmax at 82% 68%,rgba(255,255,255,.24),transparent 62%)}
+#prefsPage>*{position:relative}
+#prefsPage .terms-shell{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;width:min(100% - 32px,760px);margin:0 auto;padding:0}
+#prefsPage .terms-bar{min-height:60px;border-radius:0 0 22px 22px;background:rgba(255,255,255,.2);margin:0;width:100%;min-width:0;gap:10px;flex-wrap:nowrap;padding:calc(10px + env(safe-area-inset-top,0px)) 18px 10px}
+#prefsPage .pv-back{flex:none;color:#fff;text-decoration:none}
+#prefsPage .pv-logo{min-width:0;margin:0 auto 0 4px}
+#prefsPage .pv-seg{flex:none}
+#prefsPage .pv-seg button{padding:6px 12px;border:0;border-radius:999px;color:rgba(255,255,255,.9);background:transparent;font-family:var(--sans);font-size:13px;font-weight:700;line-height:normal;letter-spacing:.03em;cursor:pointer}
+#prefsPage .pv-seg button[aria-pressed="true"]{color:var(--acc);background:#fff}
+#prefsPage .pv-main{flex:1 0 auto;width:100%;max-width:760px;margin:0 auto;min-width:0;padding:26px 18px 48px}
+#prefsPage .pv-card{min-width:0;max-width:100%;text-align:left;overflow-wrap:anywhere;padding:clamp(18px,3vw,22px);border:1px solid rgba(255,255,255,.62)}
+#prefsPage .pv-n{flex:none}
+#prefsPage .pv-hero h1{font-size:clamp(34px,7vw,52px)}
+html.is-mobile.prefs-open .m-nav,html.is-mobile.prefs-open .m-nav.show{display:none!important}
+html.is-mobile #prefsPage .pv-main{padding:20px 14px 40px}
+html.is-mobile #prefsPage .pv-card{padding:16px 15px;margin:10px 0}
+html.is-mobile #prefsPage .pv-bar{padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px}
+@media(max-width:520px){
+  #prefsPage .terms-shell{width:min(100% - 22px,760px)}
+  #prefsPage .terms-bar{min-height:58px;gap:8px;padding-inline:12px}
+  #prefsPage .pv-main{padding:20px 14px 40px}
+  #prefsPage .pv-card{padding:16px 15px;margin:10px 0}
+  .pref-row{flex-wrap:wrap;gap:10px}
+}
+.pref-row{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:14px 0;border-bottom:1px solid rgba(20,49,79,.1)}
+.pref-row:last-of-type{border-bottom:0}
+.pref-copy{display:grid;gap:3px;min-width:0}
+.pref-copy b{font-size:14.5px;font-weight:650;color:var(--ink)}
+.pref-copy small{font-size:12.5px;line-height:1.45;color:var(--mut)}
+.pref-copy small em{font-style:normal;font-weight:600;color:var(--acc);display:inline-block;margin-left:4px}
+.pref-ctl{flex:none}
+.pref-seg{display:inline-flex;padding:3px;border-radius:999px;border:1px solid rgba(20,49,79,.16);background:rgba(20,49,79,.06)}
+.pref-seg button{padding:7px 14px;border:0;border-radius:999px;background:transparent;font:inherit;font-size:13px;font-weight:650;color:var(--mut);cursor:pointer;transition:background .2s,color .2s}
+.pref-seg button[aria-pressed="true"]{background:var(--acc);color:#fff;box-shadow:0 4px 12px -4px var(--acc)}
+.pref-switch{position:relative;width:48px;height:28px;padding:0;border:0;border-radius:999px;background:rgba(20,49,79,.2);cursor:pointer;transition:background .2s}
+.pref-switch span{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(10,30,60,.3);transition:transform .22s cubic-bezier(.2,.9,.3,1.2)}
+.pref-switch.on{background:var(--acc)}
+.pref-switch.on span{transform:translateX(20px)}
+.pref-switch:disabled{opacity:.45;cursor:not-allowed}
+.pref-note{margin:12px 0 0;font-size:12.5px;line-height:1.5;color:var(--mut)}
+.auth-prefs-row{width:100%;margin:10px 0;text-align:left;font:inherit;color:inherit;cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
+.auth-prefs-row:hover{background:rgba(20,49,79,.1);border-color:rgba(20,49,79,.2);transform:translateY(-1px)}
+.auth-prefs-prompt{margin:10px 0 0;text-align:center;font-size:13px}
+
+/* Accessibility preferences (applied by a11yApply in core.js) */
+html.a11y-reduce-motion *,html.a11y-reduce-motion *::before,html.a11y-reduce-motion *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+html.a11y-reduce-motion #fx,html.a11y-reduce-motion .aurora{display:none!important}
+html.a11y-contrast body{--ink:#06121f;--mut:rgba(6,18,31,.88);--lx-ink:#06121f;--lx-muted:#2c3a35}
+html.a11y-contrast :focus-visible{outline:3px solid #0b3d91!important;outline-offset:3px!important}
+html.a11y-contrast .card,html.a11y-contrast .pv-card,html.a11y-contrast .hcard,html.a11y-contrast .auth-card,html.a11y-contrast .auth-prog{border-color:#0b1f33!important}
+html.a11y-contrast .card p,html.a11y-contrast .card small,html.a11y-contrast .pv-card p,html.a11y-contrast .pv-card small,html.a11y-contrast .pv-card li{color:#0b1f33}
+html.a11y-contrast .lx-landing{--lx-ink:#06121f;--lx-muted:#2c3a35;--lx-line:rgba(6,18,31,.35)}
+html.a11y-text-lg body{zoom:1.12}

@@ -30,6 +30,9 @@
       var lk=document.createElement('link');lk.rel='stylesheet';lk.href='xmas.css';document.head.appendChild(lk);
       var sc=document.createElement('script');sc.src='xmas.js';sc.defer=true;document.head.appendChild(sc);
     }
+    var pre=document.createElement('link');pre.rel='preload';pre.as='image';pre.type='image/webp';
+    pre.href=xm?'imgs/landing/hero-winter.webp':'imgs/landing/hero-summer.webp';
+    pre.setAttribute('fetchpriority','high');document.head.appendChild(pre);
   }catch(e){}
 
   try{

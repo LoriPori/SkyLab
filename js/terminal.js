@@ -1,21 +1,10 @@
 /* Skylab · terminal.js — SkyLab Terminal (CLI) + lifecycle · load order 23/28 (classic script, shared global scope) */
 /* ═══════════ TERMINAL — SkyLab Terminal (CLI) and its lifecycle ═══════════ */
-/* ============ Terminal Image Fallback ============ */
-function imgFBTerm(el){
- const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
- svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('width','17');svg.setAttribute('height','17');
- svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','2.2');
- svg.setAttribute('stroke-linecap','round');svg.innerHTML='<polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>';
- el.replaceWith(svg);
-}
-
+/* imgFBTerm and isUserAuth live in core.js so initial scripts can use them before this file is lazy-loaded. */
 /* ============ SkyLab Terminal (CLI) ============ */
 let termIsOpen = false;
 let termInst = null, termClockT = null;
 
-function isUserAuth(){
- return !!(currentUser && currentUser.username && currentToken);
-}
 /* Shared HTML-escaping helper — used by terminal shell functions at module scope */
 function esc(s){
   return String(s)

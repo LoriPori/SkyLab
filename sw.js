@@ -1,8 +1,7 @@
-const C='skylab-v35';   // sobe sempre que mudares index.html / styles.css / js/: apaga a cache antiga no 'activate'
+const C='skylab-v36';   // sobe sempre que mudares index.html / styles.css / js/: apaga a cache antiga no 'activate'
 const KEEP=/^skylab-atmos/;   // cache dos tiles GFS (gerida pelo js/atmos.js, não pelo SW): nunca a apagues aqui
-/* A lista do 'install' tem de existir TODA, senão caches.addAll falha e o SW nunca activa (era o caso do app.js).
-   Por isso: poucos ficheiros essenciais, cada um tolerante a falha; o resto entra na cache à medida que é usado. */
-const SHELL=['./','index.html','styles.css','landing.css','early.js','js/nowcast.js','js/nowcast_worker.js','js/atmos.js', 'terminal-deck.css'];
+/* Critical shell precached on install; every other same-origin static asset is cached on first use. */
+const SHELL=['./','index.html','styles.css','landing.css','terminal-deck.css','early.js','js/core.js','js/crdt.js','js/theme.js','js/i18n.js','js/data.js','js/landing.js','js/warnings.js','js/account.js','js/start.js','fonts/schibsted-grotesk.woff2'];
 self.addEventListener('install',e=>{
  self.skipWaiting();
  e.waitUntil(caches.open(C).then(c=>Promise.all(SHELL.map(u=>c.add(u).catch(()=>{})))));
@@ -10,13 +9,26 @@ self.addEventListener('install',e=>{
 self.addEventListener('activate',e=>e.waitUntil(
   caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C&&!KEEP.test(k)).map(k=>caches.delete(k)))).then(()=>clients.claim())
 ));
+const isHtmlRequest=(req,u)=>req.mode==='navigate'||/\.html?$/i.test(u.pathname)||u.pathname.endsWith('/')||u.pathname.endsWith('/photoday/manifest.json');
 self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url);
  if(e.request.method!=='GET'||u.origin!==location.origin)return; // never cache weather, radar or pollen
- e.respondWith(fetch(e.request).then(r=>{
-   if(r.ok&&r.status===200){const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp)).catch(()=>{})}   // não tenta guardar respostas parciais (206)
-   return r;
-  }).catch(()=>caches.match(e.request).then(r=>r||Response.error())));
+ /* HTML + the daily photo manifest stay fresh (network-first, cached copy as offline fallback). */
+ if(isHtmlRequest(e.request,u)){
+  e.respondWith(fetch(e.request).then(r=>{
+    if(r.ok&&r.status===200){const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp)).catch(()=>{})}
+    return r;
+   }).catch(()=>caches.match(e.request).then(r=>r||caches.match('index.html')||Response.error())));
+  return;
+ }
+ /* Versioned static assets (JS, CSS, fonts, images, icons) are served cache-first. */
+ e.respondWith(caches.match(e.request).then(hit=>{
+   if(hit) return hit;
+   return fetch(e.request).then(r=>{
+     if(r.ok&&r.status===200){const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp)).catch(()=>{})}
+     return r;
+   });
+  }));
 });
 
 /* ---- notificações push ---- */

@@ -5,16 +5,26 @@ async function fetchJSONTimed(url,options={},timeoutMs=12000){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
  try{const response=await fetch(url,{...options,signal:controller.signal}),data=response.ok?await response.json():null;return{response,data}}finally{clearTimeout(timer)}
 }
-async function getWeather(lat,lon){
- const bt=window.__skyBoot;   // pedido ao worker (/boot) lançado pelo early.js enquanto o app.js descarregava
- if(bt&&!bt.used&&bt.key===lat+','+lon&&Date.now()-bt.t<9e4){
-  bt.used=true;
-  try{const j=await bootWait(bt.p);if(j&&j.data&&j.data.current&&j.data.hourly)return j.data}catch(e){}
- }
- const cur = 'temperature_2m,apparent_temperature,relative_humidity_2m,is_day,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure,dew_point_2m,pressure_msl,wind_gusts_10m,wind_speed_80m,wind_direction_80m,shortwave_radiation,direct_normal_irradiance,diffuse_radiation,uv_index,vapor_pressure_deficit';
- const hourly = 'temperature_2m,weather_code,precipitation_probability,is_day,surface_pressure,dew_point_2m,relative_humidity_2m,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,wind_speed_80m,wind_direction_80m,shortwave_radiation,direct_normal_irradiance,diffuse_radiation,uv_index,vapor_pressure_deficit,boundary_layer_height,cloud_cover,precipitation,apparent_temperature';   // 3 últimos: usados pelo motor SkyScore (opcionais)
- const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=${cur}&hourly=${hourly}&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max&minutely_15=precipitation&forecast_minutely_15=8&timezone=auto&forecast_days=7`;
- const {response:r,data}=await fetchJSONTimed(u,{},15000);if(!r.ok)throw new Error('Weather service unavailable');return data;
+const WX_MEM_TTL=5*60e3, wxMem=new Map(), wxInflight=new Map();
+async function getWeather(lat,lon,opts={}){
+ const key=lat+','+lon, fresh=!!(opts&&opts.fresh);
+ const hit=wxMem.get(key);
+ if(!fresh&&hit&&Date.now()-hit.t<WX_MEM_TTL) return hit.data;
+ if(!fresh&&wxInflight.has(key)) return wxInflight.get(key);
+ const p=(async()=>{
+  const bt=window.__skyBoot;   // pedido ao worker (/boot) lançado pelo early.js enquanto o app.js descarregava
+  if(bt&&!bt.used&&bt.key===key&&Date.now()-bt.t<9e4){
+   bt.used=true;
+   try{const j=await bootWait(bt.p);if(j&&j.data&&j.data.current&&j.data.hourly){wxMem.set(key,{t:Date.now(),data:j.data});return j.data}}catch(e){}
+  }
+  const cur = 'temperature_2m,apparent_temperature,relative_humidity_2m,is_day,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure,dew_point_2m,pressure_msl,wind_gusts_10m,wind_speed_80m,wind_direction_80m,shortwave_radiation,direct_normal_irradiance,diffuse_radiation,uv_index,vapor_pressure_deficit';
+  const hourly = 'temperature_2m,weather_code,precipitation_probability,is_day,surface_pressure,dew_point_2m,relative_humidity_2m,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,wind_speed_80m,wind_direction_80m,shortwave_radiation,direct_normal_irradiance,diffuse_radiation,uv_index,vapor_pressure_deficit,boundary_layer_height,cloud_cover,precipitation,apparent_temperature';   // 3 últimos: usados pelo motor SkyScore (opcionais)
+  const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=${cur}&hourly=${hourly}&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max&minutely_15=precipitation&forecast_minutely_15=8&timezone=auto&forecast_days=7`;
+  const {response:r,data}=await fetchJSONTimed(u,{},15000);if(!r.ok)throw new Error('Weather service unavailable');
+  wxMem.set(key,{t:Date.now(),data});return data;
+ })();
+ wxInflight.set(key,p);
+ try{return await p}finally{wxInflight.delete(key)}
 }
 async function reverse(lat,lon){
  const bt=window.__skyBoot;
@@ -55,13 +65,19 @@ addEventListener('online',()=>{if(!place)offlineBar(false)});   // com local, o 
 
 async function show(lat,lon,name,sub){
  document.body.classList.add('busy');lastTry={lat,lon,name,sub};
+ const appReady=(typeof SkyLazy!=='undefined')?SkyLazy.ensure('app'):Promise.resolve();
+ const cached=wxLoad(lat,lon);
+ if(cached&&cached.data&&cached.data.current){
+  try{ await appReady; data=cached.data;place={lat,lon,name:name||cached.place.name,sub:sub||cached.place.sub};render();ipmaUpdate(place); }catch(e){}
+ }
  try{
   const[d,rev]=await Promise.all([getWeather(lat,lon),name?{name,sub}:reverse(lat,lon)]);
+  await appReady;
   data=d;place={lat,lon,name:rev.name,sub:rev.sub};lsSet('place',place);visitBump(place);wxSave();lastOk=Date.now();offlineBar(false);render();ipmaUpdate(place);
  }catch(e){
   const o=wxLoad(lat,lon);
   if(o){
-   try{data=o.data;place={lat,lon,name:name||o.place.name,sub:sub||o.place.sub};lsSet('place',place);render();ipmaUpdate(place);offlineBar(true,o.t)}
+   try{await appReady;data=o.data;place={lat,lon,name:name||o.place.name,sub:sub||o.place.sub};lsSet('place',place);render();ipmaUpdate(place);offlineBar(true,o.t)}
    catch(e2){error(T2('Could not load the forecast','Não foi possível carregar a previsão'),T2('You appear to be offline. Check your connection and try again.','Parece que estás sem ligação. Verifica a ligação e tenta outra vez.'),true)}
   }else error(navigator.onLine?tr('Could not load the forecast'):tr('You’re offline'),(navigator.onLine?e.message:tr('This forecast hasn’t been saved on this device yet.'))+' '+tr('Check your connection and try again.'),true)
  }

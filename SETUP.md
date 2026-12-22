@@ -315,7 +315,8 @@ wrangler tail
 
 # Static site: Cloudflare Pages, versioning and releases
 
-The front end is a no-build static PWA (flat repo: `index.html` at root). Deploy it with
+The front end is a static PWA (flat repo: `index.html` at root). It works without a build for local
+development, and `npm run build` produces a minified `dist/` copy for production. Deploy it with
 Cloudflare Pages so `main` stays live and every other branch gets its own preview URL.
 
 ## Cloudflare Pages
@@ -325,8 +326,8 @@ Cloudflare Pages so `main` stays live and every other branch gets its own previe
    - **Project name**: `skylab`
    - **Production branch**: `main`
    - **Framework preset**: `None`
-   - **Build command**: empty (no build)
-   - **Build output directory**: `/`
+   - **Build command**: `npm run build`
+   - **Build output directory**: `dist`
 3. **Save and Deploy** → production at `https://skylab-<hash>.pages.dev`.
 4. **Branch previews**: automatic. Push `bugfix`/`features` → preview at
    `https://<branch>.skylab-<hash>.pages.dev` (under **Deployments**). `main` is untouched.

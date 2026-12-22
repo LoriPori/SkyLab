@@ -8,7 +8,7 @@
 
 const ATMO={ base:'https://aged-mountain-a883.lourencoalvesfonseca2011.workers.dev/v1' };
 let atmoDead=false;
-const SYNC_KEYS = ['favs','unitPick','lang','place','homeCity','progMode','termHist','termTheme','tabPick','recent','skyInterests','skyStreak','skyBest'];// declared first so lsSet can reference it safely
+const SYNC_KEYS = ['favs','unitPick','lang','place','homeCity','progMode','termHist','termTheme','tabPick','recent','skyInterests','skyStreak','skyBest','a11yPrefs'];// declared first so lsSet can reference it safely
 /* silencia rejeições benignas de bundles externos (Google Sign-In / Turnstile React) quando o nosso
    render() substitui o DOM que contém o botão deles — "Cannot read properties of null (reading
    'isConnected')". Não é código nosso e o botão continua a funcionar. */
@@ -30,7 +30,7 @@ const LOC=()=>LANG=='pt'?'pt-PT':'en';
 document.documentElement.lang=LANG;
 try{localStorage.removeItem('unit');localStorage.removeItem('unitManual')}catch(e){}   // limpa o estado antigo que bloqueava a mudança automática
 let unit=lsGet('unitPick')||(LANG=='pt'?'c':'f'),data=null,place=null,tab='today',lastKey='',tickT;
-const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const T=c=>Math.round(unit=='c'?c:c*9/5+32);
 const W=k=>unit=='c'?Math.round(k)+' km/h':Math.round(k*.539957)+' kt';
 const deg=()=>unit=='c'?'°C':'°F';
@@ -87,3 +87,98 @@ const IPMA_TO_WMO={
   14:51,15:61,16:45,17:61,18:65,19:95,20:95,21:95,22:95,
   23:71,24:71,25:75,26:75,27:77,28:85,29:86,30:95
 };
+
+/* ============ shared helpers (kept here so feature scripts can be lazy-loaded) ============ */
+const T2=(en,pt)=>LANG==='pt'?pt:en;
+const pMSL=()=>{const c=data.current;return isFinite(c.pressure_msl)?c.pressure_msl:c.surface_pressure};
+const dayN=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
+const dailyFact=()=>DAILY[((dayN()%DAILY.length)+DAILY.length)%DAILY.length];
+async function fetchJSON(url, headers, timeoutMs = 12000) {
+    const ac = new AbortController();
+    const t = setTimeout(() => {
+        try {
+            ac.abort(new DOMException('Timeout', 'TimeoutError'));
+        } catch (_) {
+            ac.abort();
+        }
+    }, timeoutMs);
+    try {
+        const r = await fetch(url, { headers, signal: ac.signal });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return await r.json();
+    } finally {
+        clearTimeout(t);
+    }
+}
+function isUserAuth(){ return !!(currentUser && currentUser.username && currentToken); }
+function imgFBTerm(el){
+ const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('width','17');svg.setAttribute('height','17');
+ svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','2.2');
+ svg.setAttribute('stroke-linecap','round');svg.innerHTML='<polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>';
+ el.replaceWith(svg);
+}
+function moveInd(){
+ const b=$('.tab[aria-selected=true]'),i=$('#ind');if(!b||!i)return;
+ i.style.left=b.offsetLeft+'px';i.style.width=b.offsetWidth+'px';
+}
+
+/* ============ accessibility preferences (synced with the account like other prefs) ============ */
+function a11yPrefs(){ const p=lsGet('a11yPrefs'); return (p&&typeof p==='object')?p:{}; }
+function a11yApply(){
+ const p=a11yPrefs(),h=document.documentElement;
+ h.classList.toggle('a11y-reduce-motion',!!p.reduceMotion);
+ h.classList.toggle('a11y-contrast',!!p.highContrast);
+ h.classList.toggle('a11y-text-lg',!!p.largeText);
+ still = matchMedia('(prefers-reduced-motion:reduce)').matches || !!p.reduceMotion;
+}
+function a11ySet(key,val){
+ const p=a11yPrefs(); p[key]=!!val; lsSet('a11yPrefs',p); a11yApply();
+ if(typeof prefsPageRefresh==='function') prefsPageRefresh();
+}
+a11yApply();
+
+/* ============ lazy feature loader ============ */
+const SkyLazy=(()=>{
+ const G={
+  app:['js/sky-explained.js','js/atmos.js','js/hero.js','js/tabs.js','js/render.js','js/nowcast.js','js/radar.js','js/orb.js','js/skyscore.js'],
+  terminal:['js/terminal.js','js/xmas-terminal.js'],
+  photoday:['js/vendor/gsap.min.js','js/vendor/ScrollTrigger.min.js','js/photoday.js','js/photoday-hero.js'],
+  prefs:['js/prefs-page.js']
+ };
+ const state={},done={},hooks={};
+ function load(src){
+  return new Promise((res,rej)=>{
+   const s=document.createElement('script');
+   s.src=src; s.async=false; s.dataset.lazy=src;
+   s.onload=()=>res();
+   s.onerror=()=>{ s.remove(); rej(new Error('Failed to load '+src)); };
+   document.head.appendChild(s);
+  });
+ }
+ function ensure(name){
+  if(state[name]) return state[name];
+  const list=G[name]||[];
+  state[name]=(async()=>{
+   for(const src of list){ if(!document.querySelector('script[data-lazy="'+src+'"]')) await load(src); }
+   done[name]=true;
+   (hooks[name]||[]).forEach(fn=>{ try{fn()}catch(e){ console.warn('[lazy]',name,e); } });
+   hooks[name]=[];
+  })().catch(e=>{ delete state[name]; throw e; });
+  return state[name];
+ }
+ function on(name,fn){
+  if(done[name]){ try{fn()}catch(e){ console.warn('[lazy]',name,e); } return; }
+  (hooks[name]=hooks[name]||[]).push(fn);
+ }
+ return { ensure, on, has:n=>!!done[n] };
+})();
+
+/* Preferences & Accessibility page: lazy-loaded on first open */
+function openPrefsPage(){
+ const open=function(){ if(window.SkyPrefsPage&&typeof window.SkyPrefsPage.open==='function') window.SkyPrefsPage.open(); };
+ if(window.SkyPrefsPage){ open(); return; }
+ if(typeof SkyLazy!=='undefined') SkyLazy.ensure('prefs').then(open).catch(function(){
+  if(typeof toast==='function') toast(T2('Settings could not be loaded. Try again.','Não foi possível carregar as definições. Tenta outra vez.'));
+ });
+}
