@@ -173,14 +173,9 @@ const FACTS_PT=[
 ];
 
 const firstS=s=>s.split('. ')[0].replace(/\.$/,'')+'.';          // o ticker mostra só a 1.ª frase do facto
-/* facts.js is lazy-loaded: register its translations when it arrives (and now, if it is already present) */
-function i18nFacts(){
- if(typeof FACTS==='undefined'||typeof QZ==='undefined'||typeof DAILY==='undefined')return;
- FACTS.forEach((f,i)=>{const p=f[5]||FACTS_PT[i];if(p){PT[f[1]]=p[0];PT[f[2]]=p[1];PT[firstS(f[2])]=firstS(p[1])}});
- QZ.forEach((z,i)=>{const p=z[3];if(p){PT[z[0]]=p[0];PT[z[2]]=p[1]}});
- DAILY.forEach(f=>{PT[f[1]]=f[3][0];PT[f[2]]=f[3][1]});
-}
-i18nFacts();
+FACTS.forEach((f,i)=>{const p=f[5]||FACTS_PT[i];if(p){PT[f[1]]=p[0];PT[f[2]]=p[1];PT[firstS(f[2])]=firstS(p[1])}});
+QZ.forEach((z,i)=>{const p=z[3];if(p){PT[z[0]]=p[0];PT[z[2]]=p[1]}});
+DAILY.forEach(f=>{PT[f[1]]=f[3][0];PT[f[2]]=f[3][1]});
 Object.assign(PT,{ 'Fact of the day':'Facto do dia','See result':'Ver resultado','Play again':'Jogar outra vez',
  'Flawless. You could be on the forecasting desk.':'Impecável. Já podias estar na redação do tempo.',
  'Brilliant. Hardly any myth got past you.':'Brilhante. Quase nenhum mito te enganou.',

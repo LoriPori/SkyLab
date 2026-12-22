@@ -34,26 +34,14 @@
 <link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
 <link rel="preload" href="fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <script src="early.js"></script>
-<!-- single minified stylesheet: styles.css + landing.css + xmas-terminal.css + terminal-deck.css + css/photoday.css + css/footer.css (npm run bundle) -->
-<link rel="stylesheet" href="skylab.min.css">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="landing.css">
+<link rel="stylesheet" href="xmas-terminal.css">
+<link rel="stylesheet" href="terminal-deck.css">
+<link rel="stylesheet" href="css/photoday.css">
+<link rel="stylesheet" href="css/footer.css">
 
 <noscript><style>html body{visibility:visible!important}</style></noscript>
-<style id="bootCss">
-/* instant first paint: tiny inline styles for the static skeleton in #main (painted before external CSS/JS) */
-.boot-skel{position:relative;display:flex;flex-direction:column;justify-content:center;min-height:100svh;padding:clamp(22px,7vw,72px);box-sizing:border-box;color:#eef4ef;background:radial-gradient(120% 90% at 78% 12%,#1d5a52 0%,#0f3531 46%,#08211f 100%);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
-.boot-skel h1{margin:14px 0 10px;font-size:clamp(42px,12vw,96px);line-height:.95;letter-spacing:-.04em;font-weight:600;max-width:10em}
-.boot-skel h1 em{font-family:Georgia,"Times New Roman",serif;font-weight:400}
-.boot-skel p{margin:0;font-size:clamp(15px,4.2vw,20px);line-height:1.45;max-width:28em;color:#c8dbd2}
-.boot-skel .bs-brand{display:flex;align-items:center;gap:10px;font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:#e9d9a8}
-.boot-skel .bs-brand i{width:10px;height:10px;border-radius:50%;background:#f5b942;box-shadow:0 0 0 5px rgba(245,185,66,.18)}
-.boot-skel.boot-wx{justify-content:flex-start;padding-top:clamp(28px,12vh,110px)}
-.boot-wx .bw-place{font-size:clamp(20px,5vw,28px);font-weight:600}
-.boot-wx .bw-sub{margin-top:4px;font-size:14px;color:#b9cfc7}
-.boot-wx .bw-temp{margin:18px 0 6px;font-size:clamp(72px,24vw,150px);line-height:.9;font-weight:500;letter-spacing:-.05em}
-.boot-wx .bw-temp sup{font-size:.36em;vertical-align:super;margin-left:2px;font-weight:400}
-.boot-wx .bw-cond{font-size:clamp(16px,4.4vw,22px);color:#dbe9e2}
-.boot-wx .bw-note{margin-top:22px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#8fb0a5}
-</style>
 </head>
 <body>
 <div class="aurora" aria-hidden="true"></div>
@@ -132,8 +120,7 @@
 </header>
 
 
-<main id="main"><section class="boot-skel boot-land" id="bootSkel" aria-label="Skylab"><div class="bs-brand"><i></i>SkyLab</div><h1>The sky,<br><em>explained.</em></h1><p>Weather is the story. Science is the why.</p></section></main>
-<script src="js/paint.js"></script>
+<main id="main"></main>
 
 <footer class="skylab-footer">
 
@@ -215,8 +202,29 @@
 </footer>
 </div>
 <script src="js/boot.js"></script>
-<!-- single minified bundle of the deferred startup scripts (core → start), built by npm run bundle -->
-<script src="skylab.min.js" defer=""></script>
+<script src="js/core.js" defer=""></script>
+<script src="js/crdt.js" defer=""></script>
+<script src="js/theme.js" defer=""></script>
+<script src="js/facts.js" defer=""></script>
+<script src="js/i18n.js" defer=""></script>
+<script src="js/data.js" defer=""></script>
+<script src="js/helpers.js" defer=""></script>
+<script src="js/ipma.js" defer=""></script>
+<script src="js/privacy.js" defer=""></script>
+<script src="js/landing.js" defer=""></script>
+<script src="js/search.js" defer=""></script>
+<script src="js/globe.js" defer=""></script>
+<script src="js/sky-fx.js" defer=""></script>
+<script src="js/interactions.js" defer=""></script>
+<script src="js/alerts.js" defer=""></script>
+<script src="js/warnings.js" defer=""></script>
+<script src="js/account.js" defer=""></script>
+<script src="js/misc.js" defer=""></script>
+<script src="js/mobile.js" defer=""></script>
+<script src="js/photoday-report.js" defer=""></script>
+<script src="js/photoday-upload.js" defer=""></script>
+<script src="js/photoday-share.js" defer=""></script>
+<script src="js/start.js" defer=""></script>
 <!-- Heavy features (terminal, tabs, radar, skyscore, atmos, photoday, gsap) are loaded on demand by SkyLazy in core.js -->
 
 </body>

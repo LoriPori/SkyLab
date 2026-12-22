@@ -314,7 +314,6 @@ if('serviceWorker' in navigator && (location.protocol==='https:' || location.hos
 }
 /* ============ Carregamento Automático de Tempestades ============ */
 function initAutoStorms(){
- if(typeof hurrGet!=='function'){ if(typeof SkyLazy!=='undefined') SkyLazy.ensure('warnings').then(initAutoStorms).catch(()=>{}); return; }
  hurrGet().then(() => {
    hurrBadge();
  }).catch(e => {

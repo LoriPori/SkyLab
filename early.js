@@ -30,15 +30,9 @@
       var lk=document.createElement('link');lk.rel='stylesheet';lk.href='xmas.css';document.head.appendChild(lk);
       var sc=document.createElement('script');sc.src='xmas.js';sc.defer=true;document.head.appendChild(sc);
     }
-    /* Landing hero image: only preload it when the landing page is what the user will see.
-       Returning users (saved city) and shared forecast links (#p=) go straight to the forecast,
-       so preloading the 85 KB image there would only compete with the app bundle. */
-    var savedPlace=null;try{savedPlace=JSON.parse(localStorage.getItem('place'))}catch(e){}
-    if(!(savedPlace&&isFinite(savedPlace.lat)&&isFinite(savedPlace.lon))&&!/^#p=/.test(location.hash)){
-      var pre=document.createElement('link');pre.rel='preload';pre.as='image';pre.type='image/webp';
-      pre.href=xm?'imgs/landing/hero-winter.webp':'imgs/landing/hero-summer.webp';
-      pre.setAttribute('fetchpriority','high');document.head.appendChild(pre);
-    }
+    var pre=document.createElement('link');pre.rel='preload';pre.as='image';pre.type='image/webp';
+    pre.href=xm?'imgs/landing/hero-winter.webp':'imgs/landing/hero-summer.webp';
+    pre.setAttribute('fetchpriority','high');document.head.appendChild(pre);
   }catch(e){}
 
   try{

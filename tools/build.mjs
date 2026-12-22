@@ -1,8 +1,6 @@
 /* Skylab · tools/build.mjs — copies the flat site into dist/ and minifies JS/CSS in place.
-   The startup chain is already bundled by tools/bundle.mjs (skylab.min.js / skylab.min.css, run
-   automatically by `npm run build`); the remaining per-file scripts are minified individually so
-   the classic-script global scope and load order stay intact. Deploy dist/ with Cloudflare Pages
-   (build: npm run build, output: dist). */
+   Scripts are minified individually (never bundled) so the classic-script global scope and
+   load order stay intact. Deploy dist/ with Cloudflare Pages (build: npm run build, output: dist). */
 import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join, extname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';

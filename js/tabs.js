@@ -12,16 +12,7 @@ function setTab(k){
      radarInit rebuilds the Leaflet map into it. Data refreshes while the Radar tab
      are handled in render() without re-rendering the pane, so the live map is not
      torn down there. */
-  if(typeof SkyLazy!=='undefined'){
-    const need=[];
-    if((k==='radar'||k==='sky'||k==='sci')&&!SkyLazy.has('app-tabs')) need.push('app-tabs');
-    if(k==='sci'&&!SkyLazy.has('facts')) need.push('facts');
-    if(need.length){
-      Promise.all(need.map(n=>SkyLazy.ensure(n))).then(()=>{ if(typeof tab!=='undefined') setTab(k); }).catch(()=>{});
-      return;
-    }
-  }
-  if(typeof radarStop==='function') radarStop();
+  radarStop();
   tab=k;$$('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==k));moveInd();
   const pane=$('#pane');pane.innerHTML=PANES[k]();
   if(INIT[k])INIT[k]();

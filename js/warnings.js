@@ -3,6 +3,8 @@
 /* ============ IPMA warnings (topbar) ============ */
 const IPMA_LV={red:3,orange:2,yellow:1},IPMA_COL={red:'#e0352b',orange:'#f28c1f',yellow:'#f5c400',green:'#2fb34a'};
 let ipmaAreas=null,ipmaWarn=null,ipmaT=0,ipmaTok=0,ipmaCur=null,ipmaPl=null;
+const hav=(a,b,c,d)=>{const r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 12742*Math.asin(Math.sqrt(x))};
+const escH=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 
 /* ============ Recomendações por aviso (tipo + gravidade) ============ */
@@ -85,7 +87,7 @@ function ipmaPaint(){
   (L.length?L.map((w,i)=>`<div class="wi" style="--wc:${IPMA_COL[w.awarenessLevelID]||'#999'};--n:${i}"><i class="wdot"></i><div><b>${escH(w.awarenessTypeName)}</b><em>${escH(w.awarenessLevelID)}</em><p>${escH(w.text)}</p>${ipmaTipsHTML(w)}<small>${fmt(w.startTime)} → ${fmt(w.endTime)}</small></div></div>`).join(''):'<p class="wnone">No active warnings for this area. ☀️</p>')+
   '<a class="wsrc" href="https://www.ipma.pt/pt/otempo/prev.significativa/" target="_blank" rel="noopener">Source: IPMA ↗</a>';
 }
-async function ipmaUpdateReal(pl){
+async function ipmaUpdate(pl){
  const btn=$('#wrn'),tok=++ipmaTok;if(!btn)return;
  ipmaPl=pl;
  if(!pl||!/portugal/i.test(pl.sub||'')){btn.hidden=true;ipmaClose();return}   // só para locais em Portugal
@@ -120,7 +122,7 @@ $('#wrn').onclick=e=>{
 };
 addEventListener('click',e=>{if(!e.target.closest('#wpop,#wrn'))ipmaClose()});
 addEventListener('keydown',e=>{if(e.key=='Escape')ipmaClose()});
-setInterval(()=>{if(ipmaPl)ipmaUpdateReal(ipmaPl)},6e5);
+setInterval(()=>{if(ipmaPl)ipmaUpdate(ipmaPl)},6e5);
 /* ============ Seguimento de furacões (botão na topbar + cartão com a página desfocada) ============ */
 const hT=(en,pt)=>LANG=='pt'?pt:en;
 Object.assign(PT,{'Hurricane tracker':'Seguimento de furacões'});
@@ -384,4 +386,3 @@ document.addEventListener('keydown',e=>{      // atalho: T abre o seguimento de 
  if(e.key=='t'||e.key=='T')hurrOpen();
 });
 new MutationObserver(()=>hurrBadge()).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});   // muda o idioma do tooltip do botão
-window.__ipmaUpdateReal=ipmaUpdateReal;window.__warningsReady=true;

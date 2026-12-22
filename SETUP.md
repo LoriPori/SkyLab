@@ -350,27 +350,6 @@ Cloudflare Pages so `main` stays live and every other branch gets its own previe
 5. (Optional) **Custom domain**: Pages → **Custom domains**.
 6. No env vars/secrets here — the API is the separate Worker.
 
-## Front-end bundle (first paint)
-
-`index.html` loads one minified bundle for the startup scripts (`skylab.min.js`) and one for the startup
-styles (`skylab.min.css`). Everything the first paint does not need (`facts`, `warnings`, `privacy`,
-`app-tabs` = radar / sky science / atmosphere, terminal, photoday, preferences) is fetched on demand by
-`SkyLazy` in `js/core.js` — either right after the first forecast paint or when the user opens that feature.
-
-Both bundles are generated from the sources and **committed**, so a plain checkout (and GitHub Pages)
-works as-is. After editing any startup script or stylesheet, rebuild them:
-
-```bash
-npm install          # once (esbuild)
-npm run bundle       # tools/bundle.mjs → skylab.min.js + skylab.min.css
-```
-
-The source lists live at the top of `tools/bundle.mjs`: `JS_FILES` (the deferred scripts, in `index.html`
-load order) and `CSS_FILES` (the stylesheets, in cascade order). `early.js`, `js/paint.js` and `js/boot.js`
-stay separate on purpose — they must run synchronously while the page is still parsing. `npm run build`
-runs `bundle` before minifying into `dist/`. Whenever you change `index.html`, the bundles or any `js/`
-file, bump `C` at the top of `sw.js` so installed PWAs drop the old cache.
-
 ## Rust / WebAssembly engine (radar nowcast)
 
 The radar nowcast maths lives in `rust/nowcast/` and is compiled to `js/nowcast_wasm.wasm`

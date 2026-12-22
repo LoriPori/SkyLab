@@ -4,8 +4,7 @@
   "version": "1.0.0",
   "description": "Skylab — static PWA (no build needed for local dev)",
   "scripts": {
-    "bundle": "node tools/bundle.mjs",
-    "build": "node tools/bundle.mjs && node tools/build.mjs",
+    "build": "node tools/build.mjs",
     "build:wasm": "node tools/build-wasm.mjs"
   },
   "devDependencies": {

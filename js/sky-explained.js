@@ -1,6 +1,10 @@
 /* Skylab · sky-explained.js — Céu Explicado: pattern detection, Iberia, isobars, hand-drawn diagrams · load order 08/28 (classic script, shared global scope) */
 /* ============ Céu Explicado: deteção de padrões ============ */
-/* dec1/Traw/decT/decDT live in core.js (used by tabs.js before this file is lazy-loaded) */
+const dec1=v=>(LANG==='pt'?v.toFixed(1).replace('.',','):v.toFixed(1));
+/* T2 is defined in core.js so landing/initial scripts can use it before this file is lazy-loaded */
+const Traw=c=>unit=='c'?c:c*9/5+32; // igual a T(), mas sem arredondar (mantém casas decimais)
+const decT=v=>{const n=Traw(v);return LANG==='pt'?n.toFixed(1).replace('.',','):n.toFixed(1)}; // valor ABSOLUTO de temperatura, 1 casa decimal, sensível à unidade
+const decDT=v=>{const n=unit=='c'?v:v*9/5;return LANG==='pt'?n.toFixed(1).replace('.',','):n.toFixed(1)}; // DIFERENÇA de temperatura (sem +32!), sensível à unidade
 
 function skySignals(){
   const c=data.current,h=data.hourly,i0=idx0();
