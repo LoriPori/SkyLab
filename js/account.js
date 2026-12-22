@@ -104,24 +104,81 @@ function authSessionDead(){
   try{ updateAuthUI(); }catch(e){}
 }
 /* ==== sync de preferências (v3: CRDT — registos por campo + OR-set de favoritos, HLC) ==== */
-let syncT = null;
+let syncT = null, prefsBusy = false, prefsAgain = false, prefsTries = 0;
+function prefsMarkDirty(on){
+  try{ if(on) localStorage.setItem('prefsDirty','1'); else localStorage.removeItem('prefsDirty'); }catch(e){}
+}
+/* GET the current server document and fold it into the local CRDT. Returns false on 401/network error. */
+async function prefsAbsorbServer(){
+  try{
+    const r = await fetch(`${AUTH_CONFIG.apiUrl.replace('/auth','')}/prefs`,{
+      headers:{'Authorization':`Bearer ${currentToken}`}
+    });
+    if(r.status===401){ authSessionDead(); return false; }
+    if(!r.ok) return false;
+    const j = await r.json();
+    const sp = j && j.prefs;
+    if(sp && typeof CRDT!=='undefined'){
+      if(sp._crdt) CRDT.merge(sp._crdt);
+      else{
+        const legacy = {}; for(const k of SYNC_KEYS) if(k in sp && k!=='_ts') legacy[k]=sp[k];
+        CRDT.mergeLegacy(legacy);
+      }
+    }
+    return true;
+  }catch(e){ return false; }
+}
 async function prefsPush(){
   if(!currentToken) return;
-  if(typeof CRDT!=='undefined') CRDT.capture();                 // capta edições locais para o CRDT
-  const payload = (typeof CRDT!=='undefined') ? { _crdt: CRDT.doc() } : {};
-  if(typeof CRDT==='undefined'){ for(const k of SYNC_KEYS){ const v=lsGet(k); if(v!=null) payload[k]=v; } payload._ts=+localStorage.getItem('prefsTs')||Date.now(); }
+  if(prefsBusy){ prefsAgain = true; return; }
+  prefsBusy = true; prefsAgain = false;
+  let retry = false, stop = false;
   try{
-    const pr = await fetch(`${AUTH_CONFIG.apiUrl.replace('/auth','')}/prefs`,{
-      method:'PUT',
-      headers:{'Content-Type':'application/json','Authorization':`Bearer ${currentToken}`},
-      body:JSON.stringify(payload)
-    });
-    if(pr.status===401) authSessionDead();
-  }catch(e){}
-  if(typeof pushSyncLoc==='function')pushSyncLoc();
+    /* 1) pull + merge first: the server stores the CRDT doc as one blob, so pushing a stale local copy
+          would overwrite fields written by another device. Merging first makes the PUT a true union. */
+    if(typeof CRDT!=='undefined'){
+      const ok = await prefsAbsorbServer();
+      if(!ok && !currentToken){ stop = true; }                   // 401 → session dead, stop
+    }
+    if(!stop){
+      if(typeof CRDT!=='undefined') CRDT.capture();             // capta edições locais para o CRDT
+      const payload = (typeof CRDT!=='undefined') ? { _crdt: CRDT.doc() } : {};
+      if(typeof CRDT==='undefined'){ for(const k of SYNC_KEYS){ const v=lsGet(k); if(v!=null) payload[k]=v; } payload._ts=+localStorage.getItem('prefsTs')||Date.now(); }
+      const pr = await fetch(`${AUTH_CONFIG.apiUrl.replace('/auth','')}/prefs`,{
+        method:'PUT',
+        headers:{'Content-Type':'application/json','Authorization':`Bearer ${currentToken}`},
+        body:JSON.stringify(payload)
+      });
+      if(pr.status===401){ authSessionDead(); stop = true; }
+      else if(!pr.ok){
+        let msg=''; try{ msg=(await pr.json()).error||''; }catch(e){}
+        console.warn('[Prefs] push failed: HTTP '+pr.status+(msg?' — '+msg:''));
+        retry = pr.status===408 || pr.status===429 || pr.status>=500;   // 400/413/404 won't fix themselves by retrying
+      }else{
+        prefsTries = 0;
+        prefsMarkDirty(false);
+        if(typeof pushSyncLoc==='function')pushSyncLoc();
+      }
+    }
+  }catch(e){
+    console.warn('[Prefs] push failed: network error');
+    retry = true;
+  }
+  prefsBusy = false;
+  if(stop) return;
+  if(retry){
+    if(prefsTries < 6){
+      const d = Math.min(60000, 2000 * Math.pow(2, prefsTries++));
+      clearTimeout(syncT);
+      syncT = setTimeout(prefsPush, d);
+    }
+  }else if(prefsAgain){
+    prefsSchedulePush();
+  }
 }
 function prefsSchedulePush(){
   if(window.__crdtApplying||window.__prefsApplying) return;     // não reagir a projeções/aplicações do próprio CRDT
+  prefsMarkDirty(true);                                          // sobrevive a reloads: start.js volta a tentar
   clearTimeout(syncT);
   syncT = setTimeout(prefsPush, 800);
 }
@@ -142,13 +199,17 @@ async function prefsPull(){
 function prefsMerge(server, first){
   if(!server || typeof CRDT==='undefined') return false;
   let changed;
-  if(server._crdt){
+  const hasDoc = !!server._crdt;
+  if(hasDoc){
     changed = CRDT.merge(server._crdt);                          // CRDT remoto (v3)
   }else{
     const legacy = {}; for(const k of SYNC_KEYS) if(k in server && k!=='_ts') legacy[k]=server[k];
     changed = CRDT.mergeLegacy(legacy);                          // migra doc antigo (per-key + _ts)
   }
-  if(changed) prefsSchedulePush();                               // propaga o merge para os outros dispositivos
+  /* changed → propaga o merge para os outros dispositivos.
+     !hasDoc → a conta ainda não tem documento CRDT no D1 (conta nova, `prefs:{}` ou linhas antigas):
+     sobe já o estado local, sem esperar pela próxima alteração. */
+  if(changed || !hasDoc) prefsSchedulePush();
   return changed;
 }
 /* aplica ao ecrã o que veio da nuvem (o antigo só gravava no localStorage: LANG e unit só mudavam no reload seguinte) */
@@ -170,9 +231,11 @@ function prefsApplied(){
 }
 async function prefsAfterLogin(){                                    // chamar depois de guardar currentToken (email, registo e Google)
   const sp = await prefsPull();
-  if(sp){ if(prefsMerge(sp,true)) prefsApplied(); }
-  else{ localStorage.setItem('prefsTs', String(Date.now())); prefsSchedulePush(); }   // conta nova: sobe o que já existe localmente
+  if(sp){ prefsMerge(sp,true); prefsApplied(); }
+  else{ localStorage.setItem('prefsTs', String(Date.now())); prefsSchedulePush(); }   // conta nova/servidor vazio: sobe o que já existe localmente
 }
+/* a rede voltou: reenvia alterações que ficaram por gravar */
+addEventListener('online',()=>{ if(currentToken && localStorage.getItem('prefsDirty')==='1') prefsSchedulePush(); });
 
 function imgFBAuth(el){
   const tries=['imgs/icons/person.png','person.png','imgs/logos/FullLogo_Transparent_NoBuffer-resized-128x128.png'];
@@ -668,6 +731,8 @@ function initAuthInputs(){
       localStorage.removeItem('skylab_auth_user');
       localStorage.removeItem('skylab_auth_token');
       for(const k of SYNC_KEYS) localStorage.removeItem(k);
+      localStorage.removeItem('prefsDirty'); localStorage.removeItem('prefsTs');
+      if(typeof CRDT!=='undefined') CRDT.reset();          // o próximo utilizador não herda o doc do anterior
     }catch(e){}
     if(data){ place=null; data=null; landing(); }
 
@@ -732,6 +797,8 @@ function initAuthInputs(){
           localStorage.removeItem('skylab_auth_user');
           localStorage.removeItem('skylab_auth_token');
           for(const k of SYNC_KEYS) localStorage.removeItem(k);
+          localStorage.removeItem('prefsDirty'); localStorage.removeItem('prefsTs');
+          if(typeof CRDT!=='undefined') CRDT.reset();
         } catch(e) {}
         place=null; data=null; landing();
 

@@ -112,6 +112,7 @@
   function merge(remote){
     init();
     if(!remote || remote.v!==1) return false;
+    capture();                                   /* local edits not yet pushed must enter the doc before projecting, otherwise project() would wipe them */
     var changed = false;
     mergeHlc(remote.hlc);
     if(remote.fields){
@@ -133,6 +134,7 @@
   function mergeLegacy(legacy){
     init();
     if(!legacy) return false;
+    capture();
     var changed = false, zero = {t:0,c:0,id:''};
     for(var i=0;i<SYNC_KEYS.length;i++){
       var k = SYNC_KEYS[i];
@@ -170,6 +172,13 @@
 
   function docOut(){ init(); return doc; }
 
+  /* forget the in-memory + local CRDT (used on logout / account deletion so the next account starts clean) */
+  function reset(){
+    doc = null; lastProj = null;
+    try{ localStorage.removeItem(KEY); localStorage.removeItem(LAST); }catch(e){}
+    init();
+  }
+
   init();
-  window.CRDT = { capture:capture, merge:merge, mergeLegacy:mergeLegacy, project:project, doc:docOut, init:init };
+  window.CRDT = { capture:capture, merge:merge, mergeLegacy:mergeLegacy, project:project, doc:docOut, init:init, reset:reset };
 })();

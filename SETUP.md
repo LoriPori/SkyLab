@@ -137,6 +137,22 @@ CREATE TABLE IF NOT EXISTS sec_state (
 wrangler d1 execute skylab-db --remote --file=schema.sql
 ```
 
+### Migrations
+
+Schema changes ship as idempotent SQL files in `cloudflare/migrations/`. On an existing database apply any you have not run yet:
+
+```bash
+wrangler d1 execute skylab-db --remote --file=migrations/0001_user_prefs.sql
+```
+
+`0001_user_prefs.sql` creates `user_prefs` (the table that stores each user's synced preferences as one CRDT document under key `_crdt`). The worker also runs the same `CREATE TABLE IF NOT EXISTS` automatically on the first `/api/prefs` request, so a database created from an older schema — or a fresh one — repairs itself without a manual step. Deploying a new worker never deletes D1 data: rows live in the D1 database, not in the Worker.
+
+Verify what is stored for a user:
+
+```bash
+wrangler d1 execute skylab-db --remote --command "SELECT user_id, key, length(value) AS bytes, updated_at FROM user_prefs ORDER BY updated_at DESC LIMIT 20"
+```
+
 ## 3. Configure `wrangler.toml`
 
 ```toml

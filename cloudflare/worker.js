@@ -26,6 +26,8 @@ const ALLOWED = ALLOWED_RAW.map(o => { try { return new URL(o).origin; } catch {
 const SESSION_DAYS = 14;
 const MAX_SESSIONS_PER_USER = 10;
 const MAX_BODY = 64 * 1024;
+const PREFS_MAX_BODY = 512 * 1024;   // CRDT document (all synced prefs in one blob) can be larger than a normal request
+const PREFS_MAX_VALUE = 200000;     // chars, for the _crdt blob; other keys stay at 20000
 const MAX_PUSH_SUBS_PER_USER = 5;
 const LOCK_CACHE_MS = 5000;
 const STRIKE_DECAY = 24 * 3600e3;               // strikes esquecem-se após 24 h sem incidentes
@@ -582,10 +584,10 @@ function bearer(request) {
   return (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
 }
 
-async function bodyOr(sec, request) {
+async function bodyOr(sec, request, maxLen = MAX_BODY) {
   const tooBig = () => ({ res: jsonResponse({ error: 'Pedido demasiado grande.' }, 413, sec.cors) });
   const len = +request.headers.get('Content-Length') || 0;
-  if (len > MAX_BODY) return tooBig();
+  if (len > maxLen) return tooBig();
   try {
     // lê em streaming e aborta ao passar o limite (um corpo "chunked" não traz Content-Length)
     let t = '';
@@ -596,7 +598,7 @@ async function bodyOr(sec, request) {
         const { done, value } = await reader.read();
         if (done) break;
         n += value.length;
-        if (n > MAX_BODY) { try { await reader.cancel(); } catch {} return tooBig(); }
+        if (n > maxLen) { try { await reader.cancel(); } catch {} return tooBig(); }
         t += dec.decode(value, { stream: true });
       }
       t += dec.decode();
@@ -1001,11 +1003,34 @@ async function routeDelete(sec, request) {
 }
 
 const BAD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+/* Auto-migration: the preferences table may be missing in a D1 database created from an older
+   schema (or after a database reset). CREATE TABLE IF NOT EXISTS is idempotent and runs once
+   per worker isolate, so deploying a new worker can never leave prefs unwritable. */
+const PREFS_DDL = [
+  `CREATE TABLE IF NOT EXISTS user_prefs (
+    user_id TEXT NOT NULL,
+    key TEXT NOT NULL,
+    value TEXT NOT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, key)
+  )`,
+  'CREATE INDEX IF NOT EXISTS idx_prefs_user ON user_prefs(user_id)'
+];
+let prefsReadyP = null;
+function ensurePrefsTable(env) {
+  if (!prefsReadyP) {
+    prefsReadyP = (async () => {
+      for (const sql of PREFS_DDL) await env.DB.prepare(sql).run();
+    })().catch(e => { prefsReadyP = null; throw e; });
+  }
+  return prefsReadyP;
+}
 async function routePrefs(sec, request) {
   const { env, cors } = sec;
   const rl = await rateLimit(sec, 'prefs', 120, 600e3, { strike: false }); if (rl) return rl;
   const a = await requireAuth(sec, request); if (a.res) return a.res;
   const uid = a.user.user_id;
+  await ensurePrefsTable(env);
 
   if (request.method === 'GET') {
     const rows = await env.DB.prepare('SELECT key, value FROM user_prefs WHERE user_id = ?').bind(uid).all();
@@ -1017,11 +1042,12 @@ async function routePrefs(sec, request) {
     return jsonResponse({ success: true, prefs: out }, 200, cors);
   }
 
-  const b = await bodyOr(sec, request); if (b.res) return b.res;
+  const b = await bodyOr(sec, request, PREFS_MAX_BODY); if (b.res) return b.res;
   const entries = Object.entries(b.body);
   if (entries.length > 40) return jsonResponse({ error: 'Demasiadas chaves.' }, 400, cors);
   for (const [k, v] of entries) {
-    if (!/^[A-Za-z0-9_.-]{1,64}$/.test(k) || BAD_KEYS.has(k) || JSON.stringify(v).length > 20000)
+    const maxLen = k === '_crdt' ? PREFS_MAX_VALUE : 20000;
+    if (!/^[A-Za-z0-9_.-]{1,64}$/.test(k) || BAD_KEYS.has(k) || JSON.stringify(v).length > maxLen)
       return jsonResponse({ error: 'Chave ou valor inválido.' }, 400, cors);
   }
   const cnt = await env.DB.prepare('SELECT COUNT(*) AS c FROM user_prefs WHERE user_id = ?').bind(uid).first();
@@ -1234,7 +1260,22 @@ async function runPush(env){
   const { results } = await env.DB.prepare('SELECT * FROM push_subs').all();
   if(!results.length) return;
   SKY_PREFS.clear();                                              // interesses do SkyScore (user_prefs) para o push da manhã
-  try{ const pr = await env.DB.prepare("SELECT user_id, value FROM user_prefs WHERE key='skyInterests'").all(); for(const x of pr.results || []) SKY_PREFS.set(x.user_id, x.value); }catch(e){}
+  /* Prefs are stored as a CRDT blob under key `_crdt` (fields.skyInterests.v) since v3, with legacy
+     per-key rows (`skyInterests`) on older accounts. Read both; the CRDT value wins when present. */
+  try{
+    const pr = await env.DB.prepare("SELECT user_id, key, value FROM user_prefs WHERE key IN ('skyInterests','_crdt')").all();
+    const rows = pr.results || [], hasCrdt = new Set();
+    for(const x of rows) if(x.key === '_crdt'){
+      hasCrdt.add(x.user_id);
+      try{
+        const doc = JSON.parse(x.value);
+        const f = doc && doc.fields && doc.fields.skyInterests;
+        if(f && f.v != null) SKY_PREFS.set(x.user_id, JSON.stringify(f.v));
+      }catch(e){}
+    }
+    /* legacy rows only for accounts that have no CRDT document yet (a deleted interest must stay deleted) */
+    for(const x of rows) if(x.key === 'skyInterests' && !hasCrdt.has(x.user_id)) SKY_PREFS.set(x.user_id, x.value);
+  }catch(e){}
   const groups = new Map();
   for(const s of results){ const k = s.lat.toFixed(2) + ',' + s.lon.toFixed(2); if(!groups.has(k)) groups.set(k, []); groups.get(k).push(s); }
   const keys = [...groups.keys()];

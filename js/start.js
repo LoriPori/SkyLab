@@ -3,6 +3,7 @@
 (async()=>{
   const sh=sharedPlace();                                                  // ligação partilhada (#p=…) tem prioridade
   let pp=currentToken?prefsPull():null;                                    // em paralelo com a previsão
+  if(currentToken && lsGet('prefsDirty')) prefsSchedulePush();             // alterações que não chegaram ao D1 na sessão anterior
   if(pp&&!lsGet('place')&&!sh){ const sp=await pp; pp=null; if(prefsMerge(sp)) prefsApplied(); }   // sem local guardado: precisa da nuvem (cidade principal)
   progUI(); favUI();
   const saved=lsGet('place')||(isUserAuth()&&lsGet('homeCity'))||null;
