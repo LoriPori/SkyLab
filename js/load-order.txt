@@ -7,6 +7,8 @@ i18n.js
 data.js
 helpers.js
 sky-explained.js
+atmos.js
+ensemble.js
 ipma.js
 nowcast.js
 hero.js

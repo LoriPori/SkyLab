@@ -278,17 +278,22 @@ ${k==='uv'?`<div class="m-uvbar" style="margin:14px 0 8px" aria-hidden="true"><i
   const wk=$('#pane .wk');if(!wk||wk.dataset.m)return false;
   const d=data.daily;
   const rows=$$('.dcol',wk).map((c,i)=>{
-   const day=c.querySelector('b').textContent,ic=c.querySelector('.dic').innerHTML,hi=c.querySelector('.hi').textContent,lo=c.querySelector('.lo').textContent,rn=c.querySelector('small').textContent.trim();
+   const day=c.querySelector('b').textContent,ic=c.querySelector('.dic').innerHTML,hi=c.querySelector('.hi').textContent,lo=c.querySelector('.lo').textContent,sm=c.querySelector('small'),rn=sm.textContent.trim();
    const bar=c.querySelector('.dbar i'),s=bar?bar.style:null,L=s?parseFloat(s.getPropertyValue('--lo')):0,H=s?parseFloat(s.getPropertyValue('--h')):0;
    const m=s&&(s.background||s.backgroundImage||'').match(/hsl\([^)]*\)/g),cHi=m?m[0]:'#f08a2c',cLo=m&&m[1]?m[1]:'#2f8df0';
-   const det=d.time[i]?`<div class="m-wd"><span>${svg(P.sun)}UV ${Math.round((d.uv_index_max||[])[i]||0)}</span>${d.sunrise&&d.sunrise[i]?`<span>↑ ${d.sunrise[i].slice(11,16)}</span>`:''}${d.sunset&&d.sunset[i]?`<span>↓ ${d.sunset[i].slice(11,16)}</span>`:''}<span>${svg(P.drop)}${Math.round((d.precipitation_probability_max||[])[i]||0)}%</span></div>`:'';
-   return`<button type="button" class="m-wr" style="--n:${i}" aria-expanded="false"><span class="d">${day}</span><span class="e">${ic}</span><span class="p">${rn}</span><span class="lo">${lo}</span><span class="bar"><i style="left:${L}%;width:${H}%;background:linear-gradient(90deg,${cLo},${cHi})"></i></span><span class="hi">${hi}</span></button>${det}`;
+   const bandEl=c.querySelector('.dband'),bs=bandEl?bandEl.style:null,BL=bs?parseFloat(bs.getPropertyValue('--blo')):NaN,BH=bs?parseFloat(bs.getPropertyValue('--bh')):NaN;
+   const bandTxt=Number.isFinite(BL)&&Number.isFinite(BH)?`<i class="bband" style="left:${BL}%;width:${BH}%"></i>`:'';
+   const wet=sm.dataset&&sm.dataset.wet!=null?+sm.dataset.wet:null,tot=sm.dataset&&sm.dataset.total!=null?+sm.dataset.total:null;
+   const ens=wet!=null&&Number.isFinite(tot);
+   const runs=ens?T2(`${wet} of ${tot} runs`,`${wet} de ${tot} membros`):'';
+   const det=d.time[i]?`<div class="m-wd"><span>${svg(P.sun)}UV ${Math.round((d.uv_index_max||[])[i]||0)}</span>${d.sunrise&&d.sunrise[i]?`<span>↑ ${d.sunrise[i].slice(11,16)}</span>`:''}${d.sunset&&d.sunset[i]?`<span>↓ ${d.sunset[i].slice(11,16)}</span>`:''}${ens?`<span class="m-ens" title="${runs}">${svg(P.drop)}${rn} · ${runs}</span>`:`<span>${svg(P.drop)}${Math.round((d.precipitation_probability_max||[])[i]||0)}%</span>`}</div>`:'';
+   return`<button type="button" class="m-wr${ens?' has-ens':''}" style="--n:${i}" aria-expanded="false"${ens?` aria-label="${day} — ${hi} / ${lo}, ${rn}, ${runs}"`:''}><span class="d">${day}</span><span class="e">${ic}</span><span class="p"${ens?` title="${runs}"`:''}>${rn}</span><span class="lo">${lo}</span><span class="bar">${bandTxt}<i style="left:${L}%;width:${H}%;background:linear-gradient(90deg,${cLo},${cHi})"></i></span><span class="hi">${hi}</span></button>${det}`;
   }).join('');
   wk.dataset.m=1;wk.classList.add('m-week');wk.innerHTML=rows;
   wk.onclick=e=>{const b=e.target.closest('.m-wr');if(!b)return;const o=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',o);b.nextElementSibling&&b.nextElementSibling.classList.toggle('open',o)};
   return true;
  }
- let wkObs=null;
+let wkObs=null;
  function afterTab(k){
   const g=G[k]||'now';root.dataset.mt=g;navSync();
   const pane=$('#pane');if(!pane)return;

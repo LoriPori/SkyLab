@@ -6,6 +6,7 @@ const RADAR_KINDS = [
   ['wind', 'Wind'],
   ['cloud', 'Clouds'],
   ['temp', 'Temperature'],
+  ['h500', '500 hPa'],
   ['sat', 'Satellite']
 ];
 const OWM_KINDS={wind:{
@@ -127,7 +128,20 @@ async function tlTimePress(hr){                                    // pressão: 
   return{rid:g.cycle+'|'+hr,hr,w,h,st:g.st*S,lat0:g.lat0,lon0:g.lon0,p,at:Date.now(),run:new Date(Date.now()+hr*36e5).toISOString(),src:'NOAA/NCEP GFS',ext:[]};
 }
 function tlPaint(){
-  const t=$('#rtime'),g=$('#rgfs');if(!t||!g||!tlAtm||!tlOn())return;
+  const t=$('#rtime'),g=$('#rgfs');
+  if(radarKind==='h500'){                                            // M4: spaghetti a 500 hPa (GEFS, 31 membros, até 192 h)
+    if(!t||!g||!spagActive||!spagAtm)return;
+    const L=LOC(),hhmm=d=>d.toLocaleTimeString(L,{hour:'2-digit',minute:'2-digit'});
+    const d=new Date(spagAtm.ts+tlHr*36e5);
+    t.textContent=`${d.toLocaleDateString(L,{weekday:'short'})} ${hhmm(d)} · f${String(tlHr).padStart(3,'0')} (+${tlHr} h)`;
+    t.title='UTC '+d.toISOString().slice(0,16).replace('T',' ');
+    const cy=spagAtm.cycle.slice(8)+'Z';
+    g.hidden=false;
+    g.textContent=T2(`NOAA GEFS run ${cy} · 500 hPa · 31-member ensemble`,`NOAA GEFS ciclo ${cy} · 500 hPa · conjunto de 31 membros`);
+    const rn=$('#rnote');if(rn)rn.textContent=T2(`GEFS 500 hPa · ${spagLev} dam · ${spagAtm.members} members`,`GEFS 500 hPa · ${spagLev} dam · ${spagAtm.members} membros`);
+    return;
+  }
+  if(!t||!g||!tlAtm||!tlOn())return;
   const L=LOC(),hhmm=d=>d.toLocaleTimeString(L,{hour:'2-digit',minute:'2-digit'});
   if(tlHr>0){
     const d=new Date(Math.round((Date.now()+tlHr*36e5)/36e5)*36e5);
@@ -185,8 +199,9 @@ async function tlPlayToggle(){
   tlPlaying=!tlPlaying;radarPlay=tlPlaying;radarBtn();
   if(!tlPlaying)return;
   const id=++tlPlayId;
-  while(tlPlaying&&id===tlPlayId&&tlOn()&&radarMap){
-    await tlSet(tlHr+3>tlN?0:tlHr+3,true);                          // passos de 3 h; espera que cada hora esteja desenhada
+  while(tlPlaying&&id===tlPlayId&&(tlOn()||radarKind==='h500')&&radarMap){
+    if(radarKind==='h500')await spagSet(tlHr+6>tlN?6:tlHr+6,true);  // passos de 6 h (GEFS); espera que cada hora esteja desenhada
+    else await tlSet(tlHr+3>tlN?0:tlHr+3,true);                     // passos de 3 h
     await sleep(900);
   }
   if(id===tlPlayId){tlPlaying=false;radarPlay=false;radarBtn()}
@@ -567,6 +582,11 @@ function radarPane(){
     <button data-rs="pt" aria-pressed="${radarScope==='pt'}">${tr('Portugal')}</button>
     <button data-rs="global" aria-pressed="${radarScope==='global'}">${tr('World')}</button>
   </div>
+  <div class="sw" id="rspag" role="group" aria-label="${T2('Contour level','Nível de contorno')}" hidden>
+    <button type="button" data-sd="528" aria-pressed="false">528 dam</button>
+    <button type="button" data-sd="552" aria-pressed="true">552 dam</button>
+    <button type="button" data-sd="576" aria-pressed="false">576 dam</button>
+  </div>
   <button type="button" class="pill dk rfront" id="rfront" aria-pressed="false" title="${T2('Detect fronts automatically from 850 hPa θe (indicative)','Detetar frentes automaticamente a partir do θe a 850 hPa (indicativo)')}">${T2('Fronts','Frentes')}</button>
   <span class="rnow" id="rnote"></span>
  </div>
@@ -577,6 +597,7 @@ function radarPane(){
  <div class="rleg rleg2" id="rleg2" hidden><span>Rain rate</span><span id="rlmin">— mm/h</span><i id="rlbar"></i><span id="rlmax">— mm/h</span><span id="rlsrc"></span></div>
   <div class="rleg rleg3" id="rleg3" hidden><span class="tunit" id="tunit">°C</span><div class="tscale"><div class="tbar" id="tbar"></div><div class="tticks" id="tticks"></div></div><a class="tsrc" href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a></div>
  <div class="rleg rfront-leg" id="rfrontLeg" hidden><span>${T2('Fronts','Frentes')}</span><i class="fw"></i><span>${T2('warm','quente')}</span><i class="fc"></i><span>${T2('cold','fria')}</span><span class="rfront-note">${T2('automatic detection — indicative','deteção automática — indicativo')}</span></div>
+ <div class="rleg rleg4" id="rleg4" hidden><span>${T2('500 hPa geopotential','Geopotencial a 500 hPa')}</span><span class="sk"><span class="ln"></span>${T2('31 GEFS members','31 membros GEFS')}</span><span class="sk"><span class="ln mean"></span>${T2('ensemble mean','média do conjunto')}</span><span class="rfront-note">${T2('NOAA/NCEP GEFS · raw ensemble spread','NOAA/NCEP GEFS · dispersão bruta do conjunto')}</span></div>
  </section></div>`;
 }
 let frontOn=false,frontGrp=null,frontTok=0;
@@ -614,6 +635,7 @@ function clearRadarLayers(){
   tempStop();
   isoStop();
   frontStop();
+  spagStop();
   if(!radarMap)return;
   windTok++;   // cancela pedidos de vento a meio
   clearWindMarkers();
@@ -744,10 +766,11 @@ const mapOpts = isPT
    radarStop();
    radarInit().catch(()=>{});
  };
- $('#rplay').onclick=()=>{if(tlOn()&&tlN){tlPlayToggle();return}radarKick();radarPlay=!radarPlay;radarBtn();radarTick()};
- $('#rsl').oninput=e=>{if(tlOn()&&tlN){tlPlaying=false;tlPlayId++;radarPlay=false;radarBtn();tlSet(e.target.value);return}radarKick();radarPlay=false;radarBtn();clearTimeout(radarTimer);radarShow(+e.target.value)};
+ $('#rplay').onclick=()=>{if((tlOn()||radarKind==='h500')&&tlN){tlPlayToggle();return}radarKick();radarPlay=!radarPlay;radarBtn();radarTick()};
+ $('#rsl').oninput=e=>{if(radarKind==='h500'&&spagActive){tlPlaying=false;tlPlayId++;radarPlay=false;radarBtn();spagSet(+e.target.value);return}if(tlOn()&&tlN){tlPlaying=false;tlPlayId++;radarPlay=false;radarBtn();tlSet(e.target.value);return}radarKick();radarPlay=false;radarBtn();clearTimeout(radarTimer);radarShow(+e.target.value)};
  const rnc=$('#rnc');if(rnc)rnc.onclick=ncToggle;
  const rfront=$('#rfront');if(rfront)rfront.onclick=frontToggle;
+ const rspag=$('#rspag');if(rspag)rspag.onclick=e=>{const b=e.target.closest('[data-sd]');if(!b)return;const lv=+b.dataset.sd;if(!lv||lv===spagLev)return;spagLev=lv;$$('#rspag button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.sd===spagLev));if(radarKind==='h500'&&spagActive)spagApply()};
  radarMap.on('moveend',()=>{                                        // saiu da área do nowcast: volta ao radar
   if(!ncPrev||!ncRes)return;
   const c=radarMap.getCenter(),b=ncRes.llBounds;
@@ -803,6 +826,8 @@ async function radarLoadKind(k){
   $('#rleg').hidden = k!=='wind';
   $('#rleg2').hidden = k!=='rain';
   $('#rleg3').hidden = k!=='temp';
+  $('#rleg4').hidden = k!=='h500';
+  $('#rspag').hidden = k!=='h500';
   if(ISO_KINDS.includes(k)) isoStart();
 
   try{
@@ -810,6 +835,7 @@ async function radarLoadKind(k){
     if(k==='wind')    return loadWind(stale);
     if(k==='cloud')   return loadCloud(stale,isPT);
     if(k==='temp')    return loadTemp(stale);
+    if(k==='h500')    return spagStart(stale);
     if(k==='sat')     return loadSat(stale);
   }catch(e){
     console.warn('[Radar]',k,e.message);
@@ -2160,6 +2186,104 @@ function isoStop(){
     isoOld.forEach(g=>{try{radarMap.removeLayer(g)}catch(e){}});
   }
   isoOld.clear();isoGrp=null;
+}
+
+
+/* ============ M4 · 500 hPa spaghetti (GEFS 31 membros) ============
+   Z500 global 2° (SkyEns.spaghetti) · contorno no nível escolhido (528/552/576 dam) para cada membro (fino, translúcido)
+   e para a média do conjunto (grosso). Reutiliza o marching squares das isóbaras (isoMarch/isoChain/isoSmooth) numa
+   grelha periódica estendida (±4° além de ±180°) para as linhas nunca quebrarem na linha de data. */
+let spagActive=false,spagGrp=null,spagTok=0,spagLev=552,spagAtm=null,spagN=0,spagT=0;
+const SPAG_PAD=2;
+function spagStop(){
+ spagTok++;clearTimeout(spagT);spagActive=false;
+ if(spagGrp&&radarMap){try{radarMap.removeLayer(spagGrp)}catch(e){}}
+ spagGrp=null;spagAtm=null;spagN=0;
+ const sel=$('#rspag'),leg=$('#rleg4');if(sel)sel.hidden=true;if(leg)leg.hidden=true;
+}
+function spagChains(F,G,lv,it){
+ const N=G.nx,ny=G.ny,st=G.step,P=SPAG_PAD,nx=N+2*P+1,lon0=-180-P*st;
+ const E=new Float32Array(nx*ny),cols=new Int16Array(nx);
+ for(let j=0;j<nx;j++){const raw=Math.round((lon0+j*st)/st);cols[j]=((raw%N)+N)%N}
+ for(let y=0;y<ny;y++){const r=y*N,e=y*nx;for(let j=0;j<nx;j++)E[e+j]=F[r+cols[j]]}
+ const segs=[];
+ isoMarch(E,nx,ny,lv,(x1,y1,x2,y2)=>segs.push([x1,y1,x2,y2]));
+ if(!segs.length)return[];
+ const chains=isoChain(segs).filter(c=>c.length>2),out=[];
+ for(const c of chains){
+  const sm=isoSmooth(isoThin(c),it);
+  out.push(sm.map(q=>[G.lat0+q[1]*st,lon0+q[0]*st]));
+ }
+ return out;
+}
+function spagSet(f,now){
+ if(!spagActive||!spagN)return;
+ tlHr=Math.max(6,Math.min(spagN,Math.round((+f||6)/6)*6));
+ const sl=$('#rsl');if(sl&&+sl.value!==tlHr)sl.value=tlHr;
+ tlPaint();clearTimeout(spagT);
+ if(now)return spagApply();
+ spagT=setTimeout(spagApply,140);
+}
+async function spagApply(){
+ if(!spagActive||!radarMap||typeof SkyEns==='undefined'||!SkyEns.spaghetti)return;
+ const tok=++spagTok,f=tlHr,lev=spagLev,kind='h500';
+ radarBuffering(true);
+ try{
+  const T=await SkyEns.spaghetti(f);
+  if(tok!==spagTok||!spagActive||!radarMap||radarKind!==kind)return;
+  const thr=lev*10,grp=L.layerGroup();
+  const pane=radarMap.getPane('spag')||radarMap.createPane('spag');pane.style.zIndex=256;pane.style.pointerEvents='none';
+  const base={pane:'spag',interactive:false,lineCap:'round',lineJoin:'round',smoothFactor:.5};
+  const mem=[];
+  for(let mi=0;mi<T.members.length;mi++){
+   const ch=spagChains(T.members[mi],T,thr,1);
+   for(const c of ch)mem.push(c);
+  }
+  if(mem.length)L.polyline(mem,{...base,className:'spagm',color:'#1d5fd0',weight:1,opacity:.32}).addTo(grp);
+  const mean=spagChains(T.mean,T,thr,2);
+  if(mean.length){
+   L.polyline(mean,{...base,className:'spagmean',color:'#ffffff',weight:5,opacity:.55}).addTo(grp);
+   L.polyline(mean,{...base,className:'spagmean',color:'#14314f',weight:2.6,opacity:.95}).addTo(grp);
+  }
+  if(spagGrp){try{radarMap.removeLayer(spagGrp)}catch(e){}}
+  spagGrp=grp;grp.addTo(radarMap);
+  tlPaint();
+ }catch(e){
+  console.warn('[GEFS 500]',e&&e.message);
+  if(tok===spagTok&&radarKind==='h500'){const n=$('#rnote');if(n)n.textContent=T2('500 hPa ensemble unavailable for this hour.','Conjunto de 500 hPa indisponível para esta hora.')}
+ }finally{if(tok===spagTok)radarBuffering(false)}
+}
+async function spagStart(stale){
+ const note=$('#rnote'),sl=$('#rsl'),pl=$('#rplay'),sel=$('#rspag'),leg=$('#rleg4');
+ spagStop();
+ if(typeof SkyEns==='undefined'||!SkyEns.spaghetti||!SkyEns.manifest){
+  if(note)note.textContent=T2('500 hPa ensemble unavailable right now.','Conjunto de 500 hPa indisponível de momento.');
+  return;
+ }
+ if(note)note.textContent=T2('Loading 500 hPa ensemble…','A carregar conjunto de 500 hPa…');
+ if(sel){sel.hidden=false;$$('#rspag button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.sd===spagLev))}
+ if(leg)leg.hidden=false;
+ if(sl)sl.disabled=true;if(pl)pl.disabled=true;
+ try{
+  const m=await SkyEns.manifest();
+  if(stale())return;
+  const sec=m.spaghetti,hs=(m.hours||[]).map(Number).filter(Number.isFinite).sort((a,b)=>a-b);
+  if(!sec||!hs.length)throw new Error('sem bloco spaghetti');
+  const cms=SkyEns.cycleMs(m.cycle),ageH=Math.max(0,(Date.now()-cms)/36e5);
+  const f0=Math.max(hs[0],Math.min(hs[hs.length-1],Math.round(ageH/6)*6||hs[0]));
+  spagActive=true;spagN=hs[hs.length-1];spagAtm={ts:cms,issued:m.issued,cycle:m.cycle,members:(m.members||[]).length||31};
+  tlHr=f0;
+  if(sl){sl.min=hs[0];sl.max=hs[hs.length-1];sl.step=6;sl.value=f0;sl.disabled=false;sl.setAttribute('aria-label',T2('Forecast lead time (NOAA GEFS, hours)','Prazo de previsão (NOAA GEFS, horas)'))}
+  if(pl)pl.disabled=false;
+  radarPlay=false;radarBtn();
+  tlPaint();
+  if(!spagGrp){const pane=radarMap.getPane('spag')||radarMap.createPane('spag');pane.style.zIndex=256;pane.style.pointerEvents='none';spagGrp=L.layerGroup().addTo(radarMap)}
+  await spagApply();
+ }catch(e){
+  console.warn('[GEFS 500]',e&&e.message);
+  if(!stale()&&note)note.textContent=T2('500 hPa ensemble unavailable right now.','Conjunto de 500 hPa indisponível de momento.');
+  if(sel)sel.hidden=true;if(leg)leg.hidden=true;
+ }
 }
 
 // "Do you see yonder cloud that's almost in shape of a camel?

@@ -144,6 +144,11 @@ const PT={
  'Sky Explained':'Céu Explicado','Next 6 hours':'Próximas 6 horas','This week in context':'Esta semana em contexto',
   
  'Forecast by':'Previsão do','based on':'baseada em',
+ 'GEFS spread':'Dispersão GEFS','500 hPa geopotential':'Geopotencial a 500 hPa','31 GEFS members':'31 membros GEFS','ensemble mean':'média do conjunto',
+ 'Contour level':'Nível de contorno','Forecast lead time (NOAA GEFS, hours)':'Prazo de previsão (NOAA GEFS, horas)',
+ 'Loading 500 hPa ensemble…':'A carregar conjunto de 500 hPa…','500 hPa ensemble unavailable right now.':'Conjunto de 500 hPa indisponível de momento.',
+ '500 hPa ensemble unavailable for this hour.':'Conjunto de 500 hPa indisponível para esta hora.',
+ 'GEFS spread: band = 10th–90th percentile of the 31 runs · chance of rain = runs with at least 1 mm. Raw, uncalibrated frequencies.':'Dispersão GEFS: banda = percentil 10–90 dos 31 membros · probabilidade de chuva = membros com pelo menos 1 mm. Frequências brutas, não calibradas.',
 
  'Portugal':'Portugal','World':'Mundo','Scope':'Âmbito',
 

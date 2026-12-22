@@ -49,10 +49,10 @@ const SkyAtm=(()=>{
   return new Response(new Blob([ab]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
  }
  /* descarrega (ou lê da cache) o ficheiro gzip e valida o TAMANHO COMPRIMIDO contra o manifest antes de o descomprimir */
- async function fetchBin(path,expectBytes){
-  const url=base()+path;
+ async function fetchBin(path,expectBytes,cacheName){
+  const url=base()+path,cn=cacheName||CACHE_NAME;
   let ab=null,c=null;
-  if(hasCache()){try{c=await caches.open(CACHE_NAME);const hit=await c.match(url);if(hit)ab=await hit.arrayBuffer()}catch(e){c=null}}
+  if(hasCache()){try{c=await caches.open(cn);const hit=await c.match(url);if(hit)ab=await hit.arrayBuffer()}catch(e){c=null}}
   if(ab&&expectBytes&&ab.byteLength!==expectBytes){ab=null;try{c&&await c.delete(url)}catch(e){}}   // cache corrompida: descarrega de novo
   if(!ab){
    let r;
@@ -77,7 +77,7 @@ const SkyAtm=(()=>{
    throw new AtmError('size',`tamanho: nx·ny·nt·planos·2=${nx*ny*nt*npl*2}, payloadBytes=${pay}, ficheiro=${ab.byteLength}, cabeçalho=${hl}`);
   const times=[];for(let i=0;i<nt;i++)times.push(dv.getInt16(36+2*i,true));
   const planes=[];
-  for(let i=0;i<npl;i++){const o=36+2*nt+12*i;planes.push({id:dv.getUint8(o),level:dv.getUint16(o+2,true),sc:dv.getFloat32(o+4,true),off:dv.getFloat32(o+8,true)})}
+  for(let i=0;i<npl;i++){const o=36+2*nt+12*i;planes.push({id:dv.getUint8(o),member:dv.getUint8(o+1),level:dv.getUint16(o+2,true),sc:dv.getFloat32(o+4,true),off:dv.getFloat32(o+8,true)})}
   const d=new Uint16Array(ab,hl,pay/2),q=new Uint16Array(d.length);
   for(let o=0;o<d.length;o+=nx){let p=0;for(let x=0;x<nx;x++){p=(p+d[o+x])&65535;q[o+x]=p}}
   return{kind,cycle,lat0,lon0,step,nx,ny,nt,npl,times,planes,q};
@@ -799,5 +799,6 @@ const SkyAtm=(()=>{
   return out;
  }
  return{AtmError,VAR,manifest,loadTile,loadMap,parseTile,planeIndex,sample,tileIdx,tileName,status,age,TILE_DEG,mapGrid,fieldAt,preload,bil,decodeTile,
+  fetchBin,gunzip,deq,hasCache,CACHE_NAME,
   columnAt,diagnose,profileTile,thermoTest,trajectories,explainTraj,regionOf,historyTile,histSample,synopticExtrema,synopticFronts,synopticRegion,esHPa,tdFromE,lclTempK,thetaK,thetaEVal,mixRKg,rhFromQT,qFromTd};
 })();

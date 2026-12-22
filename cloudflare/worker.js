@@ -284,7 +284,7 @@ async function handle(request, env, ctx, url) {
   if (p === '/rv/meta') return rvMetaRoute(cors, ctx);
 
   if (p === '/boot') return bootRoute(url, env, cors);
-  if (p === '/gfs/manifest' || p === '/gfs/clouds' || p.startsWith('/gfs/f/') || p.startsWith('/gfs/a/') || p.startsWith('/gfs/c/')) return gfsRoute(p, env, cors);
+  if (p === '/gfs/manifest' || p === '/gfs/clouds' || p.startsWith('/gfs/f/') || p.startsWith('/gfs/a/') || p.startsWith('/gfs/c/') || p === '/gfs/ens' || p.startsWith('/gfs/e/')) return gfsRoute(p, env, cors);
   if (p === '/pressure') return pressureRoute(env, cors);
   if (p === '/marine') return marineRoute(url, env, cors);
   if (p === '/normals') return normalsRoute(url, env, cors);
@@ -1842,6 +1842,19 @@ async function gfsRoute(p, env, cors) {
       const rcm = await get(`${cm[1]}/c/${cm[2]}.bin.gz`, 31536000);
       if (!rcm.ok) return new Response(JSON.stringify({ error: 'sem dados' }), { status: 404, headers: jh });
       return new Response(rcm.body, { headers: { ...cors, 'Content-Type': 'application/octet-stream',
+        'Cache-Control': 'public, max-age=31536000, immutable' } });
+    }
+    // ensemble GEFS (31 membros): /gfs/ens → gefs/gefs.json · /gfs/e/<ciclo>/<p_rRcC|z_fHHH>.bin → gefs/<ciclo>/<nome>.bin.gz, imutável
+    if (p === '/gfs/ens') {
+      const ren = await get('gefs/gefs.json', 300);
+      if (!ren.ok) return new Response(JSON.stringify({ error: 'sem dados' }), { status: 404, headers: jh });
+      return new Response(ren.body, { headers: { ...jh, 'Cache-Control': 'public, max-age=300' } });
+    }
+    const em = /^\/gfs\/e\/(\d{10})\/(p_r(?:1[0-7]|[0-9])c(?:3[0-5]|[12][0-9]|[0-9])|z_f(?:0\d\d|1[0-9][0-9]))\.bin$/.exec(p);
+    if (em) {
+      const ren = await get(`gefs/${em[1]}/${em[2]}.bin.gz`, 31536000);
+      if (!ren.ok) return new Response(JSON.stringify({ error: 'sem dados' }), { status: 404, headers: jh });
+      return new Response(ren.body, { headers: { ...cors, 'Content-Type': 'application/octet-stream',
         'Cache-Control': 'public, max-age=31536000, immutable' } });
     }
     // atmos (SLA2): /gfs/a/<ciclo>/<mapa m006_wind | perfil p_r3c11 | histórico h_r3c11>.bin → <ciclo>/a/<nome>.bin.gz, imutável

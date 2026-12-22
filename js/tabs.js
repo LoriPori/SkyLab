@@ -414,35 +414,65 @@ function weekWhy(){
   return`<section class="card why"><h3>${L('Why the week looks like this','Porque é que a semana vai ser assim')}</h3>${P.join('')}<div class="why-g" role="table" aria-label="${L('Where the air comes from, day by day','De onde vem o ar, dia a dia')}"><div class="why-h">${L('Where the air comes from','De onde vem o ar')}</div>${rows}</div><p class="why-f">${L('Interpretation based on the forecast’s wind, pressure and humidity; it is not an official synoptic analysis.','Interpretação feita a partir do vento, da pressão e da humidade da previsão; não é uma análise sinótica oficial.')}</p></section>`;
  }catch(e){console.warn('[weekWhy]',e);return''}
 }
+/* GEFS (31 membros) para a semana: chance de chuva + banda p10–p90 centrada no valor mostrado.
+   Qualquer falha (rede, manifest, tile, tempo esgotado) devolve null e a semana fica como estava. */
+const ENS_TTL=3e5,ensMem=new Map();
+async function weekEns(lat,lon){
+ if(typeof SkyEns==='undefined'||!SkyEns.daily)return null;
+ const tz=data&&typeof data.timezone==='string'?data.timezone:null;
+ const off=data&&Number.isFinite(data.utc_offset_seconds)?data.utc_offset_seconds:null;
+ const key=(+lat).toFixed(3)+','+(+lon).toFixed(3)+'|'+(tz||off||'');
+ const hit=ensMem.get(key);if(hit&&Date.now()-hit.t<ENS_TTL)return hit.p;
+ let p;
+ p=(async()=>{try{const r=await SkyEns.daily(lat,lon,{tz,utcOffsetSeconds:off});return r&&r.byDate?r:null}catch(e){console.info('[GEFS]',e&&e.message||e);return null}})()
+  .then(r=>{if(!r){const h=ensMem.get(key);if(h&&h.p===p)ensMem.delete(key)}return r});
+ ensMem.set(key,{t:Date.now(),p});
+ return Promise.race([p,new Promise(r=>setTimeout(()=>r(null),3500))]);
+}
 async function weekPaneAsync(){
   const d=data.daily,h=data.hourly,i0=idx0();
-  const c=data.current;
   const inPT=place&&isPortugal(place.lat,place.lon);
+  const gP=place?weekEns(place.lat,place.lon):Promise.resolve(null);
+  const ensBand=(g,date,hi,lo)=>{
+    if(!g||!g.byDate||typeof SkyEns==='undefined'||!SkyEns.bandFor)return null;
+    const day=g.byDate[date];return day?SkyEns.bandFor(day,hi,lo):null;
+  };
+  const ensNote=(g,used)=>used&&g?`<p class="note wk-ens"><i aria-hidden="true"></i><span>${T2('GEFS spread: band = 10th–90th percentile of the 31 runs · chance of rain = runs with at least 1 mm. Raw, uncalibrated frequencies.','Dispersão GEFS: banda = percentil 10–90 dos 31 membros · probabilidade de chuva = membros com pelo menos 1 mm. Frequências brutas, não calibradas.')}</span></p>`:'';
+  const col=(o)=>{
+    const lo=(o.lo-o.mn)/o.sp*100,ht=Math.max(10,(o.hi-o.lo)/o.sp*100),b=o.band,day=o.day;
+    const band=b?`<span class="dband" style="--blo:${((b.low-o.mn)/o.sp*100).toFixed(1)}%;--bh:${Math.max(1,(b.high-b.low)/o.sp*100).toFixed(1)}%"></span>`:'';
+    const prob=day
+      ?`<small class="rain" data-wet="${day.rain.wet}" data-total="${day.rain.total}" title="${T2(`${day.rain.wet} of ${day.rain.total} runs with ≥ 1 mm`,`${day.rain.wet} de ${day.rain.total} membros com ≥ 1 mm`)}">${day.rain.label}</small>`
+      :`<small>${o.rain>=20?o.rain+'%':'&nbsp;'}</small>`;
+    const aria=day?T2(`${o.label}: high ${T(o.hi)}°, low ${T(o.lo)}°, ${day.rain.wet} of ${day.rain.total} runs with rain`,`${o.label}: máxima ${T(o.hi)}°, mínima ${T(o.lo)}°, ${day.rain.wet} de ${day.rain.total} membros com chuva`):'';
+    return`<div class="dcol${day?' has-ens':''}" style="--n:${o.i}"${aria?` aria-label="${aria}"`:''}><b>${o.label}</b><span class="dic">${emoji(o.code,1)}</span><span class="hi">${T(o.hi)}°</span><div class="dbar">${band}<i style="--lo:${lo}%;--h:${ht}%;--n:${o.i};background:linear-gradient(${tempColor(o.hi)},${tempColor(o.lo)})"></i></div><span class="lo">${T(o.lo)}°</span>${prob}</div>`;
+  };
   if(inPT&&!data.__noIpma){
-    const ip=await ipmaDaily(place.lat,place.lon);
+    const [ip,g]=await Promise.all([ipmaDaily(place.lat,place.lon),gP]);
     if(ip&&ip.daily.length){
       const days=ip.daily.slice(0,7);
-      const mn=Math.min(...days.map(x=>x.tMin)),mx=Math.max(...days.map(x=>x.tMax)),sp=mx-mn||1;
-      const cols=days.map((x,i)=>{
-        const lo=(x.tMin-mn)/sp*100,ht=Math.max(10,(x.tMax-x.tMin)/sp*100);
-        const code=IPMA_TO_WMO[x.code]??2;
-        const isToday=i===0;
-        return`<div class="dcol" style="--n:${i}"><b>${isToday?'Today':new Date(x.date+'T12:00').toLocaleDateString(LOC(),{weekday:'short'})}</b><span class="dic">${emoji(code,1)}</span><span class="hi">${T(x.tMax)}°</span><div class="dbar"><i style="--lo:${lo}%;--h:${ht}%;--n:${i};background:linear-gradient(${tempColor(x.tMax)},${tempColor(x.tMin)})"></i></div><span class="lo">${T(x.tMin)}°</span><small>${x.rain>=20?x.rain+'%':'&nbsp;'}</small></div>`;
-      }).join('');
+      const rows=days.map((x,i)=>{
+        const day=g&&g.byDate?g.byDate[x.date]:null;
+        return{i,label:i===0?'Today':new Date(x.date+'T12:00').toLocaleDateString(LOC(),{weekday:'short'}),code:IPMA_TO_WMO[x.code]??2,hi:x.tMax,lo:x.tMin,rain:x.rain,day,band:ensBand(g,x.date,x.tMax,x.tMin)};
+      });
+      const mn=Math.min(...rows.map(r=>r.band?Math.min(r.lo,r.band.low):r.lo)),mx=Math.max(...rows.map(r=>r.band?Math.max(r.hi,r.band.high):r.hi)),sp=mx-mn||1;
+      const cols=rows.map(r=>col({...r,mn,sp})).join('');
       const hrs=h.time.slice(i0,i0+24).map((t,j)=>{const i=i0+j;return`<div class="hr" style="--n:${j}"><div class="t">${j?t.slice(11,13)+'h':'Now'}</div><div class="e">${emoji(h.weather_code[i],h.is_day[i])}</div><div>${T(h.temperature_2m[i])}°</div><div class="p">${h.precipitation_probability[i]>=20?h.precipitation_probability[i]+'%':''}</div></div>`}).join('');
-      return`<div class="pane"><section class="card"><p class="story">${story()}</p><div class="wk">${cols}</div><p class="note" style="margin-top:10px;font-size:12px">${tr('Forecast by')} <a href="https://www.ipma.pt/" target="_blank" rel="noopener" style="color:var(--acc)">IPMA</a> · ${tr('based on')} ECMWF + AROME</p></section>
+      return`<div class="pane"><section class="card"><p class="story">${story()}</p><div class="wk">${cols}</div>${ensNote(g,rows.some(r=>r.day))}<p class="note" style="margin-top:10px;font-size:12px">${tr('Forecast by')} <a href="https://www.ipma.pt/" target="_blank" rel="noopener" style="color:var(--acc)">IPMA</a> · ${tr('based on')} ECMWF + AROME</p></section>
       <section class="card"><h3>Next 24 hours</h3><div class="hours">${hrs}</div></section>${weekWhy()}</div>`;
     }
   }
   // fallback: Open-Meteo (resto do mundo)
-  const mn=Math.min(...d.temperature_2m_min),mx=Math.max(...d.temperature_2m_max),sp=mx-mn||1;
-  const cols=d.time.map((t,i)=>{
-    const lo=(d.temperature_2m_min[i]-mn)/sp*100,ht=Math.max(10,(d.temperature_2m_max[i]-d.temperature_2m_min[i])/sp*100);
+  const g=await gP;
+  const rows=d.time.map((t,i)=>{
+    const day=g&&g.byDate?g.byDate[t]:null,hi=d.temperature_2m_max[i],lo=d.temperature_2m_min[i];
     const rp=d.precipitation_probability_max?d.precipitation_probability_max[i]:0;
-    return`<div class="dcol" style="--n:${i}"><b>${i?new Date(t+'T12:00').toLocaleDateString(LOC(),{weekday:'short'}):'Today'}</b><span class="dic">${emoji(d.weather_code[i])}</span><span class="hi">${T(d.temperature_2m_max[i])}°</span><div class="dbar"><i style="--lo:${lo}%;--h:${ht}%;--n:${i};background:linear-gradient(${tempColor(d.temperature_2m_max[i])},${tempColor(d.temperature_2m_min[i])})"></i></div><span class="lo">${T(d.temperature_2m_min[i])}°</span><small>${rp>=20?rp+'%':'&nbsp;'}</small></div>`;
-  }).join('');
+    return{i,label:i?new Date(t+'T12:00').toLocaleDateString(LOC(),{weekday:'short'}):'Today',code:d.weather_code[i],hi,lo,rain:rp,day,band:ensBand(g,t,hi,lo)};
+  });
+  const mn=Math.min(...rows.map(r=>r.band?Math.min(r.lo,r.band.low):r.lo)),mx=Math.max(...rows.map(r=>r.band?Math.max(r.hi,r.band.high):r.hi)),sp=mx-mn||1;
+  const cols=rows.map(r=>col({...r,mn,sp})).join('');
   const hrs=h.time.slice(i0,i0+24).map((t,j)=>{const i=i0+j;return`<div class="hr" style="--n:${j}"><div class="t">${j?t.slice(11,13)+'h':'Now'}</div><div class="e">${emoji(h.weather_code[i],h.is_day[i])}</div><div>${T(h.temperature_2m[i])}°</div><div class="p">${h.precipitation_probability[i]>=20?h.precipitation_probability[i]+'%':''}</div></div>`}).join('');
-  return`<div class="pane"><section class="card"><p class="story">${story()}</p><div class="wk">${cols}</div></section>
+  return`<div class="pane"><section class="card"><p class="story">${story()}</p><div class="wk">${cols}</div>${ensNote(g,rows.some(r=>r.day))}</section>
   <section class="card"><h3>Next 24 hours</h3><div class="hours">${hrs}</div></section>${weekWhy()}</div>`;
 }
 function weekPane(){

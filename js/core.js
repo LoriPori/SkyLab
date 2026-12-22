@@ -141,7 +141,7 @@ a11yApply();
 /* ============ lazy feature loader ============ */
 const SkyLazy=(()=>{
  const G={
-  app:['js/sky-explained.js','js/atmos.js','js/hero.js','js/tabs.js','js/render.js','js/nowcast.js','js/radar.js','js/orb.js','js/skyscore.js'],
+  app:['js/sky-explained.js','js/atmos.js','js/ensemble.js','js/hero.js','js/tabs.js','js/render.js','js/nowcast.js','js/radar.js','js/orb.js','js/skyscore.js'],
   terminal:['js/terminal.js','js/xmas-terminal.js'],
   photoday:['js/vendor/gsap.min.js','js/vendor/ScrollTrigger.min.js','js/photoday.js','js/photoday-hero.js'],
   prefs:['js/prefs-page.js']
