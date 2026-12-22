@@ -8,7 +8,7 @@ import { transform } from 'esbuild';
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 const OUT = join(ROOT, 'dist');
-const SKIP = new Set(['.git', '.github', '.workbuddy-ai', '.kilo', 'node_modules', 'dist', 'tools', 'docs', 'features', 'PYTHON', 'cloudflare', 'supabase', 'screenshots', 'package.json', 'package-lock.json']);
+const SKIP = new Set(['.git', '.github', '.workbuddy-ai', '.kilo', 'node_modules', 'dist', 'tools', 'docs', 'features', 'PYTHON', 'cloudflare', 'supabase', 'screenshots', 'rust', 'package.json', 'package-lock.json']);
 const SKIP_FILES = new Set(['README.md', 'SETUP.md', 'SETUP-EMAIL.md', 'SECURITY.md', 'VERSIONS.md', 'LICENSE', 'force_push.txt']);
 
 async function walk(dir, out = []) {

@@ -108,16 +108,16 @@
 .td-wheel-nodes{position:absolute;inset:0;z-index:2}
 .td-node{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;border-radius:50%!important;
   justify-content:center;border:2px solid var(--nc2)!important;background:var(--nc1)!important;color:var(--nc2)!important;
-  transform:rotate(var(--td-a,-90deg)) translateX(74px) rotate(calc(var(--td-a,-90deg) * -1)) scale(1);
-  transition:transform .22s ease!important,box-shadow .22s ease!important;
+  transform:rotate(var(--td-a,-90deg)) translateX(74px) rotate(calc(0deg - var(--td-a,-90deg))) scale(1);
+  transition:transform .22s ease,box-shadow .22s ease;
   box-shadow:0 6px 18px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.1)}
 .td-node i{font-style:normal;font-size:19px;line-height:1;display:block;transition:transform .2s ease}
 .td-node:hover i,.td-node:focus-visible i{transform:scale(1.15)}
 .td-node:hover,.td-node:focus-visible{
-  transform:rotate(var(--td-a,-90deg)) translateX(74px) rotate(calc(var(--td-a,-90deg) * -1)) scale(1.07);
+  transform:rotate(var(--td-a,-90deg)) translateX(74px) rotate(calc(0deg - var(--td-a,-90deg))) scale(1.07);
   box-shadow:0 8px 24px rgba(0,0,0,.5),0 0 0 4px color-mix(in srgb,var(--nc2) 22%,transparent)}
 .td-node.on{
-  transform:rotate(var(--td-a,-90deg)) translateX(74px) rotate(calc(var(--td-a,-90deg) * -1)) scale(1.14);
+  transform:rotate(var(--td-a,-90deg)) translateX(74px) rotate(calc(0deg - var(--td-a,-90deg))) scale(1.14);
   box-shadow:0 8px 24px rgba(0,0,0,.5),0 0 0 3px var(--t-panel,#111),0 0 0 5px var(--t-acc,currentColor)}
 .td-wheel-hub{position:absolute;left:50%;top:50%;z-index:3;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;pointer-events:none;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;

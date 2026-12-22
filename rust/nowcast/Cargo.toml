@@ -1,0 +1,15 @@
+[package]
+name = "skylab-nowcast"
+version = "0.1.0"
+edition = "2021"
+description = "Skylab radar nowcasting engine (optical flow + echo objects + advection) compiled to WebAssembly"
+
+[lib]
+crate-type = ["cdylib"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

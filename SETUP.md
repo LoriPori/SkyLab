@@ -334,6 +334,21 @@ Cloudflare Pages so `main` stays live and every other branch gets its own previe
 5. (Optional) **Custom domain**: Pages → **Custom domains**.
 6. No env vars/secrets here — the API is the separate Worker.
 
+## Rust / WebAssembly engine (radar nowcast)
+
+The radar nowcast maths lives in `rust/nowcast/` and is compiled to `js/nowcast_wasm.wasm`
+(≈71 KB raw / ≈30 KB gzip). The generated `.wasm` is committed, so **deploying or running
+`npm run build` does not need Rust** — only rebuilding the engine does:
+
+```bash
+rustup target add wasm32-unknown-unknown   # once
+npm run build:wasm                          # cargo build --release + copy to js/nowcast_wasm.wasm
+```
+
+`js/nowcast_worker.js` loads the `.wasm` lazily inside the worker and falls back to its
+built-in JS engine if WebAssembly is unavailable or the module fails; see `rust/nowcast/README.md`
+for the crate layout and the JS ↔ WASM contract.
+
 ## Versioning (git tags)
 
 From a clone (the working folder is not a git repo):

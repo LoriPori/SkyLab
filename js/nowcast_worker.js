@@ -24,6 +24,10 @@
 
    Units: u,v are LEVEL-0 pixels per frame interval (level 0 = the S×S mosaic downsampled 2×,
    so one mosaic pixel = 0.5 level-0 pixels). x → east, y → south.
+
+   Engine: the maths runs in WebAssembly (rust/nowcast → js/nowcast_wasm.wasm) when the browser
+   can load it; the original JS engine below is the fallback (no WebAssembly, missing .wasm, or a
+   trapping call). Pass `engine:'js'` in a nowcast message to force the JS path (used by tests).
 */
 'use strict';
 
@@ -696,7 +700,138 @@ function analyze(clean, S, opt) {
   return { pyr, f, sl, trend, seg, obj };
 }
 
-function runNowcast(d) {
+/* ---------- WebAssembly engine (rust/nowcast) ----------
+   No wasm-bindgen: the module exports plain C functions over its own linear memory.
+   skylab_alloc(n) hands us a buffer, we write the frames + options straight into WASM memory,
+   one skylab_nowcast(...) call does the whole job, then we copy the results out and free.
+   The only import is env.now() = performance.now(), used for the timing stats. */
+const WASM_ABI = 1;
+const WASM_URL = (() => { try { return new URL('nowcast_wasm.wasm', self.location.href).href; } catch (e) { return 'js/nowcast_wasm.wasm'; } })();
+let WX = null, wasmP = null, wasmDead = false;
+function wasmEngine() {
+  if (WX) return Promise.resolve(WX);
+  if (wasmP) return wasmP;
+  wasmP = (async () => {
+    try {
+      if (typeof WebAssembly === 'undefined' || typeof fetch !== 'function') return null;
+      const r = await fetch(WASM_URL);
+      if (!r.ok) return null;
+      const buf = await r.arrayBuffer();
+      const b = new Uint8Array(buf, 0, 4);
+      if (buf.byteLength < 8 || b[0] !== 0 || b[1] !== 0x61 || b[2] !== 0x73 || b[3] !== 0x6d) return null; // "\0asm"
+      const { instance } = await WebAssembly.instantiate(buf, { env: { now: () => performance.now() } });
+      const ex = instance.exports;
+      if (!ex || typeof ex.skylab_nowcast !== 'function' || typeof ex.skylab_abi !== 'function' || ex.skylab_abi() !== WASM_ABI) return null;
+      WX = ex;
+      return ex;
+    } catch (e) { return null; }
+  })();
+  return wasmP;
+}
+/* 20 × f32 option block; mirrors the defaults/edge cases of the JS `opt` object exactly. */
+function optBlock(opt, horizon, verify, debug) {
+  const o = new Float32Array(20);
+  o[0] = opt.trend === 'global' ? 1 : opt.trend === 'node' ? 2 : 0;
+  o[1] = opt.objVel ? 1 : 0;
+  o[2] = opt.objVelW == null ? 0.5 : +opt.objVelW;
+  o[3] = opt.mix == null ? MIX : +opt.mix;
+  o[4] = opt.sm == null ? SM : +opt.sm;
+  o[5] = opt.gauss ? 1 : 0;
+  o[6] = opt.anchor === false ? 0 : 1;
+  o[7] = opt.cascade == null ? DEF.cascade : +opt.cascade;
+  o[8] = opt.cascadeWet ? 1 : 0;
+  o[9] = +opt.edgeR || 2;
+  o[10] = opt.areaGain == null ? DEF.areaGain : +opt.areaGain;
+  o[11] = opt.gmW == null ? DEF.gmW : +opt.gmW;
+  o[12] = opt.trendW == null ? DEF.trendW : +opt.trendW;
+  o[13] = opt.trendK || 4;
+  o[14] = opt.shrink == null ? 0.7 : +opt.shrink;
+  o[15] = opt.minArea == null ? DEF.minArea : +opt.minArea;
+  o[16] = horizon; o[17] = verify ? 1 : 0; o[18] = debug ? 1 : 0; o[19] = 0;
+  return o;
+}
+function runWasm(ex, d) {
+  const t0 = performance.now();
+  const S = d.S | 0, frames = d.frames, n = frames.length;
+  const opt = Object.assign({}, DEF, d.opt || {});
+  const horizon = clamp(d.horizon | 0 || 6, 1, 12);
+  const verifyOn = !!d.verify && n >= 4;
+  const debug = !!d.debug && verifyOn;
+  const P = S * S, gw = ((S >> 1) / NODE) | 0, gl = gw * gw;
+  /* input frames | options | stats | u | v | valid | forecast | verify stats | debug prediction */
+  const sizes = [n * P, 80, 96, gl * 4, gl * 4, gl, horizon * P, 192, debug ? P : 0];
+  const ptr = [];
+  try {
+    for (let i = 0; i < sizes.length; i++) {
+      const q = ex.skylab_alloc(sizes[i]);
+      if (!q) throw new Error('wasm out of memory');
+      ptr.push(q);
+    }
+    /* views are taken only after the last allocation: a memory growth detaches old views */
+    const mem = new Uint8Array(ex.memory.buffer);
+    for (let k = 0; k < n; k++) mem.set(frames[k], ptr[0] + k * P);
+    new Float32Array(ex.memory.buffer, ptr[1], 20).set(optBlock(opt, horizon, verifyOn, debug));
+    const rc = ex.skylab_nowcast(S, n, ptr[0], ptr[1], ptr[2], ptr[3], ptr[4], ptr[5], ptr[6], ptr[7], ptr[8]);
+    if (rc !== 0) throw new Error('wasm nowcast failed (' + rc + ')');
+    /* the call may have grown memory too, so every output view is taken fresh */
+    const buf = ex.memory.buffer;
+    const st = new Float32Array(buf, ptr[2], 24);
+    const u = new Float32Array(buf, ptr[3], gl).slice();
+    const v = new Float32Array(buf, ptr[4], gl).slice();
+    const valid = new Uint8Array(buf, ptr[5], gl).slice();
+    const forecast = [];
+    for (let k = 0; k < horizon; k++) forecast.push(new Uint8Array(buf, ptr[6] + k * P, P).slice());
+    const model = ['object', 'global', 'node'][st[16] | 0] || 'object';
+    let verify = null;
+    if (st[21] > 0.5) {
+      const vs = new Float32Array(buf, ptr[7], 48);
+      const num = i => Number.isNaN(vs[i]) ? null : vs[i];
+      const sc = b => ({ csi: num(b), pod: num(b + 1), far: num(b + 2), bias: num(b + 3), mae: num(b + 4), hits: vs[b + 5], miss: vs[b + 6], fa: vs[b + 7] });
+      verify = { t15: sc(0), t30: sc(8), p15: sc(16), p30: sc(24), skill15: num(32), skill30: num(33), pred: null, truth: null, damp: vs[34], model, score: vs[35] };
+      if (debug && vs[38] > 0.5) {
+        verify.pred = new Uint8Array(buf, ptr[8], P).slice();
+        /* the truth is the *cleaned* last frame (pixels that never change are dropped), same as the JS engine */
+        const truth = new Uint8Array(frames[n - 1]);
+        const f0 = frames[0];
+        outer: for (let q = 0; q < P; q++) {
+          const v = f0[q];
+          if (!v) continue;
+          for (let k = 1; k < n; k++) if (frames[k][q] !== v) continue outer;
+          truth[q] = 0;
+        }
+        verify.truth = truth;
+      }
+    }
+    const hasObj = model === 'object';
+    return {
+      id: d.id, gw: st[0] | 0, gh: st[1] | 0, node: NODE, u, v, valid,
+      gmed: st[4] > 0.5 ? [st[5], st[6]] : null,
+      nValid: st[3] | 0, spread: st[7], nStatic: st[8] | 0, damp: st[9], model,
+      nObj: st[10] | 0, objArea: hasObj && S ? st[11] / ((S >> 1) * (S >> 1)) : 0,
+      objGM: st[12], objGF: st[13], growth: st[14], growthN: st[15],
+      ms: performance.now() - t0, msField: st[17], msAdvect: st[18], forecast, verify
+    };
+  } finally {
+    for (let i = 0; i < ptr.length; i++) { try { ex.skylab_free(ptr[i], sizes[i]); } catch (e) {} }
+  }
+}
+
+async function runNowcast(d) {
+  /* Rust/WASM first; any failure (load, trap, bad ABI) falls back to the JS engine below */
+  if (!wasmDead && d.engine !== 'js') {
+    const ex = await wasmEngine();
+    if (ex) {
+      try {
+        const out = runWasm(ex, d);
+        const transfer = out.forecast.map(x => x.buffer);
+        if (out.verify && out.verify.pred) transfer.push(out.verify.pred.buffer, out.verify.truth.buffer);
+        postMessage(out, transfer);
+        return;
+      } catch (e) {
+        wasmDead = true;
+      }
+    }
+  }
   const t0 = performance.now();
   const S = d.S | 0, frames = d.frames, n = frames.length;
   if (!S || !frames || n < 3) throw new Error('need at least 3 frames');
@@ -786,11 +921,13 @@ function runMotion(d) {
 onmessage = e => {
   const d = e.data || {};
   if (d.type === 'ping') { postMessage({ type: 'pong' }); return; }
-  try {
-    if (d.type === 'nowcast') runNowcast(d);
-    else runMotion(d);
-  } catch (err) {
-    postMessage({ error: String((err && err.message) || err) });
-  }
+  (async () => {
+    try {
+      if (d.type === 'nowcast') await runNowcast(d);
+      else runMotion(d);
+    } catch (err) {
+      postMessage({ error: String((err && err.message) || err) });
+    }
+  })();
 };
 
