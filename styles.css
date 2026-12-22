@@ -3150,6 +3150,8 @@ body.landing-shell.lx-scrolled header { transform: translate(-50%,0); opacity: 1
   display:block;width:100%;padding:4px 0;border:0;outline:0;background:none;color:transparent;
   font:inherit;caret-color:#aad9b5;-webkit-text-fill-color:transparent;
 }
+/* beat html.xmas input:focus-visible (3px gold outline) and mobile :focus-visible */
+.lx-inline-terminal .lx-term-input:focus,.lx-inline-terminal .lx-term-input:focus-visible { outline:0;box-shadow:none; }
 .lx-inline-terminal .lx-term-input::selection { background:rgba(159,205,172,.3);-webkit-text-fill-color:transparent; }
 .lx-term-quick { position:relative;z-index:1;display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:11px 17px;border-top:1px solid rgba(194,215,202,.1); }
 .lx-term-quick>span { margin-right:4px;color:#84988e;font-size:8px;letter-spacing:.1em; }
