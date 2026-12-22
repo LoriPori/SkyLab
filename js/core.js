@@ -7,6 +7,7 @@
    NOTE: this key is visible to anyone who views the page source. */
 
 const ATMO={ base:'https://aged-mountain-a883.lourencoalvesfonseca2011.workers.dev/v1' };
+const WORKER=ATMO.base.replace('/v1','');   // base do worker sem /v1 (partilhado por warnings, ipma, privacy, tabs, radar)
 let atmoDead=false;
 const SYNC_KEYS = ['favs','unitPick','lang','place','homeCity','progMode','termHist','termTheme','tabPick','recent','skyInterests','skyStreak','skyBest','a11yPrefs'];// declared first so lsSet can reference it safely
 /* silencia rejeições benignas de bundles externos (Google Sign-In / Turnstile React) quando o nosso

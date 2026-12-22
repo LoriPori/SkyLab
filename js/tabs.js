@@ -118,12 +118,27 @@ async function loadStation(){
  extras.stationKey = key;
  extras.station = null;
  try{
-  const r = await fetch(`https://www.ncei.noaa.gov/access/services/search/v1/data?dataset=global-hourly&bbox=${(place.lon-1).toFixed(2)},${(place.lat-1).toFixed(2)},${(place.lon+1).toFixed(2)},${(place.lat+1).toFixed(2)}&limit=1&format=json`);
+  // NCEI Common Access Search: exige startDate/endDate e bbox em (N,W,S,E); o índice pode ter alguns meses de atraso
+  const iso = ms => new Date(ms).toISOString().slice(0,19);
+  const now = Date.now(), N = Math.min(90, place.lat+1), S = Math.max(-90, place.lat-1),
+        W = Math.max(-180, place.lon-1), E = Math.min(180, place.lon+1);
+  const q = `dataset=global-hourly&startDate=${iso(now-730*864e5)}&endDate=${iso(now)}&bbox=${N.toFixed(2)},${W.toFixed(2)},${S.toFixed(2)},${E.toFixed(2)}&limit=10&offset=0`;
+  const r = await fetch('https://www.ncei.noaa.gov/access/services/search/v1/data?'+q);
   if(!r.ok) throw 0;
   const j = await r.json();
-  const s = j.results && j.results[0];
-  if(!s) throw 0;
-  extras.station = { id: s.station || '', name: s.name || s.station || '—', lat: +s.latitude, lon: +s.longitude };
+  const seen = new Set();
+  const cands = [];
+  for(const x of (j.results||[])){
+   const st = (x.stations && x.stations[0]) || {};
+   const c = x.centroid || (x.boundingPoints && x.boundingPoints[0] && x.boundingPoints[0].coordinates);
+   const id = String(st.id || x.id || '');
+   if(!c || !isFinite(c[0]) || !isFinite(c[1]) || seen.has(id)) continue;
+   seen.add(id);
+   cands.push({ id, name: st.name || st.id || '—', lat: +c[1], lon: +c[0] });
+  }
+  if(!cands.length) throw 0;
+  const d2 = s => { const dy=(s.lat-place.lat)*111.32, dx=(s.lon-place.lon)*111.32*Math.cos(place.lat*Math.PI/180); return dx*dx+dy*dy };
+  extras.station = cands.sort((a,b)=>d2(a)-d2(b))[0];
   putExtra('station', stationHTML());
  }catch(e){ /* sem estação disponível: não mostra nada */ }
 }

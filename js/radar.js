@@ -500,7 +500,6 @@ const mkSatLayer=(url,under,opts)=>{
   return new SatTiles('',{pane:'radar',className:'rlayer',opacity:0,fadeAnimation:false,updateWhenZooming:false,updateWhenIdle:true,keepBuffer:2,tpl:url,under,...opts});
 };
 
-const WORKER=ATMO.base.replace('/v1','');
 /* (SAT_ID was a fixed layer; the satellite tab now picks the freshest product — see SAT_PREF) */
 
 function loadLeaflet(){
@@ -888,7 +887,7 @@ async function loadRainGlobal(stale){
   if(!rv||!rv.all.length){note.textContent=tr('RainViewer unavailable right now.');return}
   const frames=rv.all.slice(-6);
   radarFrames=frames.map(f=>({time:f.time/1000,fc:!!f.fc}));
-    console.info('[RainViewer] host=%s first-path=%s tile=%s',
+  if(typeof progOn==='function'&&progOn())console.info('[RainViewer] host=%s first-path=%s tile=%s',
     rv.host, frames[0].path,
     rainViewerTileURL(rv.host, frames[0].path, 2, '0_0'));
   radarLayers=frames.map(f=>mkLayer(`${WORKER}/rv/${f.path.split('/').pop()}/256/{z}/{x}/{y}/2/0_0.png`,{maxNativeZoom:7,maxZoom:radarScope==='pt'?11:9}));
