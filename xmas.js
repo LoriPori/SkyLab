@@ -1,5 +1,5 @@
 /* Skylab · xmas.js — tema de Natal. Só é carregado entre 1 de dezembro e 1 de janeiro (early.js decide).
-   Não mexe no resto da app: acrescenta neve, luzes, faixa de frases, botão do Pai Natal, neve no globo e o chão de neve do rodapé. */
+   Não mexe no resto da app: acrescenta neve, luzes, faixa de frases, botão do Pai Natal, neve no globo, o chão de neve interativo do rodapé e o Dia de Natal. */
 (function(){
  var seasonalChoice=new URLSearchParams(location.search).get('xmas');
  if(seasonalChoice!==null&&/^(0|false|off|no)$/i.test(seasonalChoice))return;
@@ -33,65 +33,171 @@
  function lines(l){l=l||lang();return LINES[l].concat(ORBL[l],[countdown()])}
 
  /* ---------- neve (ecrã inteiro + globo da página inicial) ---------- */
- var cv,cx,flakes=[],W=0,H=0,gcv=null,gfl=[],last=0;
- function mk(w,h,top){return{x:Math.random()*w,y:top?-8:Math.random()*h,r:.8+Math.random()*2.4,v:18+Math.random()*34,p:Math.random()*6.28,s:.4+Math.random()*.9}}
+ var cv,cx,flakes=[],W=0,H=0,gcv=null,gfl=[],last=0,sprites,mouse={x:-999,y:-999};
+ function sprite(crystal){var c=el('canvas');c.width=c.height=32;var g=c.getContext('2d');
+  if(crystal){g.translate(16,16);g.strokeStyle='#fff';g.lineWidth=2;g.lineCap='round';for(var i=0;i<6;i++){g.rotate(Math.PI/3);g.beginPath();g.moveTo(0,0);g.lineTo(0,-14);g.moveTo(-4,-12);g.lineTo(0,-8);g.lineTo(4,-12);g.stroke()}}
+  else{var r=g.createRadialGradient(16,16,0,16,16,16);r.addColorStop(0,'#fff');r.addColorStop(.45,'rgba(255,255,255,.9)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,32,32)}
+  return c}
+ /* z = profundidade: os flocos próximos são maiores e mais rápidos; alguns são cristais que rodam */
+ function mk(w,h,top){var z=Math.pow(Math.random(),1.6);return{x:Math.random()*w,y:top?-12:Math.random()*h,z:z,r:1+z*3.2,v:16+z*52,p:Math.random()*6.28,s:.4+Math.random()*.9,c:z>.82&&Math.random()<.6,a:Math.random()*6.28}}
  function resize(){
   if(!cv)return;var dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);
-  var n=still?0:(mobile()?55:130);while(flakes.length<n)flakes.push(mk(W,H));flakes.length=n;
+  var n=still?0:(mobile()?80:200);while(flakes.length<n)flakes.push(mk(W,H));flakes.length=n;
  }
- function paintFlakes(c,arr,w,h,dt,t,clip){
-  for(var i=0;i<arr.length;i++){var f=arr[i];f.y+=f.v*dt*(clip?.55:1);f.x+=Math.sin(t*.9+f.p)*f.s*22*dt;
-   if(f.y>h+6){arr[i]=mk(w,h,true);f=arr[i]}if(f.x<-6)f.x=w+6;if(f.x>w+6)f.x=-6;
-   if(clip){var dx=f.x-w/2,dy=f.y-h/2;if(dx*dx+dy*dy>w*w/4)continue}
-   c.globalAlpha=.55+f.r/6;c.beginPath();c.arc(f.x,f.y,f.r,0,6.283);c.fill()}
+ function paintFlakes(c,arr,w,h,dt,t,globe){
+  var wind=Math.sin(t*.13)*16+Math.sin(t*.37)*9,box=!globe&&floor.cv?floor.cv.getBoundingClientRect():null;
+  for(var i=0;i<arr.length;i++){var f=arr[i];f.y+=f.v*dt*(globe?.55:1);f.x+=(Math.sin(t*.9+f.p)*f.s*18+(globe?0:wind*(.3+f.z)))*dt;f.a+=dt*f.s;
+   if(!globe){var mx=f.x-mouse.x,my=f.y-mouse.y,d=mx*mx+my*my;if(d<4900&&d>1){var k=(1-Math.sqrt(d)/70)*140*dt/Math.sqrt(d);f.x+=mx*k;f.y+=my*k}}
+   if(box&&f.z>.45&&box.top<H&&f.y>=box.top+floor.surface(f.x-box.left)&&f.y<box.bottom){floor.add(f.x-box.left,f.r*.35);arr[i]=mk(w,h,true);continue}
+   if(f.y>h+12){arr[i]=mk(w,h,true);continue}if(f.x<-12)f.x=w+12;if(f.x>w+12)f.x=-12;
+   if(globe){var dx=f.x-w/2,dy=f.y-h/2;if(dx*dx+dy*dy>w*w/4)continue}
+   c.globalAlpha=.45+f.z*.55;var z=f.r*(f.c?3.6:2.4);
+   if(f.c){c.save();c.translate(f.x,f.y);c.rotate(f.a);c.drawImage(sprites[1],-z/2,-z/2,z,z);c.restore()}else c.drawImage(sprites[0],f.x-z/2,f.y-z/2,z,z)}
   c.globalAlpha=1;
  }
  function loop(ts){
   requestAnimationFrame(loop);
-  if(doc.hidden||ts-last<33)return;var dt=Math.min(.1,(ts-last)/1000);last=ts;var t=ts/1000;
-  cx.clearRect(0,0,W,H);cx.fillStyle='#fff';paintFlakes(cx,flakes,W,H,dt,t,false);
+  if(doc.hidden){last=ts;return}if(ts-last<15)return;var real=Math.min(.05,(ts-last)/1000),dt=still?0:real;last=ts;var t=ts/1000;
+  cx.clearRect(0,0,W,H);paintFlakes(cx,flakes,W,H,dt,t,false);floor.step(real);
   var g=doc.getElementById('gwrap');
   if(g){
    if(!gcv||!g.contains(gcv)){gcv=el('canvas','xm-gs');gcv.setAttribute('aria-hidden','true');g.appendChild(gcv);gfl=[]}
-   var r=g.getBoundingClientRect(),s=Math.round(r.width);
-   if(s>20){if(gcv.width!==s){gcv.width=s;gcv.height=s;gfl=[];for(var i=0;i<(mobile()?26:42);i++)gfl.push(mk(s,s))}
+   var s=Math.round(g.getBoundingClientRect().width);
+   if(s>20){if(gcv.width!==s||!gfl.length){gcv.width=s;gcv.height=s;gfl=[];for(var i=0;i<(mobile()?30:50);i++)gfl.push(mk(s,s))}
     var c=gcv.getContext('2d');c.clearRect(0,0,s,s);
-    var gr=c.createRadialGradient(s*.5,-s*.1,s*.05,s*.5,s*.1,s*.62);gr.addColorStop(0,'rgba(255,255,255,.85)');gr.addColorStop(.55,'rgba(255,255,255,.25)');gr.addColorStop(1,'rgba(255,255,255,0)');   // calote de neve no topo
-    c.save();c.beginPath();c.arc(s/2,s/2,s/2,0,6.283);c.clip();c.fillStyle=gr;c.fillRect(0,0,s,s);c.fillStyle='#fff';paintFlakes(c,gfl,s,s,dt,t,true);c.restore()}
+    var gr=c.createRadialGradient(s*.5,-s*.1,s*.05,s*.5,s*.1,s*.62);gr.addColorStop(0,'rgba(255,255,255,.85)');gr.addColorStop(.55,'rgba(255,255,255,.25)');gr.addColorStop(1,'rgba(255,255,255,0)');
+    c.save();c.beginPath();c.arc(s/2,s/2,s/2,0,6.283);c.clip();c.fillStyle=gr;c.fillRect(0,0,s,s);paintFlakes(c,gfl,s,s,dt,t,true);c.restore()}
   }else gcv=null;
  }
  function startSnow(){
+  sprites=[sprite(false),sprite(true)];
   cv=el('canvas');cv.id='xm-snow';cv.setAttribute('aria-hidden','true');doc.body.appendChild(cv);cx=cv.getContext('2d');
-  resize();addEventListener('resize',resize);if(!still)requestAnimationFrame(loop);
+  resize();addEventListener('resize',resize);
+  addEventListener('pointermove',function(e){mouse.x=e.clientX;mouse.y=e.clientY},{passive:true});
+  requestAnimationFrame(loop);
  }
 
- /* ---------- personagens (SVG) ---------- */
- var SNOWMAN='<svg class="SZ" viewBox="0 0 60 100" aria-hidden="true"><circle cx="30" cy="72" r="24" fill="#fff" stroke="#c9dff0" stroke-width="1.5"/><circle cx="30" cy="42" r="17" fill="#fff" stroke="#c9dff0" stroke-width="1.5"/><circle cx="30" cy="20" r="13" fill="#fff" stroke="#c9dff0" stroke-width="1.5"/><path d="M14 40L2 29M46 40L58 29M8 33l-4-5M52 33l4-5" stroke="#6b4a2b" stroke-width="2.4" stroke-linecap="round"/><rect x="19" y="3" width="22" height="9" rx="1.5" fill="#26303b"/><rect x="15" y="10" width="30" height="4" rx="2" fill="#26303b"/><rect x="19" y="8" width="22" height="3" fill="HC"/><path d="M30 20L47 23L30 26z" fill="#ff8a1f"/><circle cx="25" cy="17" r="1.7" fill="#222"/><circle cx="35" cy="17" r="1.7" fill="#222"/><rect x="16" y="31" width="28" height="7" rx="3.5" fill="HC"/><rect x="36" y="34" width="7" height="17" rx="3" fill="HC"/><circle cx="30" cy="47" r="1.8" fill="#222"/><circle cx="30" cy="56" r="1.8" fill="#222"/><circle cx="30" cy="65" r="1.8" fill="#222"/></svg>';
- var DEER='<svg class="RC" viewBox="0 0 110 92" aria-hidden="true"><path d="M82 24l-6-16M76 8l-8-2M76 8l4-8M90 22l8-15M98 7l7-1M98 7l-2-8" stroke="#6b4a2b" stroke-width="3" stroke-linecap="round" fill="none"/><ellipse cx="46" cy="52" rx="28" ry="16" fill="#a8693a"/><path d="M62 46L78 28" stroke="#a8693a" stroke-width="13" stroke-linecap="round"/><ellipse cx="86" cy="30" rx="12" ry="9.5" fill="#b87444"/><ellipse cx="82" cy="19" rx="4" ry="6.5" fill="#a8693a" transform="rotate(-25 82 19)"/><circle cx="85" cy="27" r="1.8" fill="#222"/><circle cx="97" cy="32" r="4.6" fill="NC"/><path d="M26 64v22M38 66v22M56 66v22M66 62v24" stroke="#8a5530" stroke-width="5.5" stroke-linecap="round"/><ellipse cx="20" cy="44" rx="6" ry="4" fill="#fff"/><path d="M60 40l10 12" stroke="#c0392b" stroke-width="3" stroke-linecap="round"/><circle cx="60" cy="40" r="2.4" fill="#ffd86b"/></svg>';
- var sm=function(cls,hc){return SNOWMAN.replace('SZ',cls).replace(/HC/g,hc)};
- var dr=function(cls,nc){return DEER.replace('RC',cls).replace('NC',nc)};
+ /* ---------- chão de neve do rodapé: acumulação, bolas que rolam, empilham e olham para o cursor ---------- */
+ var floor=(function(){
+  var FH=230,C=4,MAX=46,c,g,w=0,h=[],balls=[],roll=null,drag=null,grab={x:0,y:0},lx=null;
+  var col=function(x){return Math.max(0,Math.min(h.length-1,Math.round(x/C)))};
+  function surface(x){return FH-(h[col(x)]||0)}
+  function add(x,a){var i=col(x);if(h[i]<MAX)h[i]+=a}
+  function size(){var dpr=Math.min(2,devicePixelRatio||1),nw=c.clientWidth;if(!nw||nw===w)return;var old=h;w=nw;c.width=w*dpr;c.height=FH*dpr;g.setTransform(dpr,0,0,dpr,0,0);
+   h=[];for(var i=0;i<=Math.ceil(w/C);i++)h.push(old.length?old[Math.min(old.length-1,i)]:18+Math.sin(i*.07)*5+Math.sin(i*.19)*2);
+   balls.forEach(function(b){b.x=Math.min(b.x,w-b.r)})}
+  var child=function(b){for(var i=0;i<balls.length;i++)if(balls[i].on===b)return balls[i];return null};
+  var level=function(b){var n=0;while(b.on){b=b.on;n++}return n};
+  var above=function(a,b){while(a){if(a===b)return true;a=a.on}return false};
+  function local(e){var r=c.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+  function hit(p,pad){for(var i=balls.length-1;i>=0;i--){var b=balls[i];if(Math.hypot(p.x-b.x,p.y-b.y)<b.r+pad)return b}return null}
+  function stack(b,o){b.on=o;b.off=Math.max(-o.r*.2,Math.min(o.r*.2,b.x-o.x));b.vx=b.vy=0}
+  function make(x){
+   if(balls.length>=15){var old=balls.filter(function(b){return !b.on&&!child(b)})[0];if(!old)return null;balls.splice(balls.indexOf(old),1)}
+   var b={x:x,y:surface(x)-5,r:5,vx:0,vy:0,a:0,on:null,off:0};balls.push(b);return b}
+  function move(e){
+   var p=local(e),dx=lx===null?0:p.x-lx;lx=p.x;
+   if(drag){drag.vx=(p.x+grab.x-drag.x)*12;drag.x=Math.max(drag.r,Math.min(w-drag.r,p.x+grab.x));drag.y=Math.min(surface(drag.x)-drag.r,p.y+grab.y);return}
+   if(e.pointerType==='touch'&&!e.buttons)return;
+   var s=surface(p.x);
+   if(roll&&(p.y<s-70||Math.abs(p.x-roll.x)>90))roll=null;
+   if(!roll){if(p.y<s-22||p.y>FH||Math.abs(dx)<1)return;
+    var near=hit(p,10);
+    if(near){if(!near.on&&!child(near))roll=near}else if(!balls.some(function(b){return Math.abs(b.x-p.x)<b.r+22}))roll=make(p.x);
+    if(!roll)return}
+   var nx=Math.max(roll.r,Math.min(w-roll.r,p.x)),d=nx-roll.x;roll.x=nx;roll.a+=d/roll.r;roll.vx=d*20;
+   roll.r=Math.min(32,roll.r+Math.abs(d)*.045*(1-roll.r/34));
+   var i=col(nx);h[i]=Math.max(5,h[i]-Math.min(1.2,Math.abs(d)*.12));
+   /* empurrar uma bola contra outra maior: salta para o topo da pilha */
+   for(var k=0;k<balls.length;k++){var o=balls[k];if(o===roll||o.on||Math.abs(o.x-roll.x)>o.r+roll.r-2)continue;
+    var top=o;while(child(top))top=child(top);
+    if(roll.r>=8&&roll.r<top.r*.95&&level(top)<2){stack(roll,top);roll=null;return}}
+  }
+  function down(e){var p=local(e),b=hit(p,6);if(!b)return;drag=b;roll=null;b.on=null;grab.x=b.x-p.x;grab.y=b.y-p.y;try{c.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()}
+  function up(){if(!drag)return;drag.vy=0;drag=null}
+  function ballStep(b,dt){
+   b.r=Math.max(4,b.r);if(b===drag||b===roll){if(b===roll)b.y+=(surface(b.x)-b.r*.85-b.y)*.5;return}
+   if(b.on){var o=b.on;if(balls.indexOf(o)<0){b.on=null;return}var k=Math.min(1,dt*14);b.x+=(o.x+b.off-b.x)*k;b.y+=(o.y-o.r-b.r*.68-b.y)*k;return}
+   b.vy+=900*dt;b.y+=b.vy*dt;b.x+=b.vx*dt;b.a+=b.vx*dt/b.r;b.vx*=Math.pow(.08,dt);
+   if(b.x<b.r||b.x>w-b.r){b.x=Math.max(b.r,Math.min(w-b.r,b.x));b.vx*=-.4}
+   for(var i=0;i<balls.length;i++){var q=balls[i];if(q===b||above(q,b))continue;var dx=b.x-q.x,dy=b.y-q.y,d=Math.hypot(dx,dy),m=b.r+q.r;if(d>=m*.92)continue;
+    if(dy<-q.r*.6&&Math.abs(dx)<q.r*.8&&!child(q)&&level(q)<2&&b.r<=q.r*1.1){stack(b,q);return}
+    var push=(dx<0?-1:1);b.x+=push*(m*.92-d)*.5;b.vx+=push*25}
+   var gy=surface(b.x)-b.r*.85;if(b.y>gy){b.y=gy;b.vy=b.vy>120?-b.vy*.22:0;b.vx+=((h[col(b.x-6)]||0)-(h[col(b.x+6)]||0))*-.4*dt}
+  }
+  function disc(x,y,r,f){g.fillStyle=f;g.beginPath();g.arc(x,y,r,0,6.283);g.fill()}
+  function line(a,col_,lw){g.strokeStyle=col_;g.lineWidth=lw;g.lineCap='round';g.beginPath();g.moveTo(a[0],a[1]);for(var i=2;i<a.length;i+=2)g.lineTo(a[i],a[i+1]);g.stroke()}
+  function drawBall(b,look,party){
+   var r=b.r,x=b.x,y=b.y,kid=child(b),head=b.on&&!kid,lv=level(b);
+   if(b.on&&kid)[-1,1].forEach(function(s){var ex=x+s*(r+20),ey=y-12;line([x+s*r*.8,y,ex,ey],'#6b4a2b',2.6);line([ex-s*7,ey+4,ex-s*5,ey-7],'#6b4a2b',1.8)});
+   var gr=g.createRadialGradient(x-r*.35,y-r*.4,r*.1,x,y,r);gr.addColorStop(0,'#fff');gr.addColorStop(.7,'#f1f7fe');gr.addColorStop(1,'#bcd2ea');disc(x,y,r,gr);
+   if(!b.on&&!kid)for(var i=0;i<4;i++){var a=b.a+i*1.7;disc(x+Math.cos(a)*r*.55,y+Math.sin(a)*r*.55,Math.max(1,r*.08),'#d3e3f4')}
+   if(b.on&&kid){for(var j=-1;j<2;j++)disc(x,y+j*r*.36,r*.09,'#26303b');g.fillStyle='#c0392b';g.fillRect(x-r*.62,y-r*.98,r*1.24,r*.26)}
+   if(!head)return;
+   var dx=look.x-x,dy=look.y-y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d,t=Math.min(1,d/90),ox=ux*t*r*.22,oy=uy*t*r*.18;
+   [-1,1].forEach(function(s){var ex=x+s*r*.34+ox*.6,ey=y-r*.2+oy*.6;disc(ex,ey,r*.2,'#e8f1fb');disc(ex+ux*r*.08*t,ey+uy*r*.08*t,r*.12,'#1d2530')});
+   var bx=x+ox,by=y+r*.1+oy,nx=ux*t,ny=uy*t*.5+(1-t)*.6;g.fillStyle='#ff8a1f';g.beginPath();g.moveTo(bx-ny*r*.13,by+nx*r*.13);g.lineTo(bx+ny*r*.13,by-nx*r*.13);g.lineTo(bx+nx*r*.8,by+ny*r*.8);g.fill();
+   for(var m=-2;m<3;m++)disc(x+m*r*.17+ox*.5,y+r*.55-m*m*r*.03+oy*.3,r*.055,'#26303b');
+   if(party){g.fillStyle='#d6303a';g.beginPath();g.moveTo(x-r*.75,y-r*.66);g.quadraticCurveTo(x,y-r*2.1,x+r*.95,y-r*1.2);g.lineTo(x+r*.75,y-r*.66);g.fill();line([x-r*.75,y-r*.68,x+r*.75,y-r*.68],'#fff',r*.28);disc(x+r*.95,y-r*1.2,r*.2,'#fff')}
+   else if(lv>1){g.fillStyle='#26303b';g.fillRect(x-r*.55,y-r*1.55,r*1.1,r*.72);g.fillRect(x-r*.85,y-r*.88,r*1.7,r*.16);g.fillStyle='#1f7a4d';g.fillRect(x-r*.55,y-r*1.05,r*1.1,r*.17)}
+  }
+  function step(dt){
+   if(!c||!c.isConnected)return;size();if(!w)return;
+   if(!still&&Math.random()<dt*9)add(Math.random()*w,.9);
+   for(var i=0;i<h.length-1;i++){var df=h[i]-h[i+1];if(df>2.2||df<-2.2){var mv=(df-(df>0?2.2:-2.2))*.25;h[i]-=mv;h[i+1]+=mv}}
+   balls.slice().sort(function(a,b){return level(a)-level(b)}).forEach(function(b){ballStep(b,dt)});
+   var box=c.getBoundingClientRect();if(box.top>innerHeight||box.bottom<0)return;
+   g.clearRect(0,0,w,FH);g.beginPath();g.moveTo(0,FH);for(var k=0;k<h.length;k++)g.lineTo(k*C,FH-h[k]);g.lineTo(w,FH);g.closePath();
+   var gr=g.createLinearGradient(0,FH-MAX,0,FH);gr.addColorStop(0,'#fff');gr.addColorStop(1,'#e1ecf8');g.fillStyle=gr;g.fill();
+   var look={x:mouse.x-box.left,y:mouse.y-box.top};if(mouse.x<0)look={x:w/2,y:0};
+   var party=isDay();balls.slice().sort(function(a,b){return level(a)-level(b)}).forEach(function(b){drawBall(b,look,party)});
+  }
+  function mount(canvas){c=canvas;g=c.getContext('2d');c.style.height=FH+'px';
+   c.addEventListener('pointermove',move);c.addEventListener('pointerdown',down);c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
+   c.addEventListener('pointerleave',function(){if(!drag){roll=null;lx=null}});
+   /* no telemóvel: só bloqueia o deslizar da página quando o dedo está numa bola ou na neve */
+   c.addEventListener('touchstart',function(e){var p=local(e.touches[0]);if(hit(p,8)||p.y>surface(p.x)-16)e.preventDefault()},{passive:false})}
+  return{mount:mount,step:step,surface:surface,add:add,get cv(){return c}};
+ })();
 
  function buildField(){
   var ft=doc.querySelector('footer');if(!ft||ft.parentNode.classList.contains('xm-field'))return;
   var f=el('div','xm-field'+(ft.classList.contains('skylab-footer')?' xm-field--skylab':''));ft.parentNode.insertBefore(f,ft);
   f.appendChild(el('div','xm-bg'));
-  f.appendChild(el('div','xm-chars',sm('s1','#c0392b')+dr('r1','#ff2a2a')+sm('s2','#1f7a4d')+dr('r2','#c0392b')+sm('s1','#2457c5')+dr('r1','#c0392b')));
-  f.appendChild(ft);
+  var c=el('canvas','xm-floor');c.setAttribute('role','img');c.setAttribute('aria-label',T2('Snow you can play with: sweep to roll balls and stack them into snowmen','Neve para brincar: passa o cursor para rolar bolas e empilha-as em bonecos de neve'));
+  f.appendChild(c);f.appendChild(ft);floor.mount(c);
  }
 
-/* ---------- cartão de Natal (só a 25 de dezembro): flutua por cima da página, não ocupa espaço nem empurra nada ---------- */
- function greet(){
-  var n=new Date(NOW());if(!(n.getMonth()===11&&n.getDate()===25))return;
-  var key='xmGreet'+n.getFullYear(),store=SKEW?sessionStorage:localStorage;   // com data falsa (teste) usa a sessão, para poderes ver outra vez
-  try{if(store.getItem(key))return;store.setItem(key,'1')}catch(e){}
-  var g=el('div','xm-greet','<button type="button" class="xm-gx" aria-label="Close · Fechar">×</button>'
-   +'<div class="xm-gt"><b>Feliz Natal!</b><span>O criador do SkyLab deseja a ti e aos teus um Feliz Natal.</span></div>'
-   +'<div class="xm-gt en"><b>Merry Christmas!</b><span>The SkyLab dev wishes you and yours a Merry Christmas.</span></div>');
-  g.setAttribute('role','status');
-  var close=function(){g.classList.add('out');setTimeout(function(){g.remove()},500)};
-  g.querySelector('.xm-gx').onclick=close;
-  setTimeout(function(){doc.body.appendChild(g);requestAnimationFrame(function(){g.classList.add('in')});setTimeout(close,20000)},1800);
+/* ---------- Dia de Natal (só a 25 de dezembro): tema próprio, ecrã de festa com árvore e prendas, botão para o reabrir ---------- */
+ function isDay(){var n=new Date(NOW());return n.getMonth()===11&&n.getDate()===25}
+ var day=null;
+ function closeDay(){if(!day)return;day.remove();day=null;html.classList.remove('m-lock')}
+ function openDay(){
+  if(day)return;var gifts=[T2('May your sky be clear and your house be warm.','Que o teu céu esteja limpo e a tua casa quente.'),T2('May there always be room for one more at your table.','Que haja sempre lugar para mais um à tua mesa.'),T2('May the year ahead bring you more sunshine than forecast.','Que o ano que vem te traga mais sol do que o previsto.')];
+  var tree='<svg class="xm-tree" viewBox="0 0 120 140" aria-hidden="true"><rect x="52" y="118" width="16" height="18" fill="#6b4a2b"/><path d="M60 16L92 58H76l28 36H86l28 30H6l28-30H16l28-36H28z" fill="#1f7a4d"/>';
+  [[60,40],[48,56],[73,62],[57,76],[38,88],[80,86],[64,100],[28,114],[50,112],[90,114]].forEach(function(p,i){tree+='<circle class="xm-bulb b'+(i%3)+'" cx="'+p[0]+'" cy="'+p[1]+'" r="4" fill="'+['#ff5a52','#ffd86b','#9fdcff'][i%3]+'"/>'});
+  tree+='<path d="M60 2l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" fill="#ffd86b"/></svg>';
+  day=el('div','xm-modal xm-day','<div class="xm-box"><button type="button" class="xm-x" aria-label="'+T2('Close','Fechar')+'">×</button><small>'+T2('25 December','25 de dezembro')+'</small><h2>'+T2('Merry Christmas!','Feliz Natal!')+'</h2>'+tree
+   +'<p>'+T2('The SkyLab dev wishes you and yours a Merry Christmas.','O criador do SkyLab deseja a ti e aos teus um Feliz Natal.')+'</p><div class="xm-gifts">'
+   +gifts.map(function(_,i){return'<button type="button" data-g="'+i+'" aria-label="'+T2('Open present','Abrir prenda')+' '+(i+1)+'"><i class="xm-gift"></i></button>'}).join('')
+   +'</div><p class="xm-wish" aria-live="polite">'+T2('Open a present.','Abre uma prenda.')+'</p><div class="xm-btns"><button type="button" class="pri">'+T2('Go and build a snowman','Ir fazer um boneco de neve')+'</button></div></div>');
+  day.setAttribute('role','dialog');day.setAttribute('aria-modal','true');day.setAttribute('aria-label',T2('Christmas Day','Dia de Natal'));
+  day.onclick=function(e){
+   var b=e.target.closest('button');
+   if(e.target===day||(b&&b.classList.contains('xm-x')))return closeDay();
+   if(!b)return;
+   if(b.hasAttribute('data-g')){b.classList.add('open');day.querySelector('.xm-wish').textContent=gifts[+b.getAttribute('data-g')];if(day.querySelectorAll('[data-g].open').length===3)day.querySelector('.xm-box').classList.add('lit');return}
+   closeDay();if(floor.cv)floor.cv.scrollIntoView({behavior:still?'auto':'smooth',block:'center'})};
+  doc.body.appendChild(day);html.classList.add('m-lock');day.querySelector('.xm-x').focus();
  }
+ function greet(){
+  if(!isDay()||doc.getElementById('xmDay'))return;html.classList.add('xd');
+  var b=el('button','xm-daybtn',HAT+'<span>'+T2('Christmas Day','Dia de Natal')+'</span>');b.type='button';b.id='xmDay';b.onclick=openDay;doc.body.appendChild(b);
+  var key='xmGreet'+new Date(NOW()).getFullYear();
+  try{var store=SKEW?sessionStorage:localStorage;if(store.getItem(key))return;store.setItem(key,'1')}catch(e){}
+  setTimeout(openDay,900);
+ }
+ addEventListener('keydown',function(e){if(e.key==='Escape')closeDay()});
 
   /* ---------- Pai Natal: simulação (a rota segue a meia-noite local de dia 24 para 25) ---------- */
  var modal=null,raf=0,preview=null,tick=0;
@@ -226,7 +332,7 @@ var raf=0,tick=0;
  function init(){
   html.classList.add('xmas');
   doc.body.appendChild(el('div','xm-lights'));
-  startSnow();buildField();addButtons();greet();
+  startSnow();buildField();addButtons();greet();setInterval(greet,60000);
   var m=doc.getElementById('main');if(m){new MutationObserver(dressSoon).observe(m,{childList:true,subtree:true})}
   dress();setTimeout(quip,14000);quipT=setInterval(quip,45000);
   new MutationObserver(relabel).observe(html,{attributes:true,attributeFilter:['lang']});
@@ -248,3 +354,10 @@ var raf=0,tick=0;
  window.SkyXmas={lines:lines,open:openSanta,debug:debug,now:function(){return new Date(NOW())}};
  if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',init);else init();
 })();
+
+/*
+ * "At Christmas I no more desire a rose
+ *  Than wish a snow in May's new-fangled mirth;
+ *  But like of each thing that in season grows."
+ *  — William Shakespeare, Love's Labour's Lost, Act I, Scene I
+ */
