@@ -92,38 +92,67 @@
   function local(e){var r=c.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
   function hit(p,pad){for(var i=balls.length-1;i>=0;i--){var b=balls[i];if(Math.hypot(p.x-b.x,p.y-b.y)<b.r+pad)return b}return null}
   function stack(b,o){b.on=o;b.off=Math.max(-o.r*.2,Math.min(o.r*.2,b.x-o.x));b.vx=b.vy=0}
+  var puffs=[],ptr=null,clamp=function(v,a,b){return Math.max(a,Math.min(b,v))};
   function make(x){
    if(balls.length>=15){var old=balls.filter(function(b){return !b.on&&!child(b)})[0];if(!old)return null;balls.splice(balls.indexOf(old),1)}
-   var b={x:x,y:surface(x)-5,r:5,vx:0,vy:0,a:0,on:null,off:0};balls.push(b);return b}
+   var b={x:x,y:surface(x)-7,r:7,vx:0,vy:0,a:0,on:null,off:0};balls.push(b);return b}
+  /* retira neve sob um ponto e devolve a quantidade retirada (profundidade mínima: 4 px) */
+  function dig(x,rad,depth){var sum=0;for(var i=col(x-rad);i<=col(x+rad);i++){var q=(i*C-x)/rad,t=Math.min(Math.max(0,h[i]-4),depth*Math.max(0,1-q*q));h[i]-=t;sum+=t}return sum}
+  /* apoio: o ponto mais alto da neve sob o círculo, com a normal do contacto */
+  function support(b){var best={y:1e9,nx:0,ny:-1};for(var i=col(b.x-b.r*.9);i<=col(b.x+b.r*.9);i++){var dx=b.x-i*C;if(Math.abs(dx)>=b.r)continue;var up=Math.sqrt(b.r*b.r-dx*dx),y=FH-h[i]-up;if(y<best.y)best={y:y,nx:dx/b.r,ny:-up/b.r}}
+   best.y+=Math.min(3,b.r*.12);return best}
+  /* uma bola que passa abre um sulco e cresce com a neve que apanha */
+  function carve(b,dist){if(dist<.05)return;var got=dig(b.x,b.r*.85,Math.min(3,dist*.22));b.r=Math.min(30,Math.sqrt(b.r*b.r+got*C*1.6/Math.PI));}
+  /* o cursor afasta a neve: os grãos saltam e voltam a assentar, sem se perder neve */
+  function brush(p,dx){var got=dig(p.x,16,Math.min(5,Math.abs(dx)*.3));if(got<.3)return;var n=Math.min(6,1+Math.floor(got/3));
+   for(var i=0;i<n;i++){if(puffs.length>160){add(p.x+(dx<0?-24:24),got/n);continue}puffs.push({x:p.x,y:surface(p.x)-2,vx:(dx<0?-1:1)*(30+Math.random()*110),vy:-60-Math.random()*130,a:got/n})}}
   function move(e){
    var p=local(e),dx=lx===null?0:p.x-lx;lx=p.x;
-   if(drag){drag.vx=(p.x+grab.x-drag.x)*12;drag.x=Math.max(drag.r,Math.min(w-drag.r,p.x+grab.x));drag.y=Math.min(surface(drag.x)-drag.r,p.y+grab.y);return}
-   if(e.pointerType==='touch'&&!e.buttons)return;
-   var s=surface(p.x);
-   if(roll&&(p.y<s-70||Math.abs(p.x-roll.x)>90))roll=null;
-   if(!roll){if(p.y<s-22||p.y>FH||Math.abs(dx)<1)return;
-    var near=hit(p,10);
-    if(near){if(!near.on&&!child(near))roll=near}else if(!balls.some(function(b){return Math.abs(b.x-p.x)<b.r+22}))roll=make(p.x);
-    if(!roll)return}
-   var nx=Math.max(roll.r,Math.min(w-roll.r,p.x)),d=nx-roll.x;roll.x=nx;roll.a+=d/roll.r;roll.vx=d*20;
-   roll.r=Math.min(32,roll.r+Math.abs(d)*.045*(1-roll.r/34));
-   var i=col(nx);h[i]=Math.max(5,h[i]-Math.min(1.2,Math.abs(d)*.12));
-   /* empurrar uma bola contra outra maior: salta para o topo da pilha */
-   for(var k=0;k<balls.length;k++){var o=balls[k];if(o===roll||o.on||Math.abs(o.x-roll.x)>o.r+roll.r-2)continue;
-    var top=o;while(child(top))top=child(top);
-    if(roll.r>=8&&roll.r<top.r*.95&&level(top)<2){stack(roll,top);roll=null;return}}
+   if(drag){ptr=p;return}
+   if(e.pointerType!=='touch'&&p.y>=surface(p.x)-6)brush(p,dx)}
+  function down(e){
+   if(e.button!==0)return;var p=local(e),b=hit(p,6);
+   if(!b){if(p.y<surface(p.x)-20)return;b=make(p.x);if(!b)return;dig(p.x,10,3)}
+   if(child(b))return;
+   drag=b;b.on=null;b.vx=b.vy=0;ptr=p;grab.x=clamp(b.x-p.x,-b.r,b.r);grab.y=clamp(b.y-p.y,-b.r,b.r);
+   try{c.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()}
+  function up(){drag=null;ptr=null}
+  function block(b){for(var n=0;n<3;n++)balls.forEach(function(o){if(o===b||!(o.on||child(o)))return;var dx=b.x-o.x,dy=b.y-o.y,d=Math.hypot(dx,dy),m=(b.r+o.r)*.9;if(d>=m)return;
+   if(!d){dy=-1;d=1}b.x=clamp(o.x+dx/d*m,b.r,w-b.r);b.y=o.y+dy/d*m;var y=support(b).y;if(b.y>y){b.y=y;b.x=clamp(o.x+(dx<0?-1:1)*Math.sqrt(Math.max(0,m*m-(y-o.y)*(y-o.y))),b.r,w-b.r)}})}
+  function hold(b,dt){
+   var ox=b.x,oy=b.y,tx=clamp(ptr.x+grab.x,b.r,w-b.r),ty=ptr.y+grab.y,n=Math.max(1,Math.ceil(Math.hypot(tx-ox,ty-oy)/4));
+   /* avança em passos curtos para um movimento rápido não saltar por cima de um boneco */
+   for(var i=0;i<Math.min(n,60);i++){var ux=tx-b.x,uy=ty-b.y,k=Math.min(1,4/(Math.hypot(ux,uy)||1));b.x+=ux*k;b.y+=uy*k;block(b)}
+   var s=support(b),touching=b.y>=s.y-2;if(touching){b.y=s.y;carve(b,Math.abs(b.x-ox))}
+   b.a+=(b.x-ox)/b.r;
+   b.vx+=(clamp((b.x-ox)/dt,-900,900)-b.vx)*.25;b.vy+=(clamp((b.y-oy)/dt,-900,900)-b.vy)*.25}
+  function fly(b,dt){
+   var ox=b.x;b.vy+=1100*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;
+   if(b.x<b.r||b.x>w-b.r){b.x=clamp(b.x,b.r,w-b.r);b.vx*=-.4}
+   var s=support(b);if(b.y>=s.y){b.y=s.y;var vn=b.vx*s.nx+b.vy*s.ny;
+    if(vn<0){var e=vn<-220?1.2:1;b.vx-=e*vn*s.nx;b.vy-=e*vn*s.ny}
+    b.vx*=Math.pow(.3,dt);if(Math.abs(b.vx)<5)b.vx=0;carve(b,Math.abs(b.x-ox))}
+   b.a+=(b.x-ox)/b.r}
+  function follow(b,dt){var o=b.on;if(balls.indexOf(o)<0){b.on=null;return}var k=Math.min(1,dt*18);b.x+=(o.x+b.off-b.x)*k;b.y+=(o.y-(o.r+b.r)*.84-b.y)*k;b.vx=o.vx;b.vy=o.vy}
+  var root=function(b){while(b.on)b=b.on;return b};
+  /* colisões com massa (r²): empurrão, ressalto, neve que cola e pancadas fortes que derrubam */
+  function collide(){
+   for(var i=0;i<balls.length;i++)for(var j=i+1;j<balls.length;j++){
+    var a=balls[i],b=balls[j];if(root(a)===root(b))continue;
+    var dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.01,over=a.r+b.r-d;if(over<=0)continue;
+    var nx=dx/d,ny=dy/d,rv=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny,top=a.y<b.y?a:b,low=top===a?b:a;
+    if(rv<-320){if(a!==drag)a.on=null;if(b!==drag)b.on=null}
+    else if(top!==drag&&low!==drag&&!top.on&&!child(low)&&level(low)<2&&!child(top)&&Math.abs(nx)<.6&&top.r<=low.r*1.15){top.on=low;top.off=clamp(top.x-low.x,-low.r*.2,low.r*.2);continue}
+    if(top!==drag&&!top.on&&Math.abs(nx)<.6){var side=top.x<low.x?-1:1;top.x+=side*2;top.vx+=side*40}
+    var ia=a===drag||a.on||child(a)?0:1/(a.r*a.r),ib=b===drag||b.on||child(b)?0:1/(b.r*b.r),sum=ia+ib;if(!sum)continue;
+    a.x-=nx*over*ia/sum;a.y-=ny*over*ia/sum;b.x+=nx*over*ib/sum;b.y+=ny*over*ib/sum;
+    if(rv<0){var J=-1.2*rv/sum;a.vx-=J*ia*nx;a.vy-=J*ia*ny;b.vx+=J*ib*nx;b.vy+=J*ib*ny}}
   }
-  function down(e){var p=local(e),b=hit(p,6);if(!b)return;drag=b;roll=null;b.on=null;grab.x=b.x-p.x;grab.y=b.y-p.y;try{c.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()}
-  function up(){if(!drag)return;drag.vy=0;drag=null}
-  function ballStep(b,dt){
-   b.r=Math.max(4,b.r);if(b===drag||b===roll){if(b===roll)b.y+=(surface(b.x)-b.r*.85-b.y)*.5;return}
-   if(b.on){var o=b.on;if(balls.indexOf(o)<0){b.on=null;return}var k=Math.min(1,dt*14);b.x+=(o.x+b.off-b.x)*k;b.y+=(o.y-o.r-b.r*.68-b.y)*k;return}
-   b.vy+=900*dt;b.y+=b.vy*dt;b.x+=b.vx*dt;b.a+=b.vx*dt/b.r;b.vx*=Math.pow(.08,dt);
-   if(b.x<b.r||b.x>w-b.r){b.x=Math.max(b.r,Math.min(w-b.r,b.x));b.vx*=-.4}
-   for(var i=0;i<balls.length;i++){var q=balls[i];if(q===b||above(q,b))continue;var dx=b.x-q.x,dy=b.y-q.y,d=Math.hypot(dx,dy),m=b.r+q.r;if(d>=m*.92)continue;
-    if(dy<-q.r*.6&&Math.abs(dx)<q.r*.8&&!child(q)&&level(q)<2&&b.r<=q.r*1.1){stack(b,q);return}
-    var push=(dx<0?-1:1);b.x+=push*(m*.92-d)*.5;b.vx+=push*25}
-   var gy=surface(b.x)-b.r*.85;if(b.y>gy){b.y=gy;b.vy=b.vy>120?-b.vy*.22:0;b.vx+=((h[col(b.x-6)]||0)-(h[col(b.x+6)]||0))*-.4*dt}
+  function simulate(dt){
+   for(var k=0;k<4;k++){var t=dt/4;if(!t)return;
+    balls.slice().sort(function(a,b){return level(a)-level(b)}).forEach(function(b){if(b===drag)hold(b,t);else if(b.on)follow(b,t);else fly(b,t)});
+    collide()}
+   for(var i=puffs.length-1;i>=0;i--){var q=puffs[i];q.vy+=700*dt;q.x=clamp(q.x+q.vx*dt,0,w);q.y+=q.vy*dt;if(q.vy>0&&q.y>=surface(q.x)){add(q.x,q.a/1);puffs.splice(i,1)}}
   }
   function disc(x,y,r,f){g.fillStyle=f;g.beginPath();g.arc(x,y,r,0,6.283);g.fill()}
   function line(a,col_,lw){g.strokeStyle=col_;g.lineWidth=lw;g.lineCap='round';g.beginPath();g.moveTo(a[0],a[1]);for(var i=2;i<a.length;i+=2)g.lineTo(a[i],a[i+1]);g.stroke()}
@@ -145,16 +174,17 @@
    if(!c||!c.isConnected)return;size();if(!w)return;
    if(!still&&Math.random()<dt*9)add(Math.random()*w,.9);
    for(var i=0;i<h.length-1;i++){var df=h[i]-h[i+1];if(df>2.2||df<-2.2){var mv=(df-(df>0?2.2:-2.2))*.25;h[i]-=mv;h[i+1]+=mv}}
-   balls.slice().sort(function(a,b){return level(a)-level(b)}).forEach(function(b){ballStep(b,dt)});
+   simulate(dt);
    var box=c.getBoundingClientRect();if(box.top>innerHeight||box.bottom<0)return;
    g.clearRect(0,0,w,FH);g.beginPath();g.moveTo(0,FH);for(var k=0;k<h.length;k++)g.lineTo(k*C,FH-h[k]);g.lineTo(w,FH);g.closePath();
    var gr=g.createLinearGradient(0,FH-MAX,0,FH);gr.addColorStop(0,'#fff');gr.addColorStop(1,'#e1ecf8');g.fillStyle=gr;g.fill();
    var look={x:mouse.x-box.left,y:mouse.y-box.top};if(mouse.x<0)look={x:w/2,y:0};
+   puffs.forEach(function(q){disc(q.x,q.y,2.2,'#fff')});
    var party=isDay();balls.slice().sort(function(a,b){return level(a)-level(b)}).forEach(function(b){drawBall(b,look,party)});
   }
   function mount(canvas){c=canvas;g=c.getContext('2d');c.style.height=FH+'px';
    c.addEventListener('pointermove',move);c.addEventListener('pointerdown',down);c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
-   c.addEventListener('pointerleave',function(){if(!drag){roll=null;lx=null}});
+   c.addEventListener('lostpointercapture',up);c.addEventListener('pointerleave',function(){lx=null});
    /* no telemóvel: só bloqueia o deslizar da página quando o dedo está numa bola ou na neve */
    c.addEventListener('touchstart',function(e){var p=local(e.touches[0]);if(hit(p,8)||p.y>surface(p.x)-16)e.preventDefault()},{passive:false})}
   return{mount:mount,step:step,surface:surface,add:add,get cv(){return c}};
@@ -164,7 +194,7 @@
   var ft=doc.querySelector('footer');if(!ft||ft.parentNode.classList.contains('xm-field'))return;
   var f=el('div','xm-field'+(ft.classList.contains('skylab-footer')?' xm-field--skylab':''));ft.parentNode.insertBefore(f,ft);
   f.appendChild(el('div','xm-bg'));
-  var c=el('canvas','xm-floor');c.setAttribute('role','img');c.setAttribute('aria-label',T2('Snow you can play with: sweep to roll balls and stack them into snowmen','Neve para brincar: passa o cursor para rolar bolas e empilha-as em bonecos de neve'));
+  var c=el('canvas','xm-floor');c.setAttribute('role','img');c.setAttribute('aria-label',T2('Snow you can play with: hold the left button to make and carry snowballs, then stack them into snowmen','Neve para brincar: mantém o botão esquerdo para fazer e levar bolas de neve e empilha-as em bonecos de neve'));
   f.appendChild(c);f.appendChild(ft);floor.mount(c);
  }
 
