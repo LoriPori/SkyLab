@@ -12,7 +12,7 @@ rustup target add wasm32-unknown-unknown   # once per machine
 npm run build:wasm                          # or: node tools/build-wasm.mjs
 ```
 
-Output: `js/nowcast_wasm.wasm` (≈71 KB raw, ≈30 KB gzip). No external crates, no
+Output: `js/nowcast_wasm.wasm` (≈114 KB raw, ≈46 KB gzip). No external crates, no
 `wasm-bindgen`, no `wasm-opt` — `std` only, with `opt-level = 3`, `lto = true`,
 `panic = "abort"`, `strip = true` in `Cargo.toml`.
 
@@ -25,6 +25,7 @@ Output: `js/nowcast_wasm.wasm` (≈71 KB raw, ≈30 KB gzip). No external crates
 | `src/objects.rs` | `openMask`, `box3`, `label`, `segment`, `globalTrend`, `segVelocity`, `objectLayer`, `trendField` | echo segmentation (morphological opening + connected components) and growth/decay trends |
 | `src/advect.rs` | `plan`, `advect`, `boxBlurWet` cache | semi-Lagrangian advection, trend application, scale cascade |
 | `src/verify.rs` | `scores`, `compare` | hindcast verification (CSI/POD/FAR/bias/MAE, skill vs persistence) |
+| `src/track.rs` | (new — Plan 4) | storm-cell tracking across frames + ETA / alert candidates to the user's place |
 | `src/lib.rs` | `DEF`, `runNowcast`, `onmessage` glue | options struct, pipeline orchestration, the C ABI |
 
 ## The JS ↔ WASM contract (no wasm-bindgen)
@@ -34,7 +35,7 @@ The module exports five functions and one memory:
 | Export | Meaning |
 |---|---|
 | `memory` | linear memory shared with JS |
-| `skylab_abi() -> u32` | ABI version (currently `1`); the JS loader rejects anything else |
+| `skylab_abi() -> u32` | ABI version (currently `2`); the JS loader rejects anything else |
 | `skylab_alloc(size) -> ptr` | allocate `size` bytes (8-byte aligned), `0` = out of memory |
 | `skylab_free(ptr, size)` | free a buffer (pass the same size) |
 | `skylab_nowcast(...) -> u32` | run the whole pipeline, `0` = ok |
@@ -45,8 +46,9 @@ The only **import** is `env.now() -> f64` (milliseconds; the JS side passes
 Call layout (`js/nowcast_worker.js` → `runWasm`):
 
 ```
-frames (n×S×S u8)  opts (20×f32)  stats (24×f32)  u,v (gw×gh f32)  valid (gw×gh u8)
+frames (n×S×S u8)  opts (32×f32)  stats (24×f32)  u,v (gw×gh f32)  valid (gw×gh u8)
 forecast (horizon×S×S u8)  verify stats (48×f32)  debug prediction (S×S u8)
+tracks (513×f32)  alerts (97×f32)
 ```
 
 `skylab_nowcast` writes everything into those buffers; JS reads them back after the call
@@ -81,6 +83,15 @@ detach old `ArrayBuffer` views). The worker frees every buffer in a `finally`.
 
 ## Changing options
 
-`Opt` in `lib.rs` is parsed from the 20-float block built by `optBlock()` in
-`js/nowcast_worker.js`. If you add a field, bump `skylab_abi()` and `WASM_ABI`, and update
-both sides.
+`Opt` in `lib.rs` is parsed from the 32-float block built by `optBlock()` in
+`js/nowcast_worker.js`. Slots 0..18 are the original nowcast options, `o[19]` is the tracking
+flag and `o[20..29]` carry the Plan 4 inputs (place lat/lon, radius km, min dBZ, max ETA min,
+frame interval min, mosaic zoom/cx/cy/grid). If you add a field, bump `skylab_abi()` and
+`WASM_ABI`, and update both sides.
+
+## Plan 4 tracking outputs (ABI 2)
+
+- `tracks` buffer: `[count, (id, cx, cy, vx, vy, area, peakDbz, meanDbz, trendDbz, state, hits, misses, etaMin, missKm, bearing, dbzArrival) × ≤32]`
+  - `cx,cy` in L0 (S/2) pixels; `vx,vy` in L0 px per radar frame; `state` 0 new / 1 mature / 2 dissipating; `etaMin < 0` = does not enter the alert radius.
+- `alerts` buffer: `[count, (trackId, severity, etaMin, dbz, missKm, key) × ≤16]` — `severity` 1 moderate / 2 heavy, `key` is a 24-bit dedup hash.
+- Node test: `node tools/test-nowcast-track.mjs` (synthetic moving cell → persistent ID, velocity, ETA and alert checks).

@@ -154,7 +154,7 @@ function tlPaint(){
 }
 async function tlWindRefresh(){
   if(windRaf&&windFld&&windGrid&&windCv){                           // partículas em andamento: troca só o campo e mantém-nas (sem piscar)
-    const keep=windP;windColour();windBuild(windFld.W,windFld.H);windTipPaint();if(keep.length===windP.length)windP=keep;
+    windColour();windBuild(windFld.W,windFld.H,true);windTipPaint();
   }else await updateWindVectors();
 }
 async function tlApply(){
@@ -231,7 +231,7 @@ async function tlBarInit(stale){
   }catch(e){console.warn('[Atmos]',e&&e.message)}                    // sem atmos: a barra fica desativada, tudo como antes
 }
 /* ===== Vento: partículas animadas (substitui as setas) ===== */
-let windTok=0,windT=0,windColL=null,windColG=null,windCv=null,windCx=null,windRaf=0,windLast=0,windGrid=null,windFld=null,windP=[];
+let windTok=0,windT=0,windColL=null,windColG=null,windCv=null,windCx=null,windRaf=0,windLast=0,windGrid=null,windFld=null,windP=[],windCount=0,windWasmWarned=0;
 // Change from {rows:6, cols:8} to:
 const WGR = { rows: 8, cols: 12 }, WSTEP = 6, WK = .016, WFADE = .03; const WBK=[[0,12,.38,1],[12,35,.58,1.2],[35,60,.78,1.5],[60,1e9,.92,1.8]];
 
@@ -246,7 +246,8 @@ function windStop(){
   if(windCv)windCv.remove();
   if(radarMap){try{radarMap.off('mousemove click',windHover);radarMap.off('mouseout movestart zoomstart',windTipHide)}catch(e){}}
   windHov=null;if(windTip){windTip.remove();windTip=null}
-  windCv=windCx=windFld=null;windP=[];
+  if(window.WindEngine)WindEngine.resetParticles();
+  windCv=windCx=windFld=null;windP=[];windCount=0;
 }
 /* ---- tooltip do vento: velocidade e direção de onde sopra ---- */
 let windTip=null,windHov=null;
@@ -327,12 +328,17 @@ const WCOL_LUT=(()=>{                                               // km/h inte
 })();
 function windColour(){
   if(!radarMap||!windGrid)return;
+  const wasmOk=!!(window.WindEngine&&WindEngine.ready()&&WindEngine.setGrid(windGrid));
   if(windColL){if(windColG!==windGrid){windColG=windGrid;windColL.redraw()}return}   // grelha nova → redesenha
   windColG=windGrid;
   const Col=L.GridLayer.extend({
     createTile(co){
       const N=64,c=document.createElement('canvas');c.width=c.height=N;
       const g=windGrid,cx=c.getContext('2d');if(!g)return c;
+      if(wasmOk&&WindEngine.setGrid(g)){                            // Rust/WASM: 64×64 tile gerada no wasm
+        const tile=WindEngine.colorTile(co.x,co.y,co.z);
+        if(tile){const img=cx.createImageData(N,N);img.data.set(tile);cx.putImageData(img,0,0);return c}
+      }
       const img=cx.createImageData(N,N),d=img.data,o=[0,0],sc=256/N,W=256*Math.pow(2,co.z),h=sc*.5;
       for(let py=0;py<N;py++){
         const wy=co.y*256+py*sc+h,lat=Math.atan(Math.sinh(Math.PI*(1-2*wy/W)))*180/Math.PI;
@@ -385,15 +391,28 @@ function windSample(g, lat, lng, o){
 }
 
 /* campo em pixéis: um vetor por cada 6 px do ecrã, recalculado só quando a vista muda */
-function windBuild(W,H){
+function windBuild(W,H,keep){
+  if(window.WindEngine&&WindEngine.ready()&&windGrid&&WindEngine.setGrid(windGrid)){
+    const origin=radarMap.getPixelOrigin(),off=radarMap.containerPointToLayerPoint([0,0]);
+    const fld=WindEngine.buildField({ox:origin.x,oy:origin.y,dx:off.x,dy:off.y,zoom:radarMap.getZoom(),W,H});
+    if(fld){
+      const n=Math.max(300,Math.min(3500,Math.round(W*H/380)));
+      if(!keep||WindEngine.count!==n)WindEngine.initParticles(n,W,H);
+      windFld={fw:fld.fw,fh:fld.fh,W,H,wasm:true};
+      windCount=n;windP=[];
+      return;
+    }
+  }
   const fw=Math.ceil(W/WSTEP)+2,fh=Math.ceil(H/WSTEP)+2,fu=new Float32Array(fw*fh),fv=new Float32Array(fw*fh),o=[0,0];
   for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){
     const ll=radarMap.containerPointToLatLng([i*WSTEP,j*WSTEP]);
     windSample(windGrid,ll.lat,ll.lng,o);fu[j*fw+i]=o[0];fv[j*fw+i]=o[1];
   }
-  windFld={fw,fh,fu,fv,W,H};
   const n=Math.max(300,Math.min(3500,Math.round(W*H/380)));
+  if(keep&&windP.length===n){windFld={fw,fh,fu,fv,W,H};windCount=n;return}
+  windFld={fw,fh,fu,fv,W,H};
   windP=Array.from({length:n},()=>{const p=windSpawn({});p.a=Math.random()*p.m;return p});
+  windCount=windP.length;
 }
 function windSpawn(p){
   const f=windFld;p.x=Math.random()*(f?f.W:300);p.y=Math.random()*(f?f.H:200);
@@ -405,9 +424,24 @@ function windAt(x,y,o){
   o[0]=f.fu[k]*a+f.fu[k+1]*b+f.fu[k+c]*d+f.fu[k+c+1]*e;
   o[1]=f.fv[k]*a+f.fv[k+1]*b+f.fv[k+c]*d+f.fv[k+c+1]*e;
 }
+function drawWindSegments(cx,seg,n){
+  cx.lineCap='round';
+  for(let b=0;b<WBK.length;b++){
+    const[lo,hi,al,lw]=WBK[b];
+    cx.lineWidth=lw; cx.strokeStyle=`rgba(255,255,255,${al})`;
+    cx.beginPath();
+    for(let i=0;i<n;i++){const k=i*5;if(seg[k+4]===b){cx.moveTo(seg[k],seg[k+1]);cx.lineTo(seg[k+2],seg[k+3])}}
+    cx.stroke();
+  }
+}
 function windStep(dt,fade){
   const cx=windCx,f=windFld,o=[0,0];
   if(fade){cx.globalCompositeOperation='destination-out';cx.fillStyle=`rgba(0,0,0,${WFADE})`;cx.fillRect(0,0,f.W,f.H);cx.globalCompositeOperation='source-over'}
+  if(f.wasm){
+    const seg=WindEngine.step(dt);if(!seg)return;
+    drawWindSegments(cx,seg,seg.length/5);
+    return;
+  }
   for(const p of windP){
     windAt(p.x,p.y,o);
     const sp=Math.hypot(o[0],o[1]);
@@ -423,7 +457,7 @@ function windStep(dt,fade){
   }
 }
 function windFrame(t){
-  if(!windFrame._logged){windFrame._logged=1;console.info('[Wind] first frame', windP.length, 'particles, field', !!windFld);}
+  if(!windFrame._logged){windFrame._logged=1;console.info('[Wind] first frame', windCount, 'particles, field', !!windFld, windFld&&windFld.wasm?'wasm':'js');}
   if(!windCx||!windFld||radarKind!=='wind'||!radarMap){windRaf=0;return}
   const dt=Math.min(2.5,(t-(windLast||t))/16.67);windLast=t;
   windStep(dt||1,true);
@@ -442,11 +476,16 @@ async function updateWindVectors(){
       windGrid=ng;
     }catch(err){console.warn('[Wind]',err.message);if(tok!==windTok)return;if(!windGrid){const n=$('#rnote');if(n)n.textContent=tr('Wind particles unavailable right now.');return}}
   }
+  if(window.WindEngine&&!WindEngine.ready()){try{await WindEngine.load()}catch(err){if(!windWasmWarned){windWasmWarned=1;console.warn('[Wind]',err.message)}}}
+  if(tok!==windTok||radarKind!=='wind'||!radarMap)return;
   const{W,H}=windEnsure();
   windColour();
   windTipMount();windTipPaint();                                   // grelha nova (ex.: outra hora) → atualiza o valor
   windStopLoop();windClear();windBuild(W,H);
-  if(still){for(let i=0;i<70;i++)windStep(1,false)}                // movimento reduzido: linhas de corrente estáticas
+  if(still){                                                        // movimento reduzido: linhas de corrente estáticas
+    if(windFld&&windFld.wasm){const seg=WindEngine.staticStreamlines(70);if(seg)drawWindSegments(windCx,seg,seg.length/5)}
+    else for(let i=0;i<70;i++)windStep(1,false)
+  }
   else{windLast=0;windRaf=requestAnimationFrame(windFrame)}
 }
 
@@ -935,7 +974,28 @@ async function loadRainGlobal(stale){
 /* A matemática vive no worker (nowcast_worker.js) e o motor de dados em nowcast.js. Aqui só há camada,
    estados do botão e conversa com o mapa. As 6 frames de previsão (+10 … +60 min) são canvases locais,
    por isso entram no mapa como qualquer outra camada e o slider/play existentes funcionam sem alterações. */
-let ncRes=null,ncLayers=[],ncUrls=[],ncPrev=null,ncTok=0,ncBusy=false;
+let ncRes=null,ncLayers=[],ncUrls=[],ncPrev=null,ncTok=0,ncBusy=false,ncCellLayer=null;
+function ncCellsDrop(){if(ncCellLayer){try{ncCellLayer.remove()}catch(e){}ncCellLayer=null}}
+function ncDrawCells(res){
+ ncCellsDrop();
+ if(!radarMap||!res||!res.tracks||!res.tracks.length)return;
+ const g=L.layerGroup().addTo(radarMap);ncCellLayer=g;
+ for(const t of res.tracks){
+  if(!(t.hits>=2))continue;
+  const ll=NC.latLngOf(res,t.cx,t.cy);
+  const col=t.peakDbz>=45?'#c0392b':t.peakDbz>=35?'#e67e22':'#2b6cb0';
+  const kmPerPx=+res.kmPerPx>0?+res.kmPerPx:1;
+  const rKm=Math.max(2,Math.sqrt(Math.max(1,t.area)/Math.PI)*2*kmPerPx);   // L0 px → km (S px = 2×L0)
+  const marker=L.circle(ll,{radius:rKm*1000,color:col,weight:2,fillColor:col,fillOpacity:.18,interactive:true});
+  const step=15/(+res.dtMin>0?+res.dtMin:10);                             // 15-min motion arrow
+  const ll2=NC.latLngOf(res,t.cx+t.vx*step,t.cy+t.vy*step);
+  const line=L.polyline([ll,ll2],{color:col,weight:2,opacity:.75,dashArray:'4 4',interactive:false});
+  const eta=t.etaMin>=0?T2(' · ~'+Math.round(t.etaMin)+' min',' · ~'+Math.round(t.etaMin)+' min'):'';
+  const label='#'+t.id+' · '+Math.round(t.peakDbz)+' dBZ'+eta;
+  marker.bindTooltip(label,{direction:'top',className:'nc-cell-tip'});
+  g.addLayer(line);g.addLayer(marker);
+ }
+}
 
 /* O motor tem de estar carregado. Se o index.html não tiver a tag (acontece), carrega-se daqui:
    o caminho sai do próprio radar.js, por isso vale em js/ ou na raiz, sem tocar no index. */
@@ -982,6 +1042,7 @@ function ncTip(res){
 }
 function ncDrop(){                                                    // esquece tudo (mudança de camada/aba)
  ncTok++;
+ ncCellsDrop();
  if(radarMap)ncLayers.forEach(l=>{try{radarMap.removeLayer(l)}catch(e){}});
  ncUrls.forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}});
  ncLayers=[];ncUrls=[];ncPrev=null;ncRes=null;ncBusy=false;
@@ -990,6 +1051,7 @@ function ncDrop(){                                                    // esquece
 function ncOff(){                                                     // volta às observações, mantém o botão
  if(!ncPrev)return;
  ncTok++;
+ ncCellsDrop();
  ncLayers.forEach(l=>{try{radarMap.removeLayer(l)}catch(e){}});
  ncUrls.forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}});
  radarLayers=ncPrev.layers;radarFrames=ncPrev.frames;
@@ -1023,12 +1085,13 @@ async function ncToggle(){
  };
  stage('frames');
   try{
-    let res=await NC.forecast({lat:c.lat,lon:c.lng,grid:geom.grid,z:geom.z,horizon:6,verify:true,onStage:stage});
+    const pl=place&&isFinite(place.lat)&&isFinite(place.lon)?{lat:place.lat,lon:place.lon}:c;
+    let res=await NC.forecast({lat:c.lat,lon:c.lng,alertLat:pl.lat,alertLon:pl.lon,grid:geom.grid,z:geom.z,horizon:6,verify:true,onStage:stage});
     if(tok!==ncTok||!radarMap)return;
     /* a small phone patch can miss rain at the edges of the view (or the newest frame is dry while an
        older frame still shows rain) — retry once over a wider area before giving up */
     if(!res.ok&&res.why==='dry'){
-      res=await NC.forecast({lat:c.lat,lon:c.lng,grid:Math.min(4,geom.grid+1),z:Math.max(5,geom.z-1),horizon:6,verify:true,onStage:stage});
+      res=await NC.forecast({lat:c.lat,lon:c.lng,alertLat:pl.lat,alertLon:pl.lon,grid:Math.min(4,geom.grid+1),z:Math.max(5,geom.z-1),horizon:6,verify:true,onStage:stage});
       if(tok!==ncTok||!radarMap)return;
     }
     if(!res.ok){
@@ -1054,6 +1117,8 @@ async function ncToggle(){
   layers.forEach(l=>{l.setOpacity(0);l.addTo(radarMap)});
   if(sl){sl.max=layers.length-1;sl.value=0;sl.disabled=false}
   radarPlay=false;radarBtn();radarShow(0);
+  ncDrawCells(res);
+  if(window.SkyStormAlerts){try{SkyStormAlerts.notify(res)}catch(e){}}
   if(note)note.textContent=prevNote;                               // a nota fica como estava: sem bloco de texto
   if(btn)btn.title=ncTip(res);
   if($('#rlsrc'))$('#rlsrc').textContent=tr(NC_SRC);

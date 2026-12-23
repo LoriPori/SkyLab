@@ -71,7 +71,7 @@ Derived from `fixme.md`. This checklist is reconciled against the current code o
 - [x] Reconcile the full `fixme.md` list against current source and update the inventory.
 - [x] Run `node --check` for every `js/*.js` file and `cloudflare/worker.js`.
 - [x] Run `git diff --check`.
-- [ ] Add a "known landmines" section to `agent.md` as new ones are found (separate documentation follow-up; not a pending confirmed defect).
+- [x] Add a "known landmines" section to `agent.md` as new ones are found (updated 2026-12-23 with Plan 3/4 wasm landmines).
 
 ## 2026-12-19 feature / bug pass
 - [x] **UV-01** `js/tabs.js`: fixed the UV hero category so a measured UV of 0 shows "Low" instead of inheriting the daily peak (`risk` uses the current value when daytime and measured; `uvLevel(0)` is explicitly Low).
@@ -99,3 +99,18 @@ Derived from `fixme.md`. This checklist is reconciled against the current code o
 - [x] **BUG-07..11** Fixed SB/MU/ML clicks and load races, terminal `fmt` scope error, Science heading typography, skew-T shading/intersection markers, trajectory map aspect/coastlines.
 - [x] **M6-01..03** Polish: PT compass/wind labels + data age, Cache API for v1 GFS fields + offline messages, mobile styles/touch targets, resize redraws, README credits/commands.
 - [x] **M6-04** Full i18n coverage pass: PT/EN language switch added to `photoday/archive.html` (static header, empty/offline states, localized dates), complete PT dictionary for footer/landing/radar/photoday/account/helpers labels, locale-aware dates via `LOC()`, localized terminal chrome/help summaries/quick-command output, archive top-bar + mobile styles, service-worker cache bumped.
+
+## 2026-12-23 Plan 3 / Plan 4 bug sweep
+- [x] **TRACK-01** `js/radar.js`: geographic storm-cell circles (`L.circle` in metres) and `dtMin`-aware motion arrows.
+- [x] **TRACK-02** `js/nowcast.js`: empty `tracks`/`alerts` arrays on `dry`/`nomotion` early returns.
+- [x] **TRACK-03** `rust/nowcast/src/track.rs`: match `nowcast.js` centre-latitude formula for `km_per_px`.
+- [x] **WIND-01** `js/wind_engine.js`: resolve `wind_wasm.wasm` relative to the script URL.
+- [x] **WIND-02** `js/wind_engine.js` / `js/radar.js`: retry cooldown for failed wasm load + warn once.
+- [x] **WIND-03** `js/radar.js`: verify `setGrid` before generating wasm colour tiles.
+- [x] Add Plan 3/4 wasm landmines to `docs/agent.md` known-landmines section.
+- [x] Add two-cell / merge tracking coverage to `tools/test-nowcast-track.mjs`.
+- [ ] Plan 4 Phase 2: server-side cron push using the same Rust tracker (optional stretch, not implemented).
+
+## 2026-12-23 deep sweep
+- [x] **ALERT-01** `js/alerts.js`: use existing `icon-192.png` for `skyNotify()` icon/badge defaults (was missing `manifest-icon-192.png`).
+- [x] Verified: `node --check` all `js/*.js` + `cloudflare/worker.js` + `tools/*.mjs`; `npm run build`; both wasm Node tests; headless landing boot with no JS exceptions; `wind_engine.js` glue exercised against compiled wasm in a simulated browser context.

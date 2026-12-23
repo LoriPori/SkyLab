@@ -38,7 +38,7 @@ function checkAlerts(){
 
 /* Mostra uma notificação local. No Android o construtor new Notification() é proibido — tem de ser via service worker. */
 async function skyNotify(title,opts){
-  opts=Object.assign({icon:'manifest-icon-192.png',badge:'manifest-icon-192.png'},opts||{});
+  opts=Object.assign({icon:'icon-192.png',badge:'icon-192.png'},opts||{});
   try{
     if('serviceWorker' in navigator){
       const reg=await navigator.serviceWorker.ready;

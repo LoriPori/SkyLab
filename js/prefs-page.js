@@ -30,6 +30,8 @@
     const sound = switchHTML('data-pref-toggle="sound"', soundOnNow(), T('Ambient sound','Som ambiente'));
     const prog = switchHTML('data-pref-toggle="prog"', progOnNow(), T('Programmer mode','Modo programador'), !canProg());
     const progNote = canProg() ? '' : T('Sign in to enable', 'Inicia sessão para ativar');
+    const stormOn = (() => { try { return typeof SkyStormAlerts !== 'undefined' ? SkyStormAlerts.isEnabled() : localStorage.getItem('stormAlerts') !== '0'; } catch (e) { return true; } })();
+    const storm = switchHTML('data-pref-toggle="storm"', stormOn, T('Storm alerts','Avisos de tempestade'));
     return '<div class="terms-shell">'
       + '<div class="pv-bar terms-bar">'
       + '<button type="button" class="pv-back" data-prefs-close aria-label="' + esc(T('Back to SkyLab','Voltar ao SkyLab')) + '"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>' + esc(T('Back to SkyLab','Voltar ao SkyLab')) + '</span></button>'
@@ -44,6 +46,7 @@
       + row(T('Language','Idioma'), T('Interface language for Skylab.','Idioma da interface do Skylab.'), langSeg)
       + row(T('Ambient sound','Som ambiente'), T('Weather-matched background sound.','Som de fundo de acordo com o tempo.'), sound)
       + row(T('Programmer mode','Modo programador'), T('Terminal, raw data and technical detail.','Terminal, dados em bruto e detalhe técnico.'), prog, progNote)
+      + row(T('Storm alerts','Avisos de tempestade'), T('Notify me when a tracked rain cell is heading to my place.','Avisar-me quando uma célula de chuva segue para o meu local.'), storm)
       + '</section>'
       + '<section class="pv-card pref-card" id="prefs-accessibility"><h2><span class="pv-n">02</span>' + esc(T('Accessibility','Acessibilidade')) + '</h2>'
       + row(T('Reduce motion','Reduzir movimento'), T('Pause animations, transitions and auto-playing motion.','Pausa animações, transições e movimento automático.'), switchHTML('data-a11y="reduceMotion"', !!ap.reduceMotion, T('Reduce motion','Reduzir movimento')))
@@ -83,6 +86,7 @@
       if (tg) {
         if (tg.dataset.prefToggle === 'sound') { const s = $('#snd'); if (s) s.click(); refresh(); }
         else if (tg.dataset.prefToggle === 'prog') { if (canProg() && typeof progToggle === 'function') { progToggle(); refresh(); } }
+        else if (tg.dataset.prefToggle === 'storm') { const cur = typeof SkyStormAlerts !== 'undefined' ? SkyStormAlerts.isEnabled() : localStorage.getItem('stormAlerts') !== '0'; if (typeof SkyStormAlerts !== 'undefined') SkyStormAlerts.setEnabled(!cur); else { try { localStorage.setItem('stormAlerts', cur ? '0' : '1'); } catch (e) {} } refresh(); }
         return;
       }
       const ay = e.target.closest('[data-a11y]');

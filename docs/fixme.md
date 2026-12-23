@@ -111,3 +111,19 @@ Audit scope: the flat deployed application, its classic-script UI, the Cloudflar
 - Historical checklist entries were not assumed to be pending: each was checked against the current implementation. In particular, the current source already contained several fixes (including H1/H2, M1–M10 except the specific M11/M12 Worker changes in this pass, L2/L3/L5/L13/L14/L21/L23/L24/L27/L31 and LAND-02).
 - `node --check` passes for every `js/*.js` file and `cloudflare/worker.js`; `git diff --check` passes.
 - No browser-driven integration suite or deployed Worker test harness is configured in this repository; those paths were validated by source inspection and syntax checks rather than live service calls.
+
+## 2026-12-23 Plan 3 / Plan 4 bug sweep
+
+### Sweep 1
+- **TRACK-01 (medium)** — `js/radar.js`: storm-cell overlay drew `L.circleMarker` with a pixel radius derived from cell area, so cell footprints were not geographic and did not scale with map zoom; the motion arrow also assumed a 10-minute frame interval. Now uses `L.circle` with radius in metres (`area` in L0 px → km via `res.kmPerPx`) and a 15-minute arrow scaled by `res.dtMin`.
+- **TRACK-02 (low)** — `js/nowcast.js`: the `dry` and `nomotion` early returns omitted `tracks`/`alerts`, unlike the success result. Both now return empty arrays so callers never read `undefined`.
+- **TRACK-03 (low)** — `rust/nowcast/src/track.rs`: `Geo::from_opt` derived `km_per_px` from the Mercator midpoint latitude while `nowcast.js` uses the arithmetic mean of the north/south bounds. Matched the JS formula so Rust ETA speeds and overlay distances agree.
+
+### Sweep 2
+- **WIND-01 (medium)** — `js/wind_engine.js`: the wasm URL was built as `new URL('js/wind_wasm.wasm', location.href)`, which resolves wrongly on a sub-path deployment without a trailing slash or a page under a sub-folder. Now resolved relative to `document.currentScript.src` with a `js/` fallback.
+- **WIND-02 (low)** — `js/wind_engine.js` / `js/radar.js`: a failed wasm load latched permanently and warned on every view change. Added a 60 s retry cooldown and a warn-once guard in `updateWindVectors`.
+- **WIND-03 (low)** — `js/radar.js`: `windColour()` could generate wasm colour tiles against a stale grid if `setGrid` failed for the current grid. `createTile` now checks `setGrid(g)` before using wasm and falls back to the JS tile loop.
+
+## 2026-12-23 deep sweep (all files / relations)
+
+- **ALERT-01 (low)** — `js/alerts.js`: `skyNotify()` defaulted notification `icon`/`badge` to `manifest-icon-192.png`, which does not exist in the flat site (assets are `icon-192.png` / `icon-512.png`, per `manifest.webmanifest`). Fixed to `icon-192.png` so storm-cell notifications and all other local notifications no longer request a 404 image.

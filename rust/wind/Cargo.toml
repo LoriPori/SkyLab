@@ -1,0 +1,15 @@
+[package]
+name = "skylab-wind"
+version = "0.1.0"
+edition = "2021"
+description = "Skylab wind particle engine (screen field + particle advection + colour tiles) compiled to WebAssembly"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

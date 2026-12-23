@@ -705,7 +705,7 @@ function analyze(clean, S, opt) {
    skylab_alloc(n) hands us a buffer, we write the frames + options straight into WASM memory,
    one skylab_nowcast(...) call does the whole job, then we copy the results out and free.
    The only import is env.now() = performance.now(), used for the timing stats. */
-const WASM_ABI = 1;
+const WASM_ABI = 2;
 const WASM_URL = (() => { try { return new URL('nowcast_wasm.wasm', self.location.href).href; } catch (e) { return 'js/nowcast_wasm.wasm'; } })();
 let WX = null, wasmP = null, wasmDead = false;
 function wasmEngine() {
@@ -728,9 +728,10 @@ function wasmEngine() {
   })();
   return wasmP;
 }
-/* 20 × f32 option block; mirrors the defaults/edge cases of the JS `opt` object exactly. */
-function optBlock(opt, horizon, verify, debug) {
-  const o = new Float32Array(20);
+/* 32 × f32 option block; mirrors the defaults/edge cases of the JS `opt` object exactly.
+   o[19..29] = Plan 4 tracking/ETA inputs (track flag, place, radius/thresholds, dt, mosaic geometry). */
+function optBlock(opt, horizon, verify, debug, d) {
+  const o = new Float32Array(32);
   o[0] = opt.trend === 'global' ? 1 : opt.trend === 'node' ? 2 : 0;
   o[1] = opt.objVel ? 1 : 0;
   o[2] = opt.objVelW == null ? 0.5 : +opt.objVelW;
@@ -747,7 +748,19 @@ function optBlock(opt, horizon, verify, debug) {
   o[13] = opt.trendK || 4;
   o[14] = opt.shrink == null ? 0.7 : +opt.shrink;
   o[15] = opt.minArea == null ? DEF.minArea : +opt.minArea;
-  o[16] = horizon; o[17] = verify ? 1 : 0; o[18] = debug ? 1 : 0; o[19] = 0;
+  o[16] = horizon; o[17] = verify ? 1 : 0; o[18] = debug ? 1 : 0;
+  o[19] = d && d.track ? 1 : 0;
+  o[20] = d && isFinite(d.placeLat) ? +d.placeLat : 0;
+  o[21] = d && isFinite(d.placeLon) ? +d.placeLon : 0;
+  o[22] = d && d.radiusKm > 0 ? +d.radiusKm : 15;
+  o[23] = d && d.minDbz > 0 ? +d.minDbz : 35;
+  o[24] = d && d.maxEtaMin > 0 ? +d.maxEtaMin : 60;
+  o[25] = d && d.dtMin > 0 ? +d.dtMin : 10;
+  o[26] = d && d.geoZ > 0 ? +d.geoZ : 7;
+  o[27] = d && isFinite(d.geoCx) ? +d.geoCx : 0;
+  o[28] = d && isFinite(d.geoCy) ? +d.geoCy : 0;
+  o[29] = d && d.geoGrid > 0 ? +d.geoGrid : 3;
+  o[30] = 0; o[31] = 0;
   return o;
 }
 function runWasm(ex, d) {
@@ -757,9 +770,10 @@ function runWasm(ex, d) {
   const horizon = clamp(d.horizon | 0 || 6, 1, 12);
   const verifyOn = !!d.verify && n >= 4;
   const debug = !!d.debug && verifyOn;
+  const trackOn = !!d.track && n >= 2;
   const P = S * S, gw = ((S >> 1) / NODE) | 0, gl = gw * gw;
-  /* input frames | options | stats | u | v | valid | forecast | verify stats | debug prediction */
-  const sizes = [n * P, 80, 96, gl * 4, gl * 4, gl, horizon * P, 192, debug ? P : 0];
+  /* input frames | options | stats | u | v | valid | forecast | verify stats | debug prediction | tracks | alerts */
+  const sizes = [n * P, 128, 96, gl * 4, gl * 4, gl, horizon * P, 192, debug ? P : 0, trackOn ? 2052 : 0, trackOn ? 388 : 0];
   const ptr = [];
   try {
     for (let i = 0; i < sizes.length; i++) {
@@ -770,8 +784,8 @@ function runWasm(ex, d) {
     /* views are taken only after the last allocation: a memory growth detaches old views */
     const mem = new Uint8Array(ex.memory.buffer);
     for (let k = 0; k < n; k++) mem.set(frames[k], ptr[0] + k * P);
-    new Float32Array(ex.memory.buffer, ptr[1], 20).set(optBlock(opt, horizon, verifyOn, debug));
-    const rc = ex.skylab_nowcast(S, n, ptr[0], ptr[1], ptr[2], ptr[3], ptr[4], ptr[5], ptr[6], ptr[7], ptr[8]);
+    new Float32Array(ex.memory.buffer, ptr[1], 32).set(optBlock(opt, horizon, verifyOn, debug, d));
+    const rc = ex.skylab_nowcast(S, n, ptr[0], ptr[1], ptr[2], ptr[3], ptr[4], ptr[5], ptr[6], ptr[7], ptr[8], ptr[9], ptr[10]);
     if (rc !== 0) throw new Error('wasm nowcast failed (' + rc + ')');
     /* the call may have grown memory too, so every output view is taken fresh */
     const buf = ex.memory.buffer;
@@ -803,12 +817,34 @@ function runWasm(ex, d) {
       }
     }
     const hasObj = model === 'object';
+    let tracks = [], alerts = [];
+    if (trackOn && ptr[9]) {
+      const tb = new Float32Array(buf, ptr[9], 513), nt = Math.min(32, tb[0] | 0);
+      for (let i = 0; i < nt; i++) {
+        const b = 1 + i * 16;
+        tracks.push({
+          id: tb[b] | 0, cx: tb[b + 1], cy: tb[b + 2], vx: tb[b + 3], vy: tb[b + 4],
+          area: tb[b + 5], peakDbz: tb[b + 6], meanDbz: tb[b + 7], trendDbz: tb[b + 8],
+          state: tb[b + 9] | 0, hits: tb[b + 10] | 0, misses: tb[b + 11] | 0,
+          etaMin: tb[b + 12], missKm: tb[b + 13], bearing: tb[b + 14], dbzArrival: tb[b + 15]
+        });
+      }
+      const ab = new Float32Array(buf, ptr[10], 97), na = Math.min(16, ab[0] | 0);
+      for (let i = 0; i < na; i++) {
+        const b = 1 + i * 6;
+        alerts.push({
+          trackId: ab[b] | 0, severity: ab[b + 1], etaMin: ab[b + 2],
+          dbz: ab[b + 3], missKm: ab[b + 4], key: ab[b + 5] | 0
+        });
+      }
+    }
     return {
       id: d.id, gw: st[0] | 0, gh: st[1] | 0, node: NODE, u, v, valid,
       gmed: st[4] > 0.5 ? [st[5], st[6]] : null,
       nValid: st[3] | 0, spread: st[7], nStatic: st[8] | 0, damp: st[9], model,
       nObj: st[10] | 0, objArea: hasObj && S ? st[11] / ((S >> 1) * (S >> 1)) : 0,
       objGM: st[12], objGF: st[13], growth: st[14], growthN: st[15],
+      tracks, alerts,
       ms: performance.now() - t0, msField: st[17], msAdvect: st[18], forecast, verify
     };
   } finally {
@@ -895,7 +931,7 @@ async function runNowcast(d) {
     objGM: obj ? obj.gM : 0, objGF: obj ? obj.gF : 0,
     growth: isFinite(growth) ? growth : 0, growthN: gt,
     ms: performance.now() - t0, msField: t1 - t0, msAdvect: t2 - t1,
-    forecast, verify
+    forecast, verify, tracks: [], alerts: []
   };
   const transfer = forecast.map(x => x.buffer);
   if (out.verify && out.verify.pred) transfer.push(out.verify.pred.buffer, out.verify.truth.buffer);

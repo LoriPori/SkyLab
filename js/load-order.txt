@@ -11,6 +11,7 @@ atmos.js
 ensemble.js
 ipma.js
 nowcast.js
+wind_engine.js
 hero.js
 tabs.js
 privacy.js
@@ -24,6 +25,7 @@ globe.js
 sky-fx.js
 interactions.js
 alerts.js
+storm-alerts.js
 radar.js
 warnings.js
 account.js

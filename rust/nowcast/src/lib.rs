@@ -15,13 +15,15 @@
 //!   2. `analyze`       — pyramid + Lucas–Kanade motion field, echo objects, trends
 //!   3. verification    — hindcast the last frame at 1 and 2 steps to pick the damping
 //!   4. `advect`        — one forecast frame per lead time up to `horizon`
+//!   5. `track`         — optional storm-cell tracking + ETA alerts (ABI 2, `opts[19]` = track)
 //!
-//! `skylab_abi()` returns the ABI version (1); the JS loader refuses any other value.
+//! `skylab_abi()` returns the ABI version (2); the JS loader refuses any other value.
 
 mod advect;
 mod image;
 mod motion;
 mod objects;
+mod track;
 mod verify;
 
 use std::alloc::{alloc, dealloc, Layout};
@@ -73,6 +75,18 @@ pub struct Opt {
     pub horizon: usize,  // forecast steps (1..=12)
     pub verify: bool,    // run the hindcast verification
     pub debug: bool,     // copy the verification prediction to the output buffer
+    // ---- Plan 4: storm-cell tracking + ETA alerts (opts[19..32]) ----
+    pub track: bool,
+    pub place_lat: f32,
+    pub place_lon: f32,
+    pub radius_km: f32,
+    pub min_dbz: f32,
+    pub max_eta_min: f32,
+    pub dt_min: f32,
+    pub geo_z: u32,
+    pub geo_cx: f32,
+    pub geo_cy: f32,
+    pub geo_grid: f32,
 }
 
 impl Default for Opt {
@@ -97,11 +111,22 @@ impl Default for Opt {
             horizon: 6,
             verify: false,
             debug: false,
+            track: false,
+            place_lat: 0.0,
+            place_lon: 0.0,
+            radius_km: 15.0,
+            min_dbz: 35.0,
+            max_eta_min: 60.0,
+            dt_min: 10.0,
+            geo_z: 7,
+            geo_cx: 0.0,
+            geo_cy: 0.0,
+            geo_grid: 3.0,
         }
     }
 }
 
-/// Read the option block written by the JS glue (20 × f32).
+/// Read the option block written by the JS glue (32 × f32).
 fn parse_opts(o: &[f32]) -> Opt {
     let mut d = Opt::default();
     d.trend = match o[0] as i32 {
@@ -127,6 +152,17 @@ fn parse_opts(o: &[f32]) -> Opt {
     d.horizon = (o[16] as i32).clamp(1, 12) as usize;
     d.verify = o[17] != 0.0;
     d.debug = o[18] != 0.0;
+    d.track = o[19] != 0.0;
+    d.place_lat = o[20];
+    d.place_lon = o[21];
+    d.radius_km = if o[22] > 0.0 { o[22] } else { 15.0 };
+    d.min_dbz = if o[23] > 0.0 { o[23] } else { 35.0 };
+    d.max_eta_min = if o[24] > 0.0 { o[24] } else { 60.0 };
+    d.dt_min = if o[25] > 0.0 { o[25] } else { 10.0 };
+    d.geo_z = (o[26] as i32).clamp(1, 12) as u32;
+    d.geo_cx = o[27];
+    d.geo_cy = o[28];
+    d.geo_grid = if o[29] > 0.0 { o[29] } else { 3.0 };
     d
 }
 
@@ -204,7 +240,7 @@ fn write_scores(dst: &mut [f32], base: usize, sc: &Scores) {
 /// ABI version. Bump whenever the buffer layout below changes.
 #[no_mangle]
 pub extern "C" fn skylab_abi() -> u32 {
-    1
+    2
 }
 
 /// Allocate `size` bytes (8-byte aligned) in linear memory. Returns 0 on failure.
@@ -228,7 +264,7 @@ pub extern "C" fn skylab_free(ptr: u32, size: u32) {
 ///
 /// Inputs in linear memory:
 ///   · `frames_ptr`: `n × S × S` bytes (encoded frames, oldest → newest, contiguous)
-///   · `opts_ptr`:   20 × f32 (see `parse_opts`)
+///   · `opts_ptr`:   32 × f32 (see `parse_opts`)
 ///
 /// Outputs (all written by this function):
 ///   · `stats_ptr`:   24 × f32 — [gw, gh, node, nValid, hasGmed, gmedU, gmedV, spread, nStatic,
@@ -242,6 +278,8 @@ pub extern "C" fn skylab_free(ptr: u32, size: u32) {
 ///                    then at 32: skill15, 33: skill30, 34: damp, 35: score,
 ///                    36: model, 37: hasVerify, 38: hasPred
 ///   · `pred_ptr`:    S × S bytes — verification prediction (only when `debug`, may be 0)
+///   · `tracks_ptr`:  513 × f32 — `[count, (id,cx,cy,vx,vy,area,peak,mean,trend,state,hits,misses,etaMin,missKm,bearing,dbzArr)×≤32]`
+///   · `alerts_ptr`:  97 × f32 — `[count, (trackId,severity,etaMin,dbz,missKm,key)×≤16]`
 ///
 /// Returns 0 on success, 1 when the inputs are too small, 2 when a buffer is missing.
 #[no_mangle]
@@ -257,6 +295,8 @@ pub extern "C" fn skylab_nowcast(
     fc_ptr: u32,
     vstats_ptr: u32,
     pred_ptr: u32,
+    tracks_ptr: u32,
+    alerts_ptr: u32,
 ) -> u32 {
     let t0 = now_ms();
     let s = s_in as usize;
@@ -270,7 +310,7 @@ pub extern "C" fn skylab_nowcast(
         return 2;
     }
     let p = s * s;
-    let opt = parse_opts(unsafe { std::slice::from_raw_parts(opts_ptr as *const f32, 20) });
+    let opt = parse_opts(unsafe { std::slice::from_raw_parts(opts_ptr as *const f32, 32) });
     let horizon = opt.horizon;
 
     // ---- inputs ----
@@ -362,6 +402,18 @@ pub extern "C" fn skylab_nowcast(
     for k in 1..=horizon {
         forecast.push(advect(&use_pl, clean[n - 1], k, damp, &opt, layer, &mut cache));
     }
+    // ---- storm-cell tracking + ETA alerts (Plan 4) ----
+    let mut n_tracks = 0usize;
+    let mut n_alerts = 0usize;
+    if opt.track && tracks_ptr != 0 && alerts_ptr != 0 {
+        let (tr, al) = track::analyze(&clean, s, sl, &opt);
+        let dst_t = unsafe { std::slice::from_raw_parts_mut(tracks_ptr as *mut f32, track::TRACK_F32) };
+        track::write_tracks(dst_t, &tr);
+        let dst_a = unsafe { std::slice::from_raw_parts_mut(alerts_ptr as *mut f32, track::ALERT_F32) };
+        track::write_alerts(dst_a, &al);
+        n_tracks = tr.len().min(track::MAX_TRACKS);
+        n_alerts = al.len().min(track::MAX_ALERTS);
+    }
     let t2 = now_ms();
 
     let obj = if model == 0 { layer } else { None };
@@ -402,8 +454,8 @@ pub extern "C" fn skylab_nowcast(
     stats[19] = (t2 - t0) as f32;
     stats[20] = horizon as f32;
     stats[21] = if verify.is_some() { 1.0 } else { 0.0 };
-    stats[22] = 0.0;
-    stats[23] = 0.0;
+    stats[22] = n_tracks as f32;
+    stats[23] = n_alerts as f32;
 
     let gl = sl.gw * sl.gh;
     unsafe {

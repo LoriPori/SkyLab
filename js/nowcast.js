@@ -254,10 +254,16 @@ async function build(o, key, stage) {
   const last = list[list.length - 1].time;
 
   /* nothing to track: save the worker the trip */
-  if (!wet) return { ok: false, why: 'dry', S, z, grid, cx, cy, dtMin, kmPerPx, nw, se, centre, at: Date.now(), ms: 0 };
+  if (!wet) return { ok: false, why: 'dry', S, z, grid, cx, cy, dtMin, kmPerPx, nw, se, centre, at: Date.now(), ms: 0, tracks: [], alerts: [] };
 
-  const w = await call({ type: 'nowcast', S, frames: dbz, horizon: clamp(o.horizon | 0 || 6, 1, 12), verify: !!o.verify, debug: !!o.debug });
-  if (!w.nValid) return { ok: false, why: 'nomotion', S, z, grid, cx, cy, dtMin, kmPerPx, nw, se, centre, at: Date.now(), ms: w.ms };
+  const placeLat = isFinite(+o.alertLat) ? +o.alertLat : +o.lat;
+  const placeLon = isFinite(+o.alertLon) ? +o.alertLon : +o.lon;
+  const w = await call({
+    type: 'nowcast', S, frames: dbz, horizon: clamp(o.horizon | 0 || 6, 1, 12), verify: !!o.verify, debug: !!o.debug,
+    track: true, placeLat, placeLon, radiusKm: +o.radiusKm || 15, minDbz: +o.minDbz || 35, maxEtaMin: +o.maxEtaMin || 60,
+    dtMin, geoZ: z, geoCx: cx, geoCy: cy, geoGrid: grid
+  });
+  if (!w.nValid) return { ok: false, why: 'nomotion', S, z, grid, cx, cy, dtMin, kmPerPx, nw, se, centre, at: Date.now(), ms: w.ms, tracks: [], alerts: [] };
   const damp = w.damp == null ? 1 : w.damp;
 
   /* step 0 is “now” (the newest radar frame as decoded), then +10 … +60 min */
@@ -279,6 +285,7 @@ async function build(o, key, stage) {
     unknown: frames.reduce((a, f) => a + f.unknown, 0),
     raw: frames[frames.length - 1].rgba,
     skill: w.verify || null,
+    tracks: w.tracks || [], alerts: w.alerts || [],
     dbg: o.debug && w.verify ? { pred: w.verify.pred, truth: w.verify.truth } : null,
     ms: w.ms
   };
@@ -290,7 +297,8 @@ function forecast(o) {
   const N = 1 << z, [tx, ty] = tileXY(+o.lat, +o.lon, z);
   const cx = Math.max(0, Math.min(N - grid, Math.round(tx - grid / 2)));
   const cy = Math.max(0, Math.min(N - grid, Math.round(ty - grid / 2)));
-  const key = z + '/' + cx + '/' + cy + '/' + grid + '/' + clamp(o.horizon | 0 || 6, 1, 12) + '/' + (o.verify ? 1 : 0) + '/' + (o.wantRaw ? 1 : 0);
+  const pk = ((isFinite(+o.alertLat) ? +o.alertLat : +o.lat) || 0).toFixed(2) + ',' + ((isFinite(+o.alertLon) ? +o.alertLon : +o.lon) || 0).toFixed(2);
+  const key = z + '/' + cx + '/' + cy + '/' + grid + '/' + clamp(o.horizon | 0 || 6, 1, 12) + '/' + (o.verify ? 1 : 0) + '/' + (o.wantRaw ? 1 : 0) + '/' + pk;
   const c = cache.get(key);
   if (c && Date.now() - c.at < TTL) return Promise.resolve(c.res);
   if (inflight.has(key)) return inflight.get(key);
@@ -311,6 +319,11 @@ function trim() {
 function pxOf(res, lat, lon) {
   const [tx, ty] = tileXY(lat, lon, res.z);
   return [(tx - res.cx) * TILE, (ty - res.cy) * TILE];
+}
+/* inverse of pxOf for track centroids (L0 = S/2 pixels, so full-res px = 2*x) */
+function latLngOf(res, x, y) {
+  const N = 1 << res.z, tx = res.cx + (2 * x) / TILE, ty = res.cy + (2 * y) / TILE;
+  return [tileLat(ty, res.z), tx / N * 360 - 180];
 }
 function sampleDZ(dbz, S, x, y) {
   if (x < 0 || y < 0 || x > S - 1 || y > S - 1) return -99;
@@ -393,7 +406,7 @@ function blobURL(cv) {
 }
 
 const NC = {
-  palette: PALETTE, mmh, tileXY, tileLat, decode, forecast, fit, sample, sampleArea, rainIn, canvas, canvasFrom, blobURL, pxOf,
+  palette: PALETTE, mmh, tileXY, tileLat, decode, forecast, fit, sample, sampleArea, rainIn, canvas, canvasFrom, blobURL, pxOf, latLngOf,
   DBZ_MIN, DBZ_MAX, DBZ_BIAS, TILE, WURL
 };
 g.NC = NC;

@@ -65,6 +65,11 @@ exactly your change.
 - Don't cache DOM lookups at module load for nodes created later (e.g. `#orb`) — M4.
 - `extras` is reassigned in `loadExtras`; mutate fields to preserve `station` — M3.
 - Avatar URLs go into CSS `url()` — escape or use `img.src` — L18.
+- `rust/nowcast` ABI is **2**: 32-float opts block + `tracks`/`alerts` buffers; bump `skylab_abi()` and `WASM_ABI` together.
+- Nowcast tracker coordinates are **L0 (S/2) pixels**; full-res S px = 2×L0, and cell radius uses `res.kmPerPx`.
+- `rust/wind` wasm URL is resolved from `js/wind_engine.js`'s own script URL — don't hardcode `location.href`.
+- `windColour()` must confirm `WindEngine.setGrid(currentGrid)` before wasm tiles; otherwise fall back to the JS loop.
+- Rebuild wasm with `npm run build:wasm` (needs `cargo` on PATH) and bump `sw.js` cache when `js/*` or wasm changes.
 
 ## Definition of done
 - `node --check` passes for every touched JS file.
