@@ -154,7 +154,7 @@ function tlPaint(){
 }
 async function tlWindRefresh(){
   if(windRaf&&windFld&&windGrid&&windCv){                           // partículas em andamento: troca só o campo e mantém-nas (sem piscar)
-    const keep=windP;windColour();windBuild(windFld.W,windFld.H);if(keep.length===windP.length)windP=keep;
+    const keep=windP;windColour();windBuild(windFld.W,windFld.H);windTipPaint();if(keep.length===windP.length)windP=keep;
   }else await updateWindVectors();
 }
 async function tlApply(){
@@ -244,7 +244,35 @@ function windStop(){
   if(radarMap){try{radarMap.off('movestart zoomstart',windPause);radarMap.off('moveend resize',windMoved)}catch(e){}}
   if(windColL){try{radarMap&&radarMap.removeLayer(windColL)}catch(e){}windColL=windColG=null}
   if(windCv)windCv.remove();
+  if(radarMap){try{radarMap.off('mousemove click',windHover);radarMap.off('mouseout movestart zoomstart',windTipHide)}catch(e){}}
+  windHov=null;if(windTip){windTip.remove();windTip=null}
   windCv=windCx=windFld=null;windP=[];
+}
+/* ---- tooltip do vento: velocidade e direção de onde sopra ---- */
+let windTip=null,windHov=null;
+function windTipPaint(){
+  if(!windTip||!windHov||!windGrid)return;
+  const{ll,pt}=windHov,o=[0,0];windSample(windGrid,ll.lat,ll.lng,o);      // u (para leste), v (para norte), em km/h
+  const sp=Math.hypot(o[0],o[1]);
+  if(!Number.isFinite(sp)){windTipHide();return}
+  const from=(Math.atan2(-o[0],-o[1])*180/Math.PI+360)%360,calm=sp<1;
+  const card=(LANG==='pt'?['N','NE','E','SE','S','SO','O','NO']:['N','NE','E','SE','S','SW','W','NW'])[Math.round(from/45)%8];
+  const dir=calm?T2('calm','calmo'):`<span style="display:inline-block;transform:rotate(${Math.round(from+180)}deg)" aria-hidden="true">↑</span> ${T2('from','de')} ${card} (${Math.round(from)%360}°)`;
+  windTip.innerHTML=`<b>${W(sp)}</b><small>${dir} · ${tempCoords(ll)}</small>`;
+  const Wd=radarMap.getContainer().clientWidth,hw=windTip.offsetWidth/2+8;
+  windTip.style.left=Math.max(hw,Math.min(Wd-hw,pt.x))+'px';windTip.style.top=pt.y+'px';
+  windTip.classList.toggle('below',pt.y<92);windTip.classList.add('on');
+}
+function windHover(e){
+  if(!radarMap||radarKind!=='wind')return;
+  windHov={ll:e.latlng,pt:e.containerPoint};windTipPaint();
+}
+function windTipHide(){windHov=null;if(windTip)windTip.classList.remove('on')}
+function windTipMount(){
+  const cont=radarMap.getContainer();
+  if(windTip&&windTip.parentNode===cont)return;
+  windTip=document.createElement('div');windTip.className='rttip';windTip.setAttribute('aria-hidden','true');cont.appendChild(windTip);
+  radarMap.on('mousemove click',windHover);radarMap.on('mouseout movestart zoomstart',windTipHide);
 }
 function clearWindMarkers(){windStop()}                              // mantém o nome usado por clearRadarLayers()
 
@@ -416,6 +444,7 @@ async function updateWindVectors(){
   }
   const{W,H}=windEnsure();
   windColour();
+  windTipMount();windTipPaint();                                   // grelha nova (ex.: outra hora) → atualiza o valor
   windStopLoop();windClear();windBuild(W,H);
   if(still){for(let i=0;i<70;i++)windStep(1,false)}                // movimento reduzido: linhas de corrente estáticas
   else{windLast=0;windRaf=requestAnimationFrame(windFrame)}
@@ -2288,3 +2317,6 @@ async function spagStart(stale){
 // "Do you see yonder cloud that's almost in shape of a camel?
 //  ... By th' mass, and 'tis like a camel indeed."
 // — William Shakespeare, Hamlet, Act III, Scene II
+
+/* "I am but mad north-north-west: when the wind is southerly I know a hawk from a handsaw."
+   — William Shakespeare, Hamlet, Act 2, Scene 2 */

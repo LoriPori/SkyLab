@@ -1,0 +1,17 @@
+/* Skylab · about.css — #about page; follows the temperature palette (--a, --b) */
+html.ab-open,html.ab-open body{overflow:hidden}
+#aboutPage{position:fixed;inset:0;z-index:1500;overflow-y:auto;overscroll-behavior:contain;background:linear-gradient(170deg,var(--a),var(--b));color:#fff;font-family:var(--sans)}
+#aboutPage[hidden]{display:none}
+#aboutPage *{box-sizing:border-box}
+#aboutPage .ab-shell{width:min(100% - 28px,760px);margin:0 auto;padding:calc(14px + env(safe-area-inset-top,0px)) 0 calc(40px + env(safe-area-inset-bottom,0px))}
+#aboutPage .pv-back{color:#fff;text-decoration:none}
+#aboutPage .pv-hero{margin-top:44px}
+#aboutPage .pv-card{overflow-wrap:anywhere}
+#aboutPage .ab-src{margin:8px 0 0}
+#aboutPage .ab-src div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:9px 0;border-top:1px solid rgba(20,49,79,.12);font-size:14.5px}
+#aboutPage dt{font-weight:700}
+#aboutPage dd{margin:0}
+html.xmas #aboutPage{background:linear-gradient(178deg,#0f1f45,#25427c 46%,#5f5a9a 80%,#b97a8e)}
+
+/* "This most excellent canopy, the air, look you, this brave o’erhanging firmament"
+   — William Shakespeare, Hamlet, Act 2, Scene 2 */
