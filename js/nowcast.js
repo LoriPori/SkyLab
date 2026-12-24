@@ -1,6 +1,9 @@
 /* Skylab Â· nowcast.js â€” radar nowcasting engine (RainViewer tiles â†’ dBZ â†’ optical flow â†’ advection)
    No DOM chrome, no Leaflet: the radar tab, the hero box and nowcast-test.html all use this.
-   The heavy maths lives in nowcast_worker.js; this file fetches, decodes, caches, samples and paints.
+   The heavy maths lives in nowcast_worker.js; this file picks the tile block, caches, samples and paints.
+   Since ABI 3 the worker also builds the tile mosaic (OffscreenCanvas) and decodes RGBA → dBZ in Rust
+   (skylab_decode_frames), so no per-pixel work runs on this thread; the RGBA buffers are only built
+   here when the worker has no OffscreenCanvas, and are transferred over for the same wasm decode.
 
    NC.forecast({lat,lon,grid,z,horizon,verify,wantRaw,onStage}) â†’ Promise<result>
    NC.canvas(result, step)      canvas with the forecast frame (transparent where there is no rain)
@@ -71,10 +74,12 @@ function spawn() {
   const url = urls[Math.min(tries, urls.length - 1)];
   wk = new Worker(url);
   wk.onmessage = ev => {
-    const p = pending.get(ev.data && ev.data.id);
+    const m = ev.data || {};
+    if (m.type === 'stage') { const q = pending.get(m.id); if (q && q.onStage) q.onStage(m.stage, m.done, m.total); return; }
+    const p = pending.get(m.id);
     if (!p) return;
-    pending.delete(ev.data.id);
-    if (ev.data.error) p.rej(new Error(ev.data.error)); else p.res(ev.data);
+    pending.delete(m.id);
+    if (m.error) p.rej(new Error(m.error)); else p.res(m);
   };
   wk.onerror = ev => {
     const err = new Error((ev && ev.message) || 'worker failed');
@@ -86,17 +91,23 @@ function spawn() {
   };
   return wk;
 }
-function call(msg) {
+function call(msg, onStage, transfer) {
   return new Promise((res, rej) => {
     let w;
     try { w = spawn(); } catch (e) { rej(e); return; }
     const id = ++seq;
-    pending.set(id, { res, rej });
-    try { w.postMessage(Object.assign({}, msg, { id })); } catch (e) { pending.delete(id); rej(e); return; }
+    pending.set(id, { res, rej, onStage });
+    try { w.postMessage(Object.assign({}, msg, { id }), transfer || []); } catch (e) { pending.delete(id); rej(e); return; }
     setTimeout(() => {
       if (pending.has(id)) { pending.delete(id); rej(new Error('nowcast worker timed out')); }
     }, 90000);
   });
+}
+/* worker capabilities (asked once): offscreen = it can fetch tiles + composite the mosaic itself */
+let capsP = null;
+function caps() {
+  if (!capsP) capsP = call({ type: 'caps' }).then(c => ({ offscreen: !!c.offscreen }), () => ({ offscreen: false }));
+  return capsP;
 }
 
 /* ---------- tiles â†’ dBZ ---------- */
@@ -234,13 +245,6 @@ async function build(o, key, stage) {
   if (stage) stage('frames');
   const list = await frameList();
 
-  const mosaic = await loadMosaic(list, cx, cy, grid, z, (done, total) => { if (stage) stage('tiles', done, total); });
-  const frames = mosaic.map((rgba, i) => decode(rgba, S, o.wantRaw && i === mosaic.length - 1));
-
-  if (stage) stage('flow');
-  const dbz = frames.map(f => f.dbz);
-  const wet = frames[frames.length - 1].wet;
-
   /* dt between radar frames, in minutes (RainViewer: 10) */
   const diffs = [];
   for (let i = 1; i < list.length; i++) diffs.push(list[i].time - list[i - 1].time);
@@ -253,21 +257,34 @@ async function build(o, key, stage) {
   const kmPerPx = 156543.03392 * Math.cos(centre.lat * Math.PI / 180) / Math.pow(2, z) / 1000;
   const last = list[list.length - 1].time;
 
-  /* nothing to track: save the worker the trip */
-  if (!wet) return { ok: false, why: 'dry', S, z, grid, cx, cy, dtMin, kmPerPx, nw, se, centre, at: Date.now(), ms: 0, tracks: [], alerts: [] };
-
   const placeLat = isFinite(+o.alertLat) ? +o.alertLat : +o.lat;
   const placeLon = isFinite(+o.alertLon) ? +o.alertLon : +o.lon;
-  const w = await call({
-    type: 'nowcast', S, frames: dbz, horizon: clamp(o.horizon | 0 || 6, 1, 12), verify: !!o.verify, debug: !!o.debug,
+  const req = {
+    type: 'nowcast', S, horizon: clamp(o.horizon | 0 || 6, 1, 12), verify: !!o.verify, debug: !!o.debug,
     track: true, placeLat, placeLon, radiusKm: +o.radiusKm || 15, minDbz: +o.minDbz || 35, maxEtaMin: +o.maxEtaMin || 60,
-    dtMin, geoZ: z, geoCx: cx, geoCy: cy, geoGrid: grid
-  });
+    dtMin, geoZ: z, geoCx: cx, geoCy: cy, geoGrid: grid, wantRaw: !!o.wantRaw
+  };
+  const onStage = (st, done, total) => { if (stage) stage(st, done, total); };
+
+  /* mosaic + RGBA → dBZ decode run in the worker (OffscreenCanvas + Rust); without OffscreenCanvas
+     the mosaic is built here and its RGBA buffers are transferred — still no JS decode loop */
+  const c = await caps();
+  let w;
+  if (c.offscreen) {
+    req.tiles = { ids: list.map(f => f.id), grid, z, cx, cy, S, base: WORKER };
+    w = await call(req, onStage);
+  } else {
+    const mosaic = await loadMosaic(list, cx, cy, grid, z, (done, total) => { if (stage) stage('tiles', done, total); });
+    req.rgba = mosaic;
+    w = await call(req, onStage, mosaic.map(m => m.buffer));
+  }
+  /* nothing to track: the worker already decoded the frames and stopped before the optical flow */
+  if (w.dry) return { ok: false, why: 'dry', S, z, grid, cx, cy, dtMin, kmPerPx, nw, se, centre, at: Date.now(), ms: 0, tracks: [], alerts: [] };
   if (!w.nValid) return { ok: false, why: 'nomotion', S, z, grid, cx, cy, dtMin, kmPerPx, nw, se, centre, at: Date.now(), ms: w.ms, tracks: [], alerts: [] };
   const damp = w.damp == null ? 1 : w.damp;
 
   /* step 0 is “now” (the newest radar frame as decoded), then +10 … +60 min */
-  const steps = [{ min: 0, time: last, dbz: frames[frames.length - 1].dbz }]
+  const steps = [{ min: 0, time: last, dbz: w.now }]
     .concat((w.forecast || []).map((d, i) => ({ min: Math.round((i + 1) * dtMin), time: last + (i + 1) * dtMin * 60, dbz: d })));
 
   return {
@@ -281,9 +298,9 @@ async function build(o, key, stage) {
     bearing: w.gmed ? (Math.atan2(w.gmed[0], -w.gmed[1]) * 180 / Math.PI + 360) % 360 : 0,
     growth: w.growth || 0, growthN: w.growthN || 0,
     model: w.model || 'object', nObj: w.nObj || 0, objGF: w.objGF || 0,
-    steps, wet: wet / (S * S), max: frames[frames.length - 1].max,
-    unknown: frames.reduce((a, f) => a + f.unknown, 0),
-    raw: frames[frames.length - 1].rgba,
+    steps, wet: w.wet / (S * S), max: w.max,
+    unknown: w.unknown || 0,
+    raw: o.wantRaw && w.raw ? new Uint8ClampedArray(w.raw) : null,
     skill: w.verify || null,
     tracks: w.tracks || [], alerts: w.alerts || [],
     dbg: o.debug && w.verify ? { pred: w.verify.pred, truth: w.verify.truth } : null,

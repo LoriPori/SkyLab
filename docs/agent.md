@@ -65,7 +65,10 @@ exactly your change.
 - Don't cache DOM lookups at module load for nodes created later (e.g. `#orb`) — M4.
 - `extras` is reassigned in `loadExtras`; mutate fields to preserve `station` — M3.
 - Avatar URLs go into CSS `url()` — escape or use `img.src` — L18.
-- `rust/nowcast` ABI is **2**: 32-float opts block + `tracks`/`alerts` buffers; bump `skylab_abi()` and `WASM_ABI` together.
+- `rust/nowcast` ABI is **3**: 32-float opts block + `tracks`/`alerts` buffers + `skylab_decode_frames`; bump `skylab_abi()` and `WASM_ABI` together.
+- `skylab_alloc` returns **uninitialised** memory — any wasm output buffer must be fully written (see `decode.rs` zero-fill) or read only up to the count written.
+- Worker error replies must include the request `id` (`postMessage({id, error})`), or `call()` in `nowcast.js` waits for the 90 s timeout.
+- Nowcast mosaic/decode run in the worker: `NC.forecast` sends a tile spec (`tiles`) when the worker supports OffscreenCanvas, otherwise transfers RGBA buffers (`rgba`); `frames` is the legacy pre-encoded path. Stage progress arrives as `{type:'stage', id, stage, done, total}`.
 - Nowcast tracker coordinates are **L0 (S/2) pixels**; full-res S px = 2×L0, and cell radius uses `res.kmPerPx`.
 - `rust/wind` wasm URL is resolved from `js/wind_engine.js`'s own script URL — don't hardcode `location.href`.
 - `windColour()` must confirm `WindEngine.setGrid(currentGrid)` before wasm tiles; otherwise fall back to the JS loop.

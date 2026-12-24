@@ -14,13 +14,22 @@
 
    Messages
      {type:'ping'}                                    → {type:'pong'}
+     {type:'caps'}                                    → {offscreen} (worker can build the tile mosaic itself)
+     {type:'nowcast', S, tiles:{ids,grid,z,cx,cy,S,base}, ...}
+                                                      → worker fetches the tiles, composites the mosaic on an
+                                                        OffscreenCanvas and decodes RGBA → dBZ in wasm
+     {type:'nowcast', S, rgba:[RGBA buffers ×n], ...} → same, with the mosaic built by the main thread and
+                                                        transferred over (no OffscreenCanvas in the worker)
      {type:'nowcast', S, frames:[Uint8Array dBZ (0 = no echo, 15..65), oldest→newest],
-                      horizon, verify, debug, opt}    → motion field + forecast + verification
+                      horizon, verify, debug, opt}    → motion field + forecast + verification (legacy: pre-encoded)
      {S, frames}  (legacy)                            → motion field only
+     Progress: {type:'stage', id, stage:'tiles', done, total} while the worker-side mosaic loads.
 
    The nowcast reply carries u,v,valid,gmed,nValid,spread (motion), forecast[horizon] (dBZ per
-   step), model ('object'), nObj/objArea/objGM/objGF (echo population and its trends) and
-   verify{...} with the hindcast scores and the damping the verification settled on.
+   step), model ('object'), nObj/objArea/objGM/objGF (echo population and its trends), tracks/alerts,
+   verify{...} with the hindcast scores and the damping the verification settled on, plus the decode
+   summary: now (newest decoded frame), wet, max, unknown and raw (RGBA of the newest frame, when
+   wantRaw). A dry newest frame short-circuits to {dry:true}.
 
    Units: u,v are LEVEL-0 pixels per frame interval (level 0 = the S×S mosaic downsampled 2×,
    so one mosaic pixel = 0.5 level-0 pixels). x → east, y → south.
@@ -75,6 +84,109 @@ const median = a => {
   const b = a.slice().sort((x, y) => x - y), m = b.length >> 1;
   return b.length & 1 ? b[m] : (b[m - 1] + b[m]) / 2;
 };
+
+/* ---------- RainViewer RGBA → dBZ decode ----------
+   The wasm engine decodes in Rust (skylab_decode_frames, straight into linear memory). The tables
+   and decodeRGBA() below mirror js/nowcast.js and are only used when wasm is unavailable. */
+const GREY_HEX = (
+ '63615914 66635a19 69665c1e 6c685d24 6f6b5f29 726e612e 75706234 78736439 7c75653e 7f786744 ' +
+ '827b6949 857d6a4e 88806c54 8b826d59 8e856f5e 92887164 9e93756e aa9e7978 b6a97e82 c2b4828c ' +
+ 'cec08796 d2c48ba0 d6c88faa dacc93b4 ded097be'
+).split(' ');
+const COLOR_HEX = (
+ '88ddeeff 6cd1ebff 51c5e8ff 36bae5ff 1baee2ff 00a3e0ff 009ad5ff 0091caff 0088bfff 007fb4ff ' +
+ '0077aaff 0070a3ff 00699cff 006295ff 005b8eff 005588ff 005180ff 004e78ff 004a70ff 004768ff ' +
+ 'ffee00ff ffe000ff ffd200ff ffc500ff ffb700ff ffaa00ff ff9f00ff ff9500ff ff8b00ff ff8100ff ' +
+ 'ff4400ff f23600ff e62800ff d91b00ff cd0d00ff c10000ff a80000ff 8f0000ff 760000ff 5d0000ff ' +
+ 'ffaaffff ff9fffff ff95ffff ff8bffff ff81ffff ff77ffff ff6cffff ff62ffff ff58ffff ff4effff ffffffff'
+).split(' ');
+const PALETTE = GREY_HEX.concat(COLOR_HEX);      // 76 entries: -10…65 dBZ
+const DBZ_BIAS = 11;
+const BY_RGB = new Map(), RGBA = new Uint8Array(PALETTE.length * 4);
+const GREY_A = GREY_HEX.map(h => parseInt(h.slice(6, 8), 16));
+PALETTE.forEach((h, i) => {
+  const r = parseInt(h.slice(0, 2), 16), gg = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16), a = parseInt(h.slice(6, 8), 16);
+  BY_RGB.set((r << 16) | (gg << 8) | b, i + 1);      // encoded byte (i=0 is -10 dBZ → 1)
+  RGBA[i * 4] = r; RGBA[i * 4 + 1] = gg; RGBA[i * 4 + 2] = b; RGBA[i * 4 + 3] = a;
+});
+/* Canvas premultiplies alpha on drawImage/getImageData; grey pixels can come back a unit or two off. */
+function greyByAlpha(a, r, gg, b) {
+  let best = -1, bd = 999;
+  for (let i = 0; i < GREY_A.length; i++) { const d = Math.abs(GREY_A[i] - a); if (d < bd) { bd = d; best = i; } }
+  if (best < 0 || bd > 4) return undefined;
+  const k = best * 4;
+  if (Math.abs(RGBA[k] - r) > 20 || Math.abs(RGBA[k + 1] - gg) > 20 || Math.abs(RGBA[k + 2] - b) > 20) return undefined;
+  return best + 1;
+}
+function decodeRGBA(rgba, S) {
+  const out = new Uint8Array(S * S);
+  let unknown = 0, weak = 0, wet = 0, max = 0;
+  for (let p = 0, i = 0; p < out.length; p++, i += 4) {
+    const a = rgba[i + 3];
+    if (!a) continue;
+    const r = rgba[i], gg = rgba[i + 1], b = rgba[i + 2];
+    let v = BY_RGB.get((r << 16) | (gg << 8) | b);
+    if (v === undefined) {
+      if (a < 255) {
+        v = greyByAlpha(a, r, gg, b);
+        if (v === undefined) { weak++; continue; }
+      } else { unknown++; continue; }
+    }
+    out[p] = v; wet++;
+    const d = v - DBZ_BIAS;
+    if (d > max) max = d;
+  }
+  return { dbz: out, unknown, weak, wet, max };
+}
+
+/* ---------- worker-side mosaic: fetch tiles, composite with OffscreenCanvas, decode in wasm ----------
+   OffscreenCanvas + createImageBitmap in a worker let the main thread skip every pixel operation of
+   the nowcast. Older browsers answer caps{offscreen:false} and the main thread builds the mosaic,
+   transferring the RGBA buffers here instead (decode still happens in wasm). */
+const HAS_OFFSCREEN = (() => {
+  if (typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap !== 'function') return false;
+  try { return !!new OffscreenCanvas(2, 2).getContext('2d'); } catch (e) { return false; }
+})();
+async function mosaicTiles(spec, id) {
+  const S = spec.S | 0, grid = spec.grid | 0, z = spec.z | 0, cx = spec.cx | 0, cy = spec.cy | 0, ids = spec.ids || [], base = spec.base;
+  const TILE = 256, N = 1 << z;
+  const frames = ids.map(() => {
+    const cv = new OffscreenCanvas(S, S);
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    ctx.imageSmoothingEnabled = false;
+    return { cv, ctx, ok: 0, fail: 0 };
+  });
+  const jobs = [];
+  for (let fi = 0; fi < ids.length; fi++) for (let dy = 0; dy < grid; dy++) for (let dx = 0; dx < grid; dx++) {
+    const y = cy + dy;
+    jobs.push({ fi, dx, dy, x: cx + dx, y, skip: y < 0 || y >= N });
+  }
+  const total = jobs.length;
+  let done = 0, next = 0, lastErr = null;
+  async function pump() {
+    for (;;) {
+      const i = next++;
+      if (i >= jobs.length) return;
+      const t = jobs[i];
+      if (t.skip) { done++; postMessage({ type: 'stage', id, stage: 'tiles', done, total }); continue; }
+      try {
+        const url = base + '/rv/' + ids[t.fi] + '/256/' + z + '/' + (((t.x % N) + N) % N) + '/' + t.y + '/2/0_0.png';
+        const r = await fetch(url, typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? { signal: AbortSignal.timeout(9000) } : undefined);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const bm = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+        frames[t.fi].ctx.drawImage(bm, t.dx * TILE, t.dy * TILE);
+        bm.close();
+        frames[t.fi].ok++;
+      } catch (e) { frames[t.fi].fail++; lastErr = e; }
+      done++;
+      postMessage({ type: 'stage', id, stage: 'tiles', done, total });
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(12, jobs.length) }, pump));
+  const bad = frames.find(f => !f.ok && f.fail);              // every tile of a frame failed: proxy or CORS
+  if (bad) throw new Error('radar tiles unavailable (' + (lastErr && lastErr.message || 'network') + ')');
+  return frames.map(f => f.ctx.getImageData(0, 0, S, S).data);
+}
 
 /* ---------- image helpers ---------- */
 function down2(src, w, h) {                       // 2×2 block mean
@@ -705,7 +817,7 @@ function analyze(clean, S, opt) {
    skylab_alloc(n) hands us a buffer, we write the frames + options straight into WASM memory,
    one skylab_nowcast(...) call does the whole job, then we copy the results out and free.
    The only import is env.now() = performance.now(), used for the timing stats. */
-const WASM_ABI = 2;
+const WASM_ABI = 3;
 const WASM_URL = (() => { try { return new URL('nowcast_wasm.wasm', self.location.href).href; } catch (e) { return 'js/nowcast_wasm.wasm'; } })();
 let WX = null, wasmP = null, wasmDead = false;
 function wasmEngine() {
@@ -721,13 +833,48 @@ function wasmEngine() {
       if (buf.byteLength < 8 || b[0] !== 0 || b[1] !== 0x61 || b[2] !== 0x73 || b[3] !== 0x6d) return null; // "\0asm"
       const { instance } = await WebAssembly.instantiate(buf, { env: { now: () => performance.now() } });
       const ex = instance.exports;
-      if (!ex || typeof ex.skylab_nowcast !== 'function' || typeof ex.skylab_abi !== 'function' || ex.skylab_abi() !== WASM_ABI) return null;
+      if (!ex || typeof ex.skylab_nowcast !== 'function' || typeof ex.skylab_decode_frames !== 'function'
+        || typeof ex.skylab_abi !== 'function' || ex.skylab_abi() !== WASM_ABI) return null;
       WX = ex;
       return ex;
     } catch (e) { return null; }
   })();
   return wasmP;
 }
+/* Decode RGBA frames straight into linear memory with skylab_decode_frames: one RGBA scratch
+   buffer is reused for every frame, the dBZ output is one contiguous n × S × S buffer whose
+   pointer is handed to skylab_nowcast (no JS pixel loop, no JS-side copy of the frames).
+   Returns { ptr, size, n, stats } — the caller frees `ptr` with skylab_free(ptr, size). */
+function decodeWasm(ex, rgbaFrames, S) {
+  const n = rgbaFrames.length, P = S * S, rgbaSize = P * 4, dbzSize = n * P, statSize = n * 16;
+  const dbz = ex.skylab_alloc(dbzSize), rgba = ex.skylab_alloc(rgbaSize), stats = ex.skylab_alloc(statSize);
+  const freeAux = () => {
+    try { if (rgba) ex.skylab_free(rgba, rgbaSize); if (stats) ex.skylab_free(stats, statSize); } catch (e) {}
+  };
+  if (!dbz || !rgba || !stats) {
+    try { if (dbz) ex.skylab_free(dbz, dbzSize); } catch (e) {}
+    freeAux();
+    throw new Error('wasm out of memory');
+  }
+  try {
+    const st = [];
+    for (let k = 0; k < n; k++) {
+      /* views are taken fresh on every iteration: skylab_alloc may have grown memory above */
+      new Uint8Array(ex.memory.buffer, rgba, rgbaSize).set(rgbaFrames[k]);
+      const rc = ex.skylab_decode_frames(rgba, S, 1, dbz + k * P, stats);
+      if (rc !== 0) throw new Error('wasm decode failed (' + rc + ')');
+      const s = new Float32Array(ex.memory.buffer, stats, 4);
+      st.push({ wet: s[0] | 0, unknown: s[1] | 0, weak: s[2] | 0, max: s[3] });
+    }
+    freeAux();
+    return { ptr: dbz, size: dbzSize, n, stats: st };
+  } catch (e) {
+    try { ex.skylab_free(dbz, dbzSize); } catch (x) {}
+    freeAux();
+    throw e;
+  }
+}
+function freePre(ex, pre) { try { if (pre && pre.ptr) ex.skylab_free(pre.ptr, pre.size); } catch (e) {} }
 /* 32 × f32 option block; mirrors the defaults/edge cases of the JS `opt` object exactly.
    o[19..29] = Plan 4 tracking/ETA inputs (track flag, place, radius/thresholds, dt, mosaic geometry). */
 function optBlock(opt, horizon, verify, debug, d) {
@@ -763,9 +910,9 @@ function optBlock(opt, horizon, verify, debug, d) {
   o[30] = 0; o[31] = 0;
   return o;
 }
-function runWasm(ex, d) {
+function runWasm(ex, d, frames, pre) {
   const t0 = performance.now();
-  const S = d.S | 0, frames = d.frames, n = frames.length;
+  const S = d.S | 0, n = pre ? pre.n : frames.length;
   const opt = Object.assign({}, DEF, d.opt || {});
   const horizon = clamp(d.horizon | 0 || 6, 1, 12);
   const verifyOn = !!d.verify && n >= 4;
@@ -773,17 +920,21 @@ function runWasm(ex, d) {
   const trackOn = !!d.track && n >= 2;
   const P = S * S, gw = ((S >> 1) / NODE) | 0, gl = gw * gw;
   /* input frames | options | stats | u | v | valid | forecast | verify stats | debug prediction | tracks | alerts */
-  const sizes = [n * P, 128, 96, gl * 4, gl * 4, gl, horizon * P, 192, debug ? P : 0, trackOn ? 2052 : 0, trackOn ? 388 : 0];
-  const ptr = [];
+  const sizes = [pre ? 0 : n * P, 128, 96, gl * 4, gl * 4, gl, horizon * P, 192, debug ? P : 0, trackOn ? 2052 : 0, trackOn ? 388 : 0];
+  const ptr = [], owned = [];
   try {
     for (let i = 0; i < sizes.length; i++) {
+      /* slot 0 may arrive pre-decoded in wasm memory (pre.ptr): use it as-is, don't free it here */
+      if (i === 0 && pre) { ptr.push(pre.ptr); owned.push(false); continue; }
       const q = ex.skylab_alloc(sizes[i]);
       if (!q) throw new Error('wasm out of memory');
-      ptr.push(q);
+      ptr.push(q); owned.push(true);
     }
     /* views are taken only after the last allocation: a memory growth detaches old views */
-    const mem = new Uint8Array(ex.memory.buffer);
-    for (let k = 0; k < n; k++) mem.set(frames[k], ptr[0] + k * P);
+    if (frames) {
+      const mem = new Uint8Array(ex.memory.buffer);
+      for (let k = 0; k < n; k++) mem.set(frames[k], ptr[0] + k * P);
+    }
     new Float32Array(ex.memory.buffer, ptr[1], 32).set(optBlock(opt, horizon, verifyOn, debug, d));
     const rc = ex.skylab_nowcast(S, n, ptr[0], ptr[1], ptr[2], ptr[3], ptr[4], ptr[5], ptr[6], ptr[7], ptr[8], ptr[9], ptr[10]);
     if (rc !== 0) throw new Error('wasm nowcast failed (' + rc + ')');
@@ -804,13 +955,15 @@ function runWasm(ex, d) {
       verify = { t15: sc(0), t30: sc(8), p15: sc(16), p30: sc(24), skill15: num(32), skill30: num(33), pred: null, truth: null, damp: vs[34], model, score: vs[35] };
       if (debug && vs[38] > 0.5) {
         verify.pred = new Uint8Array(buf, ptr[8], P).slice();
-        /* the truth is the *cleaned* last frame (pixels that never change are dropped), same as the JS engine */
-        const truth = new Uint8Array(frames[n - 1]);
-        const f0 = frames[0];
+        /* the truth is the *cleaned* last frame (pixels that never change are dropped), same as the JS engine.
+           Frames decoded in wasm memory have no JS copy: read them through fresh views taken after the call. */
+        const frameAt = k => frames ? frames[k] : new Uint8Array(ex.memory.buffer, pre.ptr + k * P, P);
+        const truth = new Uint8Array(frameAt(n - 1));
+        const f0 = frameAt(0);
         outer: for (let q = 0; q < P; q++) {
           const v = f0[q];
           if (!v) continue;
-          for (let k = 1; k < n; k++) if (frames[k][q] !== v) continue outer;
+          for (let k = 1; k < n; k++) if (frameAt(k)[q] !== v) continue outer;
           truth[q] = 0;
         }
         verify.truth = truth;
@@ -848,29 +1001,91 @@ function runWasm(ex, d) {
       ms: performance.now() - t0, msField: st[17], msAdvect: st[18], forecast, verify
     };
   } finally {
-    for (let i = 0; i < ptr.length; i++) { try { ex.skylab_free(ptr[i], sizes[i]); } catch (e) {} }
+    for (let i = 0; i < ptr.length; i++) { if (owned[i]) { try { ex.skylab_free(ptr[i], sizes[i]); } catch (e) {} } }
   }
 }
 
 async function runNowcast(d) {
+  const S = d.S | 0;
   /* Rust/WASM first; any failure (load, trap, bad ABI) falls back to the JS engine below */
-  if (!wasmDead && d.engine !== 'js') {
-    const ex = await wasmEngine();
+  let ex = null;
+  if (d.engine !== 'js' && !wasmDead) ex = await wasmEngine();
+
+  /* 1) RGBA mosaics — built here from the tile list, or transferred from the main thread */
+  let rgba = null;
+  if (d.tiles) rgba = await mosaicTiles(d.tiles, d.id);
+  else if (d.rgba) rgba = d.rgba;
+
+  /* 2) decode RGBA → dBZ: wasm straight into linear memory, JS only when wasm is unavailable */
+  let frames = null, pre = null, stats = null, raw = null, statsKnown = false;
+  if (rgba) {
+    const nf = rgba.length;
+    if (d.wantRaw) raw = new Uint8Array(rgba[nf - 1]).slice().buffer;
     if (ex) {
-      try {
-        const out = runWasm(ex, d);
-        const transfer = out.forecast.map(x => x.buffer);
-        if (out.verify && out.verify.pred) transfer.push(out.verify.pred.buffer, out.verify.truth.buffer);
-        postMessage(out, transfer);
-        return;
-      } catch (e) {
-        wasmDead = true;
+      try { pre = decodeWasm(ex, rgba, S); stats = pre.stats; } catch (e) { pre = null; }
+    }
+    if (!pre) {
+      const dec = rgba.map(f => decodeRGBA(f, S));
+      frames = dec.map(x => x.dbz);
+      stats = dec.map(x => ({ wet: x.wet, unknown: x.unknown, weak: x.weak, max: x.max }));
+    }
+    statsKnown = true;
+    rgba = null;
+  } else if (d.frames) {
+    /* legacy: already-encoded dBZ frames, no decode stats available */
+    frames = d.frames;
+    stats = frames.map(() => ({ wet: 0, unknown: 0, weak: 0, max: 0 }));
+  }
+  const n = pre ? pre.n : (frames ? frames.length : 0);
+  if (!S || n < 3) { if (pre) freePre(ex, pre); throw new Error('need at least 3 frames'); }
+
+  const P = S * S;
+  const now = pre
+    ? new Uint8Array(ex.memory.buffer, pre.ptr + (n - 1) * P, P).slice()
+    : new Uint8Array(frames[n - 1]).slice();
+  const dec = {
+    now, raw,
+    wet: stats[n - 1].wet, max: stats[n - 1].max,
+    unknown: stats.reduce((a, st) => a + st.unknown, 0)
+  };
+
+  /* a dry newest frame needs no optical flow: the worker already decoded it, so stop here */
+  if (statsKnown && !dec.wet) {
+    if (pre) freePre(ex, pre);
+    postMessage({ id: d.id, dry: true });
+    return;
+  }
+
+  postMessage({ type: 'stage', id: d.id, stage: 'flow' });
+
+  const finish = out => {
+    out.now = dec.now; out.wet = dec.wet; out.max = dec.max; out.unknown = dec.unknown; out.raw = dec.raw;
+    const transfer = out.forecast.map(x => x.buffer);
+    if (out.verify && out.verify.pred) transfer.push(out.verify.pred.buffer, out.verify.truth.buffer);
+    transfer.push(out.now.buffer);
+    if (out.raw) transfer.push(out.raw);
+    postMessage(out, transfer);
+  };
+
+  if (ex) {
+    try {
+      const out = runWasm(ex, d, frames, pre);
+      if (pre) freePre(ex, pre);
+      finish(out);
+      return;
+    } catch (e) {
+      wasmDead = true;
+      if (pre) {
+        /* the trap happened after decoding: keep the frames for the JS engine before freeing */
+        const buf = ex.memory.buffer;
+        frames = Array.from({ length: n }, (_, k) => new Uint8Array(buf, pre.ptr + k * P, P).slice());
+        freePre(ex, pre);
+        pre = null;
       }
     }
   }
+
   const t0 = performance.now();
-  const S = d.S | 0, frames = d.frames, n = frames.length;
-  if (!S || !frames || n < 3) throw new Error('need at least 3 frames');
   const opt = Object.assign({}, DEF, d.opt || {});
   const { clean, nStatic } = cleanFrames(frames, S);
   const A = analyze(clean, S, opt);
@@ -933,9 +1148,7 @@ async function runNowcast(d) {
     ms: performance.now() - t0, msField: t1 - t0, msAdvect: t2 - t1,
     forecast, verify, tracks: [], alerts: []
   };
-  const transfer = forecast.map(x => x.buffer);
-  if (out.verify && out.verify.pred) transfer.push(out.verify.pred.buffer, out.verify.truth.buffer);
-  postMessage(out, transfer);
+  finish(out);
 }
 
 /* legacy: motion field only (the step-2 contract) */
@@ -957,12 +1170,14 @@ function runMotion(d) {
 onmessage = e => {
   const d = e.data || {};
   if (d.type === 'ping') { postMessage({ type: 'pong' }); return; }
+  if (d.type === 'caps') { postMessage({ id: d.id, offscreen: HAS_OFFSCREEN }); return; }
   (async () => {
     try {
       if (d.type === 'nowcast') await runNowcast(d);
       else runMotion(d);
     } catch (err) {
-      postMessage({ error: String((err && err.message) || err) });
+      /* the id is what lets the main thread settle the pending call() — never drop it */
+      postMessage({ id: d.id, error: String((err && err.message) || err) });
     }
   })();
 };

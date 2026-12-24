@@ -17,9 +17,14 @@
 //!   4. `advect`        — one forecast frame per lead time up to `horizon`
 //!   5. `track`         — optional storm-cell tracking + ETA alerts (ABI 2, `opts[19]` = track)
 //!
-//! `skylab_abi()` returns the ABI version (2); the JS loader refuses any other value.
+//! Plus `skylab_decode_frames` (ABI 3): RainViewer RGBA frames → encoded dBZ bytes, so the
+//! worker can decode radar tiles straight into linear memory and hand the pointer to
+//! `skylab_nowcast` without any per-pixel work on the JS main thread.
+//!
+//! `skylab_abi()` returns the ABI version (3); the JS loader refuses any other value.
 
 mod advect;
+mod decode;
 mod image;
 mod motion;
 mod objects;
@@ -240,7 +245,7 @@ fn write_scores(dst: &mut [f32], base: usize, sc: &Scores) {
 /// ABI version. Bump whenever the buffer layout below changes.
 #[no_mangle]
 pub extern "C" fn skylab_abi() -> u32 {
-    2
+    3
 }
 
 /// Allocate `size` bytes (8-byte aligned) in linear memory. Returns 0 on failure.
@@ -258,6 +263,43 @@ pub extern "C" fn skylab_free(ptr: u32, size: u32) {
     }
     let size = if size == 0 { 1 } else { size } as usize;
     unsafe { dealloc(ptr as *mut u8, Layout::from_size_align_unchecked(size, 8)) };
+}
+
+/// Decode RGBA radar frames (RainViewer Universal Blue) into encoded dBZ bytes.
+///
+/// Inputs in linear memory:
+///   · `rgba_ptr`:  `n × S × S × 4` bytes RGBA (oldest → newest, contiguous)
+/// Outputs:
+///   · `out_ptr`:   `n × S × S` bytes — 0 = no echo, byte = dBZ + 11 (1…76)
+///   · `stats_ptr`: `n × 4` f32 — `[wet, unknown, weak, maxDbz]` per frame (may be 0)
+///
+/// Returns 0 on success, 1 when the inputs are too small, 2 when a buffer is missing.
+#[no_mangle]
+pub extern "C" fn skylab_decode_frames(
+    rgba_ptr: u32,
+    s_in: u32,
+    n_in: u32,
+    out_ptr: u32,
+    stats_ptr: u32,
+) -> u32 {
+    let s = s_in as usize;
+    let n = n_in as usize;
+    if s < 16 || n == 0 {
+        return 1;
+    }
+    if rgba_ptr == 0 || out_ptr == 0 {
+        return 2;
+    }
+    let p = s * s;
+    let rgba = unsafe { std::slice::from_raw_parts(rgba_ptr as *const u8, n * p * 4) };
+    let out = unsafe { std::slice::from_raw_parts_mut(out_ptr as *mut u8, n * p) };
+    let stats = if stats_ptr != 0 {
+        Some(unsafe { std::slice::from_raw_parts_mut(stats_ptr as *mut f32, n * 4) })
+    } else {
+        None
+    };
+    decode::decode_frames(rgba, s, n, out, stats);
+    0
 }
 
 /// Run the whole nowcast.

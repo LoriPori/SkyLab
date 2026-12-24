@@ -1,7 +1,7 @@
 /* Skylab · tools/test-nowcast-track.mjs — Node smoke test for Plan 4 tracking + ETA in js/nowcast_wasm.wasm.
    Usage: node tools/test-nowcast-track.mjs
    Builds synthetic radar frames with a rain cell moving east, runs skylab_nowcast with tracking on,
-   and checks persistent track IDs, velocity sign, ETA/alert geometry and ABI 2. */
+   and checks persistent track IDs, velocity sign, ETA/alert geometry and ABI 3. */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -81,7 +81,7 @@ function run(frames, opts = {}) {
   }
 }
 
-assert(ex.skylab_abi() === 2, 'ABI version is 2');
+assert(ex.skylab_abi() === 3, 'ABI version is 3');
 
 /* moving cell: 6 px per full-res frame east (3 L0 px/frame) */
 const frames = makeFrames(k => [60 + k * 6, 110, 14, 48]);

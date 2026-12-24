@@ -127,3 +127,9 @@ Audit scope: the flat deployed application, its classic-script UI, the Cloudflar
 ## 2026-12-23 deep sweep (all files / relations)
 
 - **ALERT-01 (low)** — `js/alerts.js`: `skyNotify()` defaulted notification `icon`/`badge` to `manifest-icon-192.png`, which does not exist in the flat site (assets are `icon-192.png` / `icon-512.png`, per `manifest.webmanifest`). Fixed to `icon-192.png` so storm-cell notifications and all other local notifications no longer request a 404 image.
+
+## 2026-12-24 nowcast decode + mosaic → worker/Rust (ABI 3)
+
+- **NC-01 (medium)** — `js/nowcast_worker.js`: error replies were posted as `{error}` without the request `id`, so `call()` in `js/nowcast.js` never settled and the promise hung until the 90 s timeout whenever a worker-side failure happened (now reachable via worker-side tile fetches). Error replies now carry `id`.
+- **NC-02 (medium, landmine)** — `rust/nowcast/src/decode.rs`: `skylab_alloc` returns **uninitialised** memory (the allocator hands back chunks that still hold stale headers), and the decode loop skipped transparent pixels with `continue`, leaving garbage in the output. `decode_frames` now zero-fills each output frame before the loop; `tools/test-nowcast-decode.mjs` dirties the output buffer with `0xEE` first to lock this in.
+- **NC-03 (low)** — `js/nowcast.js`: the `'flow'` stage callback was emitted before the worker call; with the mosaic moved into the worker that would show "tracking rain cells" while tiles were still downloading. The worker now posts `stage:'flow'` itself after decode; main forwards `stage` messages to the caller's `onStage`.

@@ -12,7 +12,7 @@ rustup target add wasm32-unknown-unknown   # once per machine
 npm run build:wasm                          # or: node tools/build-wasm.mjs
 ```
 
-Output: `js/nowcast_wasm.wasm` (≈114 KB raw, ≈46 KB gzip). No external crates, no
+Output: `js/nowcast_wasm.wasm` (≈116 KB raw, ≈47 KB gzip). No external crates, no
 `wasm-bindgen`, no `wasm-opt` — `std` only, with `opt-level = 3`, `lto = true`,
 `panic = "abort"`, `strip = true` in `Cargo.toml`.
 
@@ -26,18 +26,20 @@ Output: `js/nowcast_wasm.wasm` (≈114 KB raw, ≈46 KB gzip). No external crate
 | `src/advect.rs` | `plan`, `advect`, `boxBlurWet` cache | semi-Lagrangian advection, trend application, scale cascade |
 | `src/verify.rs` | `scores`, `compare` | hindcast verification (CSI/POD/FAR/bias/MAE, skill vs persistence) |
 | `src/track.rs` | (new — Plan 4) | storm-cell tracking across frames + ETA / alert candidates to the user's place |
+| `src/decode.rs` | `decode` + palette (`js/nowcast.js`) | RainViewer RGBA → encoded dBZ bytes (76-entry palette hash table, grey-alpha fallback, wet/unknown/weak/max stats) |
 | `src/lib.rs` | `DEF`, `runNowcast`, `onmessage` glue | options struct, pipeline orchestration, the C ABI |
 
 ## The JS ↔ WASM contract (no wasm-bindgen)
 
-The module exports five functions and one memory:
+The module exports six functions and one memory:
 
 | Export | Meaning |
 |---|---|
 | `memory` | linear memory shared with JS |
-| `skylab_abi() -> u32` | ABI version (currently `2`); the JS loader rejects anything else |
-| `skylab_alloc(size) -> ptr` | allocate `size` bytes (8-byte aligned), `0` = out of memory |
+| `skylab_abi() -> u32` | ABI version (currently `3`); the JS loader rejects anything else |
+| `skylab_alloc(size) -> ptr` | allocate `size` bytes (8-byte aligned), `0` = out of memory. **Uninitialised**: never assume zeroed memory |
 | `skylab_free(ptr, size)` | free a buffer (pass the same size) |
+| `skylab_decode_frames(rgba_ptr, S, n, out_ptr, stats_ptr) -> u32` | RGBA frames → encoded dBZ bytes, `0` = ok |
 | `skylab_nowcast(...) -> u32` | run the whole pipeline, `0` = ok |
 
 The only **import** is `env.now() -> f64` (milliseconds; the JS side passes
@@ -54,6 +56,27 @@ tracks (513×f32)  alerts (97×f32)
 `skylab_nowcast` writes everything into those buffers; JS reads them back after the call
 (views are re-created from `ex.memory.buffer` because Rust allocations may grow memory and
 detach old `ArrayBuffer` views). The worker frees every buffer in a `finally`.
+
+## Decode (ABI 3)
+
+`skylab_decode_frames(rgba_ptr, S, n, out_ptr, stats_ptr)`:
+
+```
+rgba  (n×S×S×4 u8)  →  out (n×S×S u8, 0 = no echo, byte = dBZ + 11)  ·  stats (n×4 f32: wet, unknown, weak, maxDbz)
+```
+
+- 76 palette entries (`GREY[25]` + `COLOR[51]`, RRGGBBAA) hashed into a 128-slot table built at
+  compile time; exact RGB match first, then `grey_by_alpha` for canvas-premultiplied grey pixels
+  (alpha ±4, RGB ±20) — identical to `decode()` in `js/nowcast.js`.
+- Every output byte is written (including skipped transparent pixels: the allocator does not zero
+  memory), so decoding into a reused or dirty buffer is safe.
+- `js/nowcast_worker.js` decodes the mosaic straight into linear memory and passes that pointer as
+  `frames_ptr` to `skylab_nowcast` — no JS pixel loop and no JS-side copy of the frames. The worker
+  builds the tile mosaic itself (OffscreenCanvas + createImageBitmap) when the browser supports it;
+  otherwise the main thread builds the mosaic and transfers the RGBA buffers over.
+- Node tests: `node tools/test-nowcast-decode.mjs` (wasm vs JS decode on palette/jitter/noise),
+  `node tools/test-nowcast-worker.mjs` (worker pipeline: rgba path, tile mosaic, dry, errors),
+  `node tools/test-nowcast-integration.mjs` (NC.forecast ↔ worker end-to-end).
 
 ## Rust concepts worth noticing (if you're learning)
 

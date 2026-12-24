@@ -114,3 +114,15 @@ Derived from `fixme.md`. This checklist is reconciled against the current code o
 ## 2026-12-23 deep sweep
 - [x] **ALERT-01** `js/alerts.js`: use existing `icon-192.png` for `skyNotify()` icon/badge defaults (was missing `manifest-icon-192.png`).
 - [x] Verified: `node --check` all `js/*.js` + `cloudflare/worker.js` + `tools/*.mjs`; `npm run build`; both wasm Node tests; headless landing boot with no JS exceptions; `wind_engine.js` glue exercised against compiled wasm in a simulated browser context.
+
+## 2026-12-24 nowcast decode + mosaic → worker/Rust (ABI 3)
+- [x] **NC-01** `js/nowcast_worker.js`: include `id` in error replies so pending `call()` promises reject instead of hanging 90 s.
+- [x] **NC-02** `rust/nowcast/src/decode.rs`: zero-fill output frames (wasm allocator memory is not zeroed); parity test dirties the buffer first.
+- [x] **NC-03** `js/nowcast_worker.js` / `js/nowcast.js`: `flow` stage posted by the worker after decode; main forwards stage messages.
+- [x] `rust/nowcast/src/decode.rs` + `skylab_decode_frames(rgba_ptr, S, n, out_ptr, stats_ptr)`; ABI bumped to 3; `WASM_ABI = 3`; wasm rebuilt (116.2 KB raw / 47.5 KB gzip).
+- [x] Worker builds the tile mosaic itself (OffscreenCanvas + createImageBitmap, progress via `stage` messages) and decodes straight into linear memory; `frames_ptr` handed to `skylab_nowcast` with no JS copy.
+- [x] Main-thread fallback when the worker has no OffscreenCanvas: mosaic built in `nowcast.js` and RGBA buffers transferred (`postMessage(msg, [bufs])`); decode still in wasm.
+- [x] `js/nowcast.js` `build()` no longer runs `decode()`; reads `now/wet/max/unknown/raw` from the worker reply; dry newest frame short-circuits in the worker (`{dry:true}`).
+- [x] Tests: `tools/test-nowcast-decode.mjs`, `tools/test-nowcast-worker.mjs`, `tools/test-nowcast-integration.mjs`; `tools/test-nowcast-track.mjs` ABI check updated to 3.
+- [x] `sw.js` cache bumped to `skylab-v46`; `rust/nowcast/README.md` documents ABI 3 + decode.
+- [ ] Next performance step (not started): move `NC.canvasFrom()` (forecast frame painting, 6 × S² JS pixel loop on the main thread) into the worker/Rust too — see the perf survey.
