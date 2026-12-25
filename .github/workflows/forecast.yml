@@ -1,0 +1,48 @@
+# Skylab Forecast · Fase 3 — previsão diária das 19 estações (correção de viés a 30 dias)
+# e verificação dos últimos 30 dias contra o GHCNh.
+# Corre às 23:30 UTC para que os valores previous_day1/2 de amanhã e depois de amanhã
+# venham do próprio dia de emissão (todas as runs do dia já existem), tal como no treino.
+# Publica no Supabase Storage (bucket gfs, prefixo fc/): history/<dia>.json (imutável),
+# latest.json e scores.json. Lê-os em /fc/latest e /fc/scores (cloudflare/worker.js).
+# Nota: o GitHub desativa workflows agendados após 60 dias sem atividade no repositório.
+permissions:
+  contents: read
+
+name: Forecast — daily predict and score
+on:
+  schedule:
+    - cron: '30 23 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: forecast
+  cancel-in-progress: false
+
+jobs:
+  forecast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install
+        working-directory: ml
+        run: uv sync --frozen --no-dev
+
+      - name: Predict and publish
+        working-directory: ml
+        run: uv run --no-dev python predict.py
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+
+      - name: Score and publish
+        working-directory: ml
+        run: uv run --no-dev python verify.py
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}

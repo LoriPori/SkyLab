@@ -1,0 +1,176 @@
+"""Daily station forecast: baseline 2, the 30-day same-hour bias, on GFS.
+
+Run at the end of the UTC day. The Previous Runs API then holds the day's
+runs, so tomorrow's `_previous_day1` and the day after's `_previous_day2` come
+from today, the same issue day the training rows used. Each forecast row is
+saved to history/<date>.json before its valid hour happens and is never
+rewritten; latest.json always holds that same file.
+
+The bias rule is dataset.recent_bias, unchanged: cutoff at
+valid_time - (lead + 3) days, 30-day same-hour mean with at least 10 samples.
+When the bias is missing the forecast falls back to raw GFS.
+"""
+import json
+import sys
+import time
+from datetime import date, datetime, timedelta, timezone
+
+import httpx
+import pandas as pd
+
+from dataset import load_forecast, load_observations, recent_bias
+from fetch import (GHCNH, MODEL, OPEN_METEO, ROOT, VARIABLES, get,
+                   load_stations, save)
+from publish import store_from_env
+
+LIVE = ROOT / "data" / "live"
+PAST_DAYS = 35
+FORECAST_DAYS = 3
+LEADS = (1, 2)
+
+
+def utc_today():
+    return datetime.now(timezone.utc).date()
+
+
+def obs_years(day, past_days=PAST_DAYS):
+    """Calendar years the 35-day observation window touches."""
+    start = day - timedelta(days=past_days)
+    return sorted({start.year, day.year})
+
+
+def fetch_obs(client, station, day, refresh=False):
+    """Download the GHCNh parquet files needed for the bias window."""
+    sid = station["ghcn_id"]
+    paths = []
+    for year in obs_years(day):
+        path = LIVE / "ghcnh" / f"{sid}_{year}.parquet"
+        if refresh or not path.exists():
+            save(path, get(client, GHCNH.format(id=sid, year=year)).content)
+        paths.append(path)
+    return paths
+
+
+def fetch_forecast(client, station, day, refresh=False):
+    """Download 35 past days + today + 2 future days of previous-run GFS."""
+    path = LIVE / "openmeteo" / f"{station['ghcn_id']}.json"
+    if refresh or not path.exists():
+        hourly = [f"{v}_previous_day{lead}" for v in VARIABLES for lead in LEADS]
+        params = {
+            "latitude": station["lat"], "longitude": station["lon"],
+            "elevation": station["elevation"], "hourly": ",".join(hourly),
+            "past_days": PAST_DAYS, "forecast_days": FORECAST_DAYS,
+            "models": MODEL, "timezone": "UTC",
+        }
+        save(path, get(client, OPEN_METEO, params).content)
+        time.sleep(1)
+    return path
+
+
+def station_forecast(station, observed, forecast, day):
+    """Tomorrow (lead 1) and the day after (lead 2) for one station."""
+    frames = []
+    for lead, group in forecast.groupby("lead"):
+        rows = group.sort_values("valid_time").reset_index(drop=True)
+        rows["obs_temp"] = observed.reindex(rows["valid_time"]).to_numpy()
+        rows["error"] = rows["obs_temp"] - rows["gfs_temp"]
+        hours = pd.date_range(rows["valid_time"].iloc[0],
+                              rows["valid_time"].iloc[-1], freq="h")
+        error = rows.set_index("valid_time")["error"].reindex(hours)
+        rows["bias_30d"], rows["bias_30d_hour"] = recent_bias(
+            error, rows["valid_time"], lead)
+        target = pd.Timestamp(day) + pd.Timedelta(days=lead)
+        rows = rows[rows["valid_time"].dt.normalize() == target]
+        frames.append(rows[["valid_time", "lead", "gfs_temp",
+                            "bias_30d", "bias_30d_hour"]])
+    result = pd.concat(frames, ignore_index=True)
+    result = result[result["gfs_temp"].notna()].reset_index(drop=True)
+    result["bias"] = result["bias_30d_hour"]
+    result["temp"] = result["gfs_temp"] + result["bias"].fillna(0.0)
+    result["fallback"] = result["bias"].isna()
+    return result[["valid_time", "lead", "gfs_temp", "bias_30d", "bias",
+                   "temp", "fallback"]]
+
+
+def build_payload(day, rows_by_station, stations=None, generated_at=None):
+    """JSON body for history/<date>.json and latest.json."""
+    stations = stations if stations is not None else load_stations()
+    generated = generated_at or datetime.now(timezone.utc).strftime(
+        "%Y-%m-%dT%H:%M:%SZ")
+    rows = []
+    for station in stations:
+        frame = rows_by_station.get(station["ghcn_id"])
+        if frame is None or frame.empty:
+            continue
+        for row in frame.sort_values(["lead", "valid_time"]).itertuples(index=False):
+            bias = None if pd.isna(row.bias) else round(float(row.bias), 2)
+            gfs = round(float(row.gfs_temp), 2)
+            temp = round(float(row.gfs_temp) + (0.0 if pd.isna(row.bias)
+                                                else float(row.bias)), 2)
+            rows.append({
+                "id": station["ghcn_id"], "name": station["name"],
+                "lat": float(station["lat"]), "lon": float(station["lon"]),
+                "lead": int(row.lead),
+                "valid_time": pd.Timestamp(row.valid_time).strftime("%Y-%m-%dT%H:%M"),
+                "gfs": gfs, "bias": bias, "temp": temp,
+                "fallback": bias is None,
+            })
+    return {"v": 1, "issue": day.isoformat(), "generated_at": generated,
+            "method": "bias_30d_hour", "leads": list(LEADS), "stations": rows}
+
+
+def publish(store, day, body):
+    """Write the day's file once; latest.json always mirrors it."""
+    key = f"history/{day.isoformat()}.json"
+    existing = store.get(key)
+    if existing is None:
+        store.put(key, body, cache="31536000", upsert=False)
+        published, created = body, True
+    else:
+        published, created = existing, False
+    store.put("latest.json", published, cache="300", upsert=True)
+    return key, created, len(published)
+
+
+def main():
+    refresh = "--refresh" in sys.argv
+    day = utc_today()
+    rows_by_station = {}
+    failed = []
+    with httpx.Client(timeout=120, follow_redirects=True) as client:
+        for station in load_stations():
+            sid = station["ghcn_id"]
+            print(station["name"])
+            try:
+                paths = fetch_obs(client, station, day, refresh)
+                forecast = load_forecast(
+                    fetch_forecast(client, station, day, refresh))
+                rows_by_station[sid] = station_forecast(
+                    station, load_observations(paths), forecast, day)
+            except (httpx.HTTPError, RuntimeError, OSError, ValueError) as error:
+                print(f"  FAILED: {error}")
+                failed.append(station["name"])
+    if failed:
+        sys.exit(f"Incomplete: {', '.join(failed)}")
+
+    payload = build_payload(day, rows_by_station)
+    body = (json.dumps(payload, separators=(",", ":")) + "\n").encode()
+    local = LIVE / f"forecast_{day.isoformat()}.json"
+    local.parent.mkdir(parents=True, exist_ok=True)
+    local.write_bytes(body)
+
+    store = store_from_env()
+    key, created, size = publish(store, day, body)
+    rows = payload["stations"]
+    fallback = sum(1 for row in rows if row["fallback"])
+    print(f"{'published' if created else 'kept'} {key}; latest.json {size} bytes, "
+          f"{len(rows)} rows ({len({r['id'] for r in rows})} stations, "
+          f"{fallback} raw fallbacks)")
+
+
+if __name__ == "__main__":
+    main()
+
+# "The moon's an arrant thief,
+# And her pale fire she snatches from the sun."
+# — William Shakespeare, Timon of Athens, Act IV, Scene 3

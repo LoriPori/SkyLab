@@ -285,6 +285,7 @@ async function handle(request, env, ctx, url) {
 
   if (p === '/boot') return bootRoute(url, env, cors);
   if (p === '/gfs/manifest' || p === '/gfs/clouds' || p.startsWith('/gfs/f/') || p.startsWith('/gfs/a/') || p.startsWith('/gfs/c/') || p === '/gfs/ens' || p.startsWith('/gfs/e/')) return gfsRoute(p, env, cors);
+  if (p === '/fc/latest' || p === '/fc/scores') return forecastRoute(p, env, cors);
   if (p === '/pressure') return pressureRoute(env, cors);
   if (p === '/marine') return marineRoute(url, env, cors);
   if (p === '/normals') return normalsRoute(url, env, cors);
@@ -1875,6 +1876,32 @@ async function gfsRoute(p, env, cors) {
   } catch (e) {
     console.warn('[gfs]', e && e.message);
     return new Response(JSON.stringify({ error: 'tiles indisponíveis' }), { status: 502, headers: jh });
+  }
+}
+
+/* ===== /fc — SkyLab Forecast: previsão diária das estações e verificação (Supabase Storage) =====
+   Gerado 1×/dia pelo GitHub Actions (ml/predict.py, ml/verify.py) no mesmo bucket público do /gfs,
+   prefixo fc/. Base: FC_BASE ou GFS_BASE + "/fc" (não precisa de variável nova no worker).
+     /fc/latest → fc/latest.json (previsão de hoje: amanhã e depois de amanhã, 19 estações)
+     /fc/scores → fc/scores.json (erro de SkyLab e do GFS nos últimos 30 dias, por estação e por dia)
+   Cache de borda 5 min; 404 {"error":"sem dados"} enquanto o workflow não tiver corrido. */
+async function forecastRoute(p, env, cors) {
+  const jh = { ...cors, 'Content-Type': 'application/json; charset=utf-8' };
+  const base = String(env.FC_BASE || (env.GFS_BASE ? String(env.GFS_BASE).replace(/\/+$/, '') + '/fc' : '')).replace(/\/+$/, '');
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/[A-Za-z0-9_/-]+$/.test(base))
+    return new Response(JSON.stringify({ error: 'previsão indisponível' }), { status: 503, headers: jh });
+  const key = p === '/fc/latest' ? 'latest.json' : 'scores.json';
+  try {
+    const r = await fetch(`${base}/${key}`, {
+      cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 300, '400-599': 0 } },
+      headers: { 'User-Agent': 'SkyLab/1.0 (+https://loripori.github.io/SkyLab)' },
+      signal: AbortSignal.timeout(15000)
+    });
+    if (!r.ok) return new Response(JSON.stringify({ error: 'sem dados' }), { status: 404, headers: jh });
+    return new Response(r.body, { headers: { ...jh, 'Cache-Control': 'public, max-age=300' } });
+  } catch (e) {
+    console.warn('[fc]', e && e.message);
+    return new Response(JSON.stringify({ error: 'previsão indisponível' }), { status: 502, headers: jh });
   }
 }
 
