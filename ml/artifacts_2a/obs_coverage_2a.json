@@ -1,0 +1,266 @@
+{
+ "POI0000LPBJ": {
+  "name": "Beja",
+  "set": "pt_live",
+  "role": "train",
+  "counts": {
+   "train": 8654,
+   "select": 4302,
+   "dev": 4302,
+   "dev2": 4085
+  }
+ },
+ "POMU0068575": {
+  "name": "Braganca",
+  "set": "pt_live",
+  "role": "test",
+  "counts": {
+   "train": 0,
+   "select": 0,
+   "dev": 1908,
+   "dev2": 2564
+  }
+ },
+ "POI0000LPCS": {
+  "name": "Cascais",
+  "set": "pt_live",
+  "role": "train",
+  "counts": {
+   "train": 5270,
+   "select": 2595,
+   "dev": 2644,
+   "dev2": 2635
+  }
+ },
+ "POM00008570": {
+  "name": "Castelo Branco",
+  "set": "pt_live",
+  "role": "test",
+  "counts": {
+   "train": 0,
+   "select": 0,
+   "dev": 2150,
+   "dev2": 2409
+  }
+ },
+ "POM00008548": {
+  "name": "Coimbra Cernache",
+  "set": "pt_live",
+  "role": "test",
+  "counts": {
+   "train": 0,
+   "select": 0,
+   "dev": 1959,
+   "dev2": 2345
+  }
+ },
+ "POMU0068554": {
+  "name": "Faro",
+  "set": "pt_live",
+  "role": "train",
+  "counts": {
+   "train": 8676,
+   "select": 4297,
+   "dev": 4308,
+   "dev2": 4084
+  }
+ },
+ "POM00008535": {
+  "name": "Lisboa Geofisico",
+  "set": "pt_live",
+  "role": "test",
+  "counts": {
+   "train": 0,
+   "select": 0,
+   "dev": 2152,
+   "dev2": 2486
+  }
+ },
+ "POI0000LPMR": {
+  "name": "Monte Real",
+  "set": "pt_live",
+  "role": "train",
+  "counts": {
+   "train": 8364,
+   "select": 4136,
+   "dev": 3682,
+   "dev2": 3765
+  }
+ },
+ "POI0000LPMT": {
+  "name": "Montijo",
+  "set": "pt_live",
+  "role": "train",
+  "counts": {
+   "train": 8393,
+   "select": 4137,
+   "dev": 4094,
+   "dev2": 3764
+  }
+ },
+ "POI0000LPOV": {
+  "name": "Ovar",
+  "set": "pt_live",
+  "role": "train",
+  "counts": {
+   "train": 5080,
+   "select": 2511,
+   "dev": 2916,
+   "dev2": 2049
+  }
+ },
+ "POM00008568": {
+  "name": "Penhas Douradas",
+  "set": "pt_live",
+  "role": "test",
+  "counts": {
+   "train": 0,
+   "select": 0,
+   "dev": 2704,
+   "dev2": 2437
+  }
+ },
+ "POM00008571": {
+  "name": "Portalegre",
+  "set": "pt_live",
+  "role": "test",
+  "counts": {
+   "train": 0,
+   "select": 0,
+   "dev": 2131,
+   "dev2": 2412
+  }
+ },
+ "POMU0068545": {
+  "name": "Porto Pedras Rubras",
+  "set": "pt_live",
+  "role": "train",
+  "counts": {
+   "train": 8696,
+   "select": 4304,
+   "dev": 4313,
+   "dev2": 4090
+  }
+ },
+ "POM00008546": {
+  "name": "Porto Serra do Pilar",
+  "set": "pt_live",
+  "role": "test",
+  "counts": {
+   "train": 0,
+   "select": 0,
+   "dev": 3487,
+   "dev2": 2049
+  }
+ },
+ "POM00008533": {
+  "name": "Sagres",
+  "set": "pt_live",
+  "role": "test",
+  "counts": {
+   "train": 0,
+   "select": 0,
+   "dev": 1944,
+   "dev2": 2319
+  }
+ },
+ "POM00008541": {
+  "name": "Sines Montes Chaos",
+  "set": "pt_live",
+  "role": "test",
+  "counts": {
+   "train": 0,
+   "select": 0,
+   "dev": 2152,
+   "dev2": 2509
+  }
+ },
+ "POM00008551": {
+  "name": "Viana do Castelo",
+  "set": "pt_live",
+  "role": "test",
+  "counts": {
+   "train": 0,
+   "select": 0,
+   "dev": 2148,
+   "dev2": 2492
+  }
+ },
+ "POMU0068566": {
+  "name": "Vila Real",
+  "set": "pt_live",
+  "role": "test",
+  "counts": {
+   "train": 0,
+   "select": 0,
+   "dev": 2142,
+   "dev2": 2457
+  }
+ },
+ "POM00008560": {
+  "name": "Viseu",
+  "set": "pt_live",
+  "role": "test",
+  "counts": {
+   "train": 0,
+   "select": 0,
+   "dev": 1705,
+   "dev2": 2547
+  }
+ },
+ "POI0000LPLA": {
+  "name": "Lajes",
+  "set": "island",
+  "role": "train",
+  "counts": {
+   "train": 8709,
+   "select": 4311,
+   "dev": 4302,
+   "dev2": 0
+  }
+ },
+ "POI0000LPMA": {
+  "name": "Madeira",
+  "set": "island",
+  "role": "train",
+  "counts": {
+   "train": 8699,
+   "select": 4303,
+   "dev": 4312,
+   "dev2": 0
+  }
+ },
+ "POI0000LPPD": {
+  "name": "Ponta Delgada",
+  "set": "island",
+  "role": "train",
+  "counts": {
+   "train": 8659,
+   "select": 4249,
+   "dev": 4307,
+   "dev2": 0
+  }
+ },
+ "POMU0068524": {
+  "name": "Porto Santo Madeira Islands",
+  "set": "island",
+  "role": "train",
+  "counts": {
+   "train": 8708,
+   "select": 4309,
+   "dev": 4312,
+   "dev2": 0
+  }
+ },
+ "POMU0068515": {
+  "name": "Santa Maria Azores",
+  "set": "island",
+  "role": "train",
+  "counts": {
+   "train": 8544,
+   "select": 4272,
+   "dev": 4292,
+   "dev2": 0
+  }
+ }
+}

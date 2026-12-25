@@ -1,0 +1,25 @@
+ghcn_id,icao,name,lat,lon,elevation,coast_km,ipma_id,role,note,h2024,h2025,h2026,set,region,source,hpd2024,hpd2025,hpd2026,grid_elev,elev_diff,relief_5km
+POI0000LPBJ,LPBJ,Beja,38.079,-7.932,193.9,70.2,1200562,train,,8660,8687,8392,pt_live,mainland,ghcnh,23.66,23.8,23.64,165.0,28.9,17.58
+POMU0068575,LPBG,Braganca,41.820,-6.670,718.0,168.4,,test,,,,4472,pt_live,mainland,ghcnh,,,12.6,720.0,-2.0,71.91
+POI0000LPCS,LPCS,Cascais,38.725,-9.355,99.1,3.8,,train,daytime_only,5287,5318,5292,pt_live,mainland,ghcnh,14.45,14.57,14.91,0.0,99.1,68.76
+POM00008570,,Castelo Branco,39.833,-7.483,384.0,115.8,,test,,,,4559,pt_live,mainland,ghcnh,,,12.84,323.0,61.0,33.01
+POM00008548,LPCO,Coimbra Cernache,40.150,-8.467,179.0,27.2,1200548,test,,,,4304,pt_live,mainland,ghcnh,,,12.12,179.0,0.0,53.08
+POMU0068554,LPFR,Faro,37.020,-7.920,37.0,1.3,1200554,train,,8718,8632,8402,pt_live,mainland,ghcnh,23.82,23.65,23.67,85.0,-48.0,17.69
+POM00008535,,Lisboa Geofisico,38.717,-9.150,95.0,1.3,1200535,test,,,,4638,pt_live,mainland,ghcnh,,,13.06,59.0,36.0,46.7
+POI0000LPMR,LPMR,Monte Real,39.831,-8.887,57.0,9.0,,train,,8367,8327,7450,pt_live,mainland,ghcnh,22.86,22.81,20.99,45.0,12.0,23.13
+POI0000LPMT,LPMT,Montijo,38.704,-9.036,14.0,0.8,,train,,8394,8330,7858,pt_live,mainland,ghcnh,22.93,22.82,22.14,0.0,14.0,3.32
+POI0000LPOV,LPOV,Ovar,40.916,-8.646,17.1,2.5,,train,partial,5081,5915,4966,pt_live,mainland,ghcnh,13.88,16.21,13.99,34.0,-16.9,39.65
+POM00008568,,Penhas Douradas,40.417,-7.550,1388.0,94.5,,test,,,,5141,pt_live,mainland,ghcnh,,,14.48,824.0,564.0,271.07
+POM00008571,,Portalegre,39.283,-7.417,590.0,118.0,,test,,,,4543,pt_live,mainland,ghcnh,,,12.8,479.0,111.0,146.91
+POMU0068545,LPPR,Porto Pedras Rubras,41.230,-8.680,79.0,3.3,1200545,train,,8725,8696,8411,pt_live,mainland,ghcnh,23.84,23.82,23.69,52.0,27.0,44.79
+POM00008546,,Porto Serra do Pilar,41.133,-8.600,100.0,4.3,,test,,,,5536,pt_live,mainland,ghcnh,,,15.59,117.0,-17.0,33.14
+POM00008533,,Sagres,37.000,-8.950,26.0,0.9,,test,,,,4263,pt_live,mainland,ghcnh,,,12.01,0.0,26.0,21.17
+POM00008541,,Sines Montes Chaos,37.950,-8.867,103.0,1.1,,test,,,,4661,pt_live,mainland,ghcnh,,,13.13,0.0,103.0,16.39
+POM00008551,,Viana do Castelo,41.633,-8.800,48.0,1.7,,test,,,,4640,pt_live,mainland,ghcnh,,,13.07,75.0,-27.0,29.35
+POMU0068566,LPVR,Vila Real,41.320,-7.730,479.0,79.0,,test,,,,4599,pt_live,mainland,ghcnh,,,12.95,625.0,-146.0,222.74
+POM00008560,,Viseu,40.717,-7.883,644.0,58.3,,test,,,,4252,pt_live,mainland,ghcnh,,,11.98,494.0,150.0,62.24
+POI0000LPLA,LPLA,Lajes,38.7618,-27.0908,54.9,1.2,,train,,8709,8699,8430,island,azores,ghcnh,23.8,23.83,23.75,106.0,-51.1,110.64
+POI0000LPMA,LPMA,Madeira,32.6979,-16.7745,58.5,0.4,,train,,8725,8717,8459,island,madeira,ghcnh,23.84,23.88,23.83,189.0,-130.5,206.55
+POI0000LPPD,LPPD,Ponta Delgada,37.7412,-25.6979,78.9,0.3,,train,,8693,8592,8445,island,azores,ghcnh,23.75,23.54,23.79,0.0,78.9,114.06
+POMU0068524,LPPS,Porto Santo Madeira Islands,33.0500,-16.3300,45.0,1.2,,train,,8727,8678,8445,island,madeira,ghcnh,23.84,23.78,23.79,0.0,45.0,58.27
+POMU0068515,LPAZ,Santa Maria Azores,36.9700,-25.1700,100.0,1.1,,train,,8676,8601,8398,island,azores,ghcnh,23.7,23.56,23.66,0.0,100.0,74.41

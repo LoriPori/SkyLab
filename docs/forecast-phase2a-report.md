@@ -1,0 +1,287 @@
+# SkyLab Forecast — Phase 2a report
+
+25 December 2026 · WP0–WP7 and WP9 complete; WP8 blocked on IPMA access.
+Prepared before any Phase 2b computation: no 2b test (H2 2025) or live-window
+(2026-12-26 →) scoring has been run, and no live pipeline file (`predict.py`,
+`verify.py`, `fc/` payloads) was changed.
+
+## 1. Outcome
+
+**C4 is frozen and passes the pre-declared gate on leave-one-station-out (LOSO)
+evaluation over the 12 train-role stations (`train` + `select`, 270,288 rows).**
+
+| Item | Value |
+|---|---|
+| Recipe | `ml/artifacts_2a/recipe.json` (`frozen: true`) |
+| Recipe hash | `2122af6c01e9f285b42f17a4636cfad8293772141af1addc5a7c88ae87bed51b` |
+| Target | `gfs_plus_bias`: `y = obs − (gfs + bias_30d_hour.fillna(0))`; prediction `(gfs + bias_30d_hour.fillna(0)) + model` |
+| Features | 41 (WP5 block E5, cumulative; `region` categorical) |
+| Models | LightGBM L1, one per lead; `c4_lead1.txt` / `c4_lead2.txt` (sha256 in recipe) |
+| Lead 1 LOSO | MAE **0.8300 °C** vs C0 0.9795 → **skill +15.26 %** (95 % CI [13.79, 16.84] %) |
+| Lead 2 LOSO | MAE **0.8745 °C** vs C0 1.0304 → **skill +15.14 %** (95 % CI [13.48, 16.92] %) |
+| Mainland (7 stations) | +20.6 % / +21.2 % |
+| Islands (5 stations) | +5.3 % / +3.5 % (mixed per station, see §7.3) |
+| Gate | PASS: ≥ 10 % on one lead and ≥ 0 % on the other |
+| Dataset | `ml/data/dataset_2a.parquet`, 526,016 rows; sha `4de70fad…` (file `b5c8026d…`) |
+| Code | git HEAD `f52bccb8…`; sha256 of 2a source files in recipe |
+| Predictor | `ml/phase2a_c4.py` (issue-time, deterministic; parity max diff 0.0 on real dev rows) |
+| 2b protocol | `docs/forecast-phase2b-protocol.md` amended (Part I §3, §5, §12, §13) before any 2b computation; gates unchanged |
+
+Tests: **122 passed** across `ml/` (v1 tests + 2a tests: WP0 guards, WP1
+registry, WP2 fetch/probe, WP3 dataset, WP4 normals/terrain, WP5 experiments,
+WP6 training, WP7 C4 predictor).
+
+## 2. Decisions cleared by the owner (D1–D11)
+
+| # | Decision | Cleared answer |
+|---|---|---|
+| D1 | Islands: train with a region flag or hold out? | Train with `region` flag; report mainland-only and all-station LOSO separately |
+| D2 | Normals source | IPMA primary, ERA5-Land fallback, `source` recorded per station |
+| D3 | Feature whitelist | Only variables confirmed in `availability.json` can be features |
+| D4 | IPMA request scope | As drafted (Annex E); WP8 blocked until access granted |
+| D5 | Ensemble spread | Deferred to 2c-B |
+| D6 | Four charter mainland sites failing coverage | Dropped for 2a (Évora, Lisboa Portela 404; Sintra 6.3–6.7 h/day; Alverca 5.7–6.0 h/day) |
+| D7 | Islands | Keep the 5 islands only (Horta and 2026-only islands excluded) |
+| D8 | Training start vs ECMWF archive start (2024-02-04) | Drop pre-2024-02-04 rows from `train` |
+| D9 | `icon_temp` mixes `icon_eu` (mainland/Madeira) and `icon_global` (Azores) | One `icon_temp` column plus `region` |
+| D10 | Region encoding | 3-value `region` (mainland / azores / madeira) |
+| D11 | Anomaly-lag timestamp vs GHCNh 3-day lag | `issue_cutoff`: `valid − (lead + 3) days` (same cutoff as `bias_30d`); literal `valid − 3 d` would leak unpublished observations |
+
+Deviations recorded (details in the plan and in protocol §12):
+
+- `relief_5km` measured on the 90 m DEM (`/v1/elevation`) rather than GFS grid
+  heights, because GFS's ~13 km grid collapses a 5 km ring onto 1–3 cells
+  (measured: 0.0 relief on Ponta Delgada, Porto Santo, Santa Maria).
+- Normals: 2-harmonic Fourier fit per UTC hour over all years (non-leap
+  reference grid, 29 Feb at phase 58.5), not a 31-day sliding window.
+- **Santa Maria `POMU0068515` uses global ERA5 instead of ERA5-Land** — flag
+  for owner confirmation: ERA5-Land returns 0 / 184,104 non-null hours at its
+  coordinate (land-sea mask marks the cell as sea); global ERA5 returns
+  184,104 / 184,104 and is recorded as `source = "era5"` for that station only.
+  IPMA normals still override automatically if/when available (D2).
+
+## 3. Stations and data (WP1–WP2)
+
+- **24 stations** (`ml/stations_2a.csv`): 19 `pt_live` (7 train-role + 12
+  test-role) + 5 island train-role (Lajes, Madeira, Ponta Delgada, Porto Santo,
+  Santa Maria) = **12 train-role, 12 test-role**. The 12 test-role stations
+  never enter training, early stopping or selection.
+- 52 exclusions in the registry artifact: 31 coverage, 17 duplicates, 4 foreign.
+- **Open-Meteo previous-runs archive (2024-01-01 → 2026-12-22), 72 files
+  (61.7 MB), verified (`ml/artifacts_2a/fetch_report.json`, `ok: true`):**
+  - Archive starts: GFS/ICON **2024-01-19T12:00**, ECMWF **2024-02-04T00:00**.
+  - 8 confirmed variables: `temperature_2m, relative_humidity_2m,
+    wind_speed_10m, wind_direction_10m, cloud_cover, pressure_msl,
+    shortwave_radiation, dew_point_2m`. GFS carries all 8; ECMWF and ICON carry
+    2 m temperature only.
+  - Excluded by measurement: `temperature_850hPa` has no `_previous_day`
+    variant (HTTP 400); `cloud_cover_low/mid/high` and
+    `soil_moisture_0_to_1cm` are day-0 only (all-null with `_previous_day`);
+    `icon_eu` does not cover the Azores (HTTP 400) → `icon_global` there.
+  - After-start null rate: GFS 0.0 %, ECMWF 0.0 %, ICON-EU 0.0 %, ICON-global
+    0.3 %. GFS parity vs v1: **0 mismatches** across all 10 shared series on
+    all 19 live stations; downscaling `elevation` identical to v1.
+  - Quota facts measured: 5,000 units/h and 600 units/min; 3-model station ≈
+    155 units (GFS 8 vars ≈ 103, ECMWF T ≈ 26, ICON T ≈ 26); 72-file fetch ≈
+    3,720 units (one window, 20:01–20:06 UTC). `x-ratelimit-remaining` is a
+    sliding ~1 h window; `archive-api` shares this pool, `api.open-meteo.com`
+    does not.
+
+## 4. Dataset (WP3)
+
+`ml/data/dataset_2a.parquet` — **526,016 rows**, 24 stations, one row per
+(station, valid_time, lead); checks in `ml/artifacts_2a/dataset_2a_checks.json`.
+
+| Partition | Stations | Lead-1 rows | Notes |
+|---|---|---|---|
+| `train` | 12 train-role | 87,418 | local dates 2024-02-04..2024-12-31 (D8) |
+| `select` | 12 train-role | 47,726 | H1 2025 |
+| `dev` | 24 | 74,366 | H1 2026 (52,841 `pt_live` + 21,525 island) |
+| `dev2` | 19 `pt_live` | 53,498 | 2026-07-01..2026-12-21 |
+
+Lead 2 has equal row counts. H2 2025, pre-2024-02-04 and post-2026-12-21 rows
+are absent and guarded by `assert_partitions` / `assert_trainable`.
+
+- **v1 parity:** 308,412 overlapping rows, max |Δ`bias_30d`| = 0.0 °C and max
+  |Δ`bias_30d_hour`| = 0.0 °C (exact).
+- `model_n == 3` on 99.91 % of rows; mean `model_spread` 0.886 °C; `normal`
+  0 nulls; `obs_anom_lag1` finite 94.8 %, `nbr_anom` 93.7 % (missing only at
+  the start of each station's history); `elev_diff`/`relief_5km` 0 nulls.
+- Leak check on real rows: 0 `train`/`select` rows whose anomaly-lag
+  observation time falls in H2 2025 or after issue time.
+- Findings carried forward: training stations report whole degrees (adds ≈
+  0.29 °C rounding noise to targets/bias windows) while test stations report
+  0.1 °C; test-role GHCNh files start Jan–Apr 2026 so `dev` is uneven across
+  test stations (three start 2026-04-01).
+
+## 5. Normals and terrain (WP4)
+
+- `ml/data/normals.parquet`: **210,816 rows** (24 stations × 8,784), 0 NaNs,
+  100 % non-null over 2000–2020 for every station. Sources: 23 `era5-land`,
+  1 `era5` (Santa Maria, see §2). Spot checks: **Porto Pedras Rubras January
+  8.97 °C** (plan ≈ 9 °C), **Faro July 23.40 °C** (plan ≈ 24 °C). Licence:
+  Copernicus C3S ERA5-Land via Open-Meteo (CC BY 4.0), recorded in
+  `ml/artifacts_2a/normals_2a.json`. Cost: 18.26 units per 7-year span
+  (~55/station, ~1,315 total).
+- Terrain in `stations_2a.csv` (`grid_elev`, `elev_diff`, `relief_5km`):
+  GFS grid elevation via `elevation=nan`; relief via 90 m DEM ring. Examples:
+  Serra da Estrela station `POM00008568` `elev_diff` +564 m, `relief_5km`
+  271 m; Ponta Delgada `elev_diff` +78.9 m, `relief_5km` 114 m.
+
+## 6. WP5 — experiment blocks (LOSO, `train` + `select`)
+
+C0 baseline (`gfs + bias_30d_hour.fillna(0)`): lead 1 MAE **0.979 °C** (raw GFS
+1.279; mainland 1.157, islands 0.761); lead 2 **1.030 °C** (raw GFS 1.326;
+mainland 1.228, islands 0.788).
+
+| Block | Adds | Lead 1 skill vs C0 | Lead 2 skill vs C0 | Mainland / Island (L1, L2) | Hypothesis |
+|---|---|---|---|---|---|
+| E0 | C0 baseline | — | — | — | baseline |
+| E1 | multi-model (`ecmwf_temp, icon_temp, model_mean, model_spread, gfs_minus_*`) | **+11.9 %** [10.2, 13.7] | **+11.7 %** [9.7, 13.7] | +20.9 % / **−4.8 %**; +20.9 % / **−6.0 %** | confirmed on mainland, **not confirmed on islands** |
+| E2 | + GFS wind u/v/dir, shortwave, dewpoint, dewpoint depression | **+13.1 %** [11.4, 14.8] | **+12.5 %** [10.6, 14.6] | +21.6 % / −2.8 %; +21.9 % / −5.5 % | confirmed (+1.2 pts over E1) |
+| E3 | + station-anchored (`obs_anom_lag1, nbr_anom, jumpiness, bias_7d/90d, bias_missing, n_h`) | +12.5 % [10.9, 14.2] | +11.5 % [9.7, 13.4] | +21.4 % / −3.9 %; +20.4 % / −5.5 % | **not confirmed** (−0.5 / −1.1 pts vs E2) |
+| E4 | + normals & anomaly-space target (`obs − normal`, `gfs_anom`) | +8.9 % [7.2, 10.8] | +9.6 % [7.7, 11.6] | +18.1 % / −8.1 %; +18.2 % / −7.0 % | **not confirmed** (−3.0 / −4.2 pts vs E3) |
+| **E5** | + terrain & `region` (`elev_diff, relief_5km, region`) | **+14.8 %** [13.3, 16.3] | **+14.9 %** [13.2, 16.7] | +20.6 % / **+3.8 %**; +20.4 % / **+4.3 %** | **confirmed — best block** |
+| E6 | procedure only (base features, grouped CV + caps) | +5.9 % [4.4, 7.6] | +5.9 % [4.0, 7.9] | +7.8 % / +2.4 %; +8.0 % / +1.9 % | isolates training procedure: +5.9 % alone |
+
+Key findings: (1) multi-model and GFS extra fields deliver most of the gain on
+mainland but **degrade island stations** until the `region`/terrain block is
+added; (2) E5 is the best block on both leads and the only one positive on
+islands; (3) station-anchored features (E3) and the anomaly-space target (E4)
+did not improve over E2/E3 on this setup; (4) grouped CV + capacity caps alone
+give +5.9 %, about half of the final gain. Artifact:
+`ml/artifacts_2a/experiments.json` (bound to dataset sha `4de70fad…`).
+
+## 7. WP6 — frozen C4 recipe
+
+### 7.1 Target variant
+
+Both WP6 target variants were run over the full 18-config capacity grid
+(`num_leaves` {15, 31} × `min_data_in_leaf` {500, 1000, 2000} × `lambda_l2`
+{0, 1, 10}), 5-fold GroupKFold-by-station early stopping, config selected by
+LOSO MAE on `train + select`:
+
+| Variant | Lead 1 best LOSO MAE | Lead 2 best LOSO MAE | Mean |
+|---|---|---|---|
+| **`gfs_plus_bias` (selected)** | **0.8300** (skill +15.26 %) | **0.8745** (+15.14 %) | **0.8522** |
+| `anomaly` (`obs − normal`, `gfs − normal` feature) | 0.8509 (+13.13 %) | 0.8965 (+13.00 %) | 0.8737 |
+
+### 7.2 Frozen parameters
+
+| Lead | `num_leaves` | `min_data_in_leaf` | `lambda_l2` | Rounds | LOSO MAE | C0 MAE | Skill [95 % CI] |
+|---|---|---|---|---|---|---|---|
+| 1 | 31 | 500 | 10.0 | 319 | 0.8300 | 0.9795 | +15.26 % [13.79, 16.84] % |
+| 2 | 31 | 500 | 0.0 | 537 | 0.8745 | 1.0304 | +15.14 % [13.48, 16.92] % |
+
+Common: `objective=regression_l1`, `learning_rate=0.05`,
+`feature_fraction=0.6`, `bagging_fraction=0.8`, `bagging_freq=1`, seed 42,
+deterministic, 8 threads. Two full runs produce byte-identical model binaries
+and identical `recipe_sha256` (`test_train_2a.py`).
+
+### 7.3 Per-station LOSO (frozen C4)
+
+| Station | Region | Lead 1 skill | Lead 2 skill |
+|---|---|---|---|
+| Monte Real | mainland | +28.4 % | +27.4 % |
+| Beja | mainland | +19.3 % | +21.2 % |
+| Montijo | mainland | +20.9 % | +20.9 % |
+| Porto Pedras Rubras | mainland | +19.4 % | +19.9 % |
+| Faro | mainland | +18.1 % | +19.3 % |
+| Ovar | mainland | +18.8 % | +19.1 % |
+| Cascais | mainland | +18.2 % | +20.3 % |
+| Ponta Delgada | azores | +16.2 % | +20.7 % |
+| Santa Maria | azores | +5.3 % | +4.4 % |
+| Lajes | azores | +0.3 % | −1.5 % |
+| Madeira | madeira | +7.9 % | −0.8 % |
+| **Porto Santo** | madeira | **−6.2 %** | **−9.3 %** |
+
+Caveat: C0 is already very accurate on the islands (MAE 0.62–0.81 °C vs
+0.99–1.35 °C on mainland), so island headroom is small and only 5 island
+stations are in LOSO; **Porto Santo loses to C0 on both leads** and Madeira /
+Lajes are ~neutral at lead 2. The gate was on pooled LOSO, not per station.
+Any island-specific claim must come from Phase 2b's historical/live windows.
+
+### 7.4 Audit trail
+
+`recipe.json` carries the full 18-config table per variant and lead
+(`variants_audit`), per-set and per-station LOSO, bootstrap CIs, model file
+sha256s, dataset sha (`4de70fad…`), dataset file sha (`b5c8026d…`), git head
+(`f52bccb8…`) and source-file sha256s.
+
+## 8. WP7 — C4 issue-time predictor and 2b amendment
+
+- `ml/phase2a_c4.py`: `load_recipe` (refuses null recipe), `load_models`
+  (verifies model sha256), `issue_features` (reuses
+  `dataset_2a.build_station_2a` with `with_partition=False` → feature parity by
+  construction), `slice_window` (past 100 days), `forecast_day` (lead 1 on UTC
+  day+1, lead 2 on day+2; columns `valid_time, lead, gfs_temp, c0_temp,
+  temp_hat, temp, fallback`), `live_request_params` (per-region previous-runs
+  requests). Tests: feature parity window vs full history, prediction parity,
+  determinism, C0 rule, per-region params, real-artifact check (max diff 0.0).
+- `docs/forecast-phase2b-protocol.md`: Part I §3 addendum (C4 sources), §5 C4
+  entry (features, params, rounds, hashes, LOSO skill), §12 deviation log,
+  §13 decision record. Part II (2c) untouched. Gates H1–H4 and L1–L4 unchanged.
+- Live pipeline untouched: `predict.py`, `verify.py`, `fc/` payloads unchanged.
+
+## 9. What failed / did not confirm / caveats
+
+- 4 charter mainland sites failed coverage → dropped (D6); mainland density
+  waits for IPMA (WP8).
+- 850 hPa temperature, low/mid/high cloud, soil moisture are not in the
+  previous-runs archive → not features (D3); `icon_eu` absent over Azores.
+- E3 (station-anchored) and E4 (anomaly-space target) did not confirm their
+  hypotheses; E4 clearly worse than E2/E3; anomaly variant also lost in WP6.
+- Islands: without `region`/terrain every block degrades island stations; with
+  E5 the island set is positive but Porto Santo loses to C0 on both leads.
+- Whole-degree quantisation of training stations (≈ 0.29 °C noise) vs 0.1 °C
+  test labels is a known mismatch for 2b/2c metric choices.
+- ERA5-Land land mask missing at Santa Maria → global ERA5 fallback (flagged
+  in §2 for owner confirmation).
+- `relief_5km` from GFS grid was degenerate → 90 m DEM used (deviation).
+
+## 10. Deferred / next
+
+- **WP8 IPMA adapter:** blocked on the owner's IPMA API request (D4). On
+  arrival: rerun coverage, merge stations into `stations_2a.csv`, rerun
+  WP3–WP6 with IPMA normals primary (`combine_sources` already supports it).
+- **Phase 2b:** run C4 vs C0–C3 on the pre-registered historical test (H2 2025)
+  and live confirmation window; `dev`/`dev2` were not used for selection and
+  are untouched. Protocol already amended.
+- **Phase 2c-B:** ensemble spread deferred (D5).
+- `dev`/`dev2` descriptive evaluation of C4 is not reported here to keep
+  selection strictly on `train + select` LOSO.
+
+## 11. Reproduction
+
+```bash
+cd ml
+uv run python probe_models_2a.py            # availability.json (quota-aware)
+uv run python fetch_2a.py --wait            # 72 files -> data/raw_2a/openmeteo
+uv run python terrain.py                    # grid_elev, elev_diff, relief_5km -> stations_2a.csv
+uv run python normals.py --no-wait          # ERA5-Land (+ERA5 fallback) -> data/normals.parquet
+uv run python dataset_2a.py                 # data/dataset_2a.parquet + artifacts_2a/config.json
+uv run python phase2a_experiments.py        # WP5 experiments.json (~34 min, 8 threads)
+# WP6 (parallel selection, 4 jobs x 4 threads, ~25-30 min; caches in data/wp6_progress/)
+uv run python train_2a.py --select-only --variant gfs_plus_bias --lead 1 --threads 4
+uv run python train_2a.py --select-only --variant gfs_plus_bias --lead 2 --threads 4
+uv run python train_2a.py --select-only --variant anomaly --lead 1 --threads 4
+uv run python train_2a.py --select-only --variant anomaly --lead 2 --threads 4
+uv run python train_2a.py --threads 8       # assembles recipe.json + final models
+uv run python verify_fetch_2a.py            # fetch_report.json
+uv run pytest -q                            # 122 tests
+```
+
+## 12. Artifact inventory
+
+| Path | Content |
+|---|---|
+| `ml/artifacts_2a/availability.json` | WP2 probe: coverage, archive starts, confirmed variables |
+| `ml/artifacts_2a/fetch_report.json` | WP2 close-out: 72/72 files ok, parity 0, elevation match |
+| `ml/artifacts_2a/stations_2a.json`, `ml/stations_2a.csv` | WP1 registry (24) + WP4 terrain columns |
+| `ml/artifacts_2a/climate_2a.json` | Islands vs mainland climate support for D1 |
+| `ml/artifacts_2a/obs_coverage_2a.json` | Observation hours per partition per station |
+| `ml/artifacts_2a/dataset_2a.json`, `dataset_2a_checks.json`, `config.json` | WP3 hash + checks |
+| `ml/artifacts_2a/normals_2a.json` | WP4 normals summary, sources, spot checks, licence |
+| `ml/artifacts_2a/experiments.json` | WP5 E0–E6 LOSO tables with bootstrap CIs |
+| `ml/artifacts_2a/recipe.json`, `c4_lead1.txt`, `c4_lead2.txt` | WP6 frozen C4 (models git-ignored) |
+| `ml/data/dataset_2a.parquet`, `normals.parquet` | Built data (git-ignored under `ml/data/`) |

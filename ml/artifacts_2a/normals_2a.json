@@ -1,0 +1,42 @@
+{
+ "stations": 24,
+ "rows": 210816,
+ "normals_source": {
+  "POI0000LPBJ": "era5-land",
+  "POI0000LPCS": "era5-land",
+  "POI0000LPLA": "era5-land",
+  "POI0000LPMA": "era5-land",
+  "POI0000LPMR": "era5-land",
+  "POI0000LPMT": "era5-land",
+  "POI0000LPOV": "era5-land",
+  "POI0000LPPD": "era5-land",
+  "POM00008533": "era5-land",
+  "POM00008535": "era5-land",
+  "POM00008541": "era5-land",
+  "POM00008546": "era5-land",
+  "POM00008548": "era5-land",
+  "POM00008551": "era5-land",
+  "POM00008560": "era5-land",
+  "POM00008568": "era5-land",
+  "POM00008570": "era5-land",
+  "POM00008571": "era5-land",
+  "POMU0068515": "era5",
+  "POMU0068524": "era5-land",
+  "POMU0068545": "era5-land",
+  "POMU0068554": "era5-land",
+  "POMU0068566": "era5-land",
+  "POMU0068575": "era5-land"
+ },
+ "spot_checks": {
+  "porto_pedras_rubras_jan_c": 8.970217239864304,
+  "faro_jul_c": 23.40474381721143,
+  "porto_ok": true,
+  "faro_ok": true
+ },
+ "licence": "ERA5-Land hourly data from the Copernicus Climate Change Service (C3S), accessed via Open-Meteo (CC BY 4.0); IPMA normals where supplied",
+ "era5_nonnull_min": 1.0,
+ "stations_on_era5_fallback": [
+  "POMU0068515"
+ ],
+ "method": "2-harmonic Fourier fit per UTC hour on non-leap reference grid"
+}

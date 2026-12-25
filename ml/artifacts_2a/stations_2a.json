@@ -1,0 +1,1470 @@
+{
+ "generated_at": "2026-12-25T19:09:27Z",
+ "station_list_url": "https://www.ncei.noaa.gov/oa/global-historical-climatology-network/hourly/doc/ghcnh-station-list.csv",
+ "rule": ">= 18.0 valid hours/day in 2024, 2025 and 2026; temp -30..50 C",
+ "kept": [
+  "POI0000LPBJ",
+  "POMU0068575",
+  "POI0000LPCS",
+  "POM00008570",
+  "POM00008548",
+  "POMU0068554",
+  "POM00008535",
+  "POI0000LPMR",
+  "POI0000LPMT",
+  "POI0000LPOV",
+  "POM00008568",
+  "POM00008571",
+  "POMU0068545",
+  "POM00008546",
+  "POM00008533",
+  "POM00008541",
+  "POM00008551",
+  "POMU0068566",
+  "POM00008560",
+  "POI0000LPLA",
+  "POI0000LPMA",
+  "POI0000LPPD",
+  "POMU0068524",
+  "POMU0068515"
+ ],
+ "excluded": [
+  {
+   "ghcn_id": "POU00001719",
+   "name": "A Caiza",
+   "reason": "Spain (A Caiza, Tui)"
+  },
+  {
+   "ghcn_id": "POI0000LPAR",
+   "name": "Alverca",
+   "reason": "coverage 5.74 h/day in 2026 (< 18.0)",
+   "stats": {
+    "2024": {
+     "hours": 2131,
+     "days": 366,
+     "hpd": 5.82
+    },
+    "2025": {
+     "hours": 2175,
+     "days": 365,
+     "hpd": 5.96
+    },
+    "2026": {
+     "hours": 2039,
+     "days": 355,
+     "hpd": 5.74
+    }
+   }
+  },
+  {
+   "ghcn_id": "POU00000004",
+   "name": "Angra",
+   "reason": "duplicate of Angra POM00008511"
+  },
+  {
+   "ghcn_id": "POM00008511",
+   "name": "Angra Do Heroismo (Acores)",
+   "reason": "coverage 0.01 h/day in 2024 (< 18.0)",
+   "stats": {
+    "2024": {
+     "hours": 4,
+     "days": 366,
+     "hpd": 0.01
+    },
+    "2025": {
+     "hours": 118,
+     "days": 365,
+     "hpd": 0.32
+    },
+    "2026": {
+     "hours": 4618,
+     "days": 355,
+     "hpd": 13.01
+    }
+   }
+  },
+  {
+   "ghcn_id": "POA00085470",
+   "name": "Aveiro(Pafb)",
+   "reason": "coverage 0.0 h/day in 2024 (< 18.0)",
+   "stats": {
+    "2024": {
+     "hours": 0,
+     "days": 366,
+     "hpd": 0.0
+    },
+    "2025": {
+     "hours": 0,
+     "days": 365,
+     "hpd": 0.0
+    },
+    "2026": {
+     "hours": 0,
+     "days": 0,
+     "hpd": 0.0
+    }
+   }
+  },
+  {
+   "ghcn_id": "POMU0068562",
+   "name": "Beja",
+   "reason": "duplicate of live Beja (POI0000LPBJ)"
+  },
+  {
+   "ghcn_id": "POM00008530",
+   "name": "Cabo Carvoeiro",
+   "reason": "coverage 0.0 h/day in 2024 (< 18.0)",
+   "stats": {
+    "2024": {
+     "hours": 0,
+     "days": 366,
+     "hpd": 0.0
+    },
+    "2025": {
+     "hours": 0,
+     "days": 365,
+     "hpd": 0.0
+    },
+    "2026": {
+     "hours": 0,
+     "days": 0,
+     "hpd": 0.0
+    }
+   }
+  },
+  {
+   "ghcn_id": "POM00008531",
+   "name": "Cabo Carvoeiro",
+   "reason": "duplicate of Cabo Carvoeiro POM00008530"
+  },
+  {
+   "ghcn_id": "POU00008530",
+   "name": "Cabo Carvoeiro (Berlenga)",
+   "reason": "duplicate of Cabo Carvoeiro POM00008530"
+  },
+  {
+   "ghcn_id": "POU74-00004",
+   "name": "Campo Maior",
+   "reason": "coverage 0.0 h/day in 2024 (< 18.0)",
+   "stats": {
+    "2024": {
+     "hours": 0,
+     "days": 366,
+     "hpd": 0.0
+    },
+    "2025": {
+     "hours": 0,
+     "days": 365,
+     "hpd": 0.0
+    },
+    "2026": {
+     "hours": 0,
+     "days": 0,
+     "hpd": 0.0
+    }
+   }
+  },
+  {
+   "ghcn_id": "POM00008549",
+   "name": "Coimbra",
+   "reason": "coverage 0.0 h/day in 2024 (< 18.0)",
+   "stats": {
+    "2024": {
+     "hours": 0,
+     "days": 366,
+     "hpd": 0.0
+    },
+    "2025": {
+     "hours": 0,
+     "days": 365,
+     "hpd": 0.0
+    },
+    "2026": {
+     "hours": 0,
+     "days": 0,
+     "hpd": 0.0
+    }
+   }
+  },
+  {
+   "ghcn_id": "POM00008550",
+   "name": "Coruche  Cruz Do Le?O",
+   "reason": "coverage 0.0 h/day in 2024 (< 18.0)",
+   "stats": {
+    "2024": {
+     "hours": 0,
+     "days": 366,
+     "hpd": 0.0
+    },
+    "2025": {
+     "hours": 0,
+     "days": 365,
+     "hpd": 0.0
+    },
+    "2026": {
+     "hours": 0,
+     "days": 0,
+     "hpd": 0.0
+    }
+   }
+  },
+  {
+   "ghcn_id": "POI0000LPCR",
+   "name": "Corvo Island Azores",
+   "reason": "coverage 0.0 h/day in 2024 (< 18.0)",
+   "stats": {
+    "2024": {
+     "hours": 1,
+     "days": 366,
+     "hpd": 0.0
+    },
+    "2025": {
+     "hours": 0,
+     "days": 365,
+     "hpd": 0.0
+    },
+    "2026": {
+     "hours": 6047,
+     "days": 355,
+     "hpd": 17.03
+    }
+   }
+  },
+  {
+   "ghcn_id": "POU0004541X",
+   "name": "El Granado (Bocachanza - Automtica)",
+   "reason": "Spain (El Granado)"
+  },
+  {
+   "ghcn_id": "POMU0068557",
+   "name": "\u00c9vora",
+   "reason": "coverage 0.0 h/day in 2024 (< 18.0)",
+   "stats": {
+    "2024": {
+     "hours": 0,
+     "days": 366,
+     "hpd": 0.0
+    },
+    "2025": {
+     "hours": 0,
+     "days": 365,
+     "hpd": 0.0
+    },
+    "2026": {
+     "hours": 0,
+     "days": 0,
+     "hpd": 0.0
+    }
+   }
+  },
+  {
+   "ghcn_id": "POM00008555",
+   "name": "Faro/Cidade",
+   "reason": "coverage 0.0 h/day in 2024 (< 18.0)",
+   "stats": {
+    "2024": {
+     "hours": 0,
+     "days": 366,
+     "hpd": 0.0
+    },
+    "2025": {
+     "hours": 0,
+     "days": 365,
+     "hpd": 0.0
+    },
+    "2026": {
+     "hours": 0,
+     "days": 0,
+     "hpd": 0.0
+    }
+   }
+  },
+  {
+   "ghcn_id": "POI0000LPFL",
+   "name": "Flores",
+   "reason": "coverage 13.26 h/day in 2024 (< 18.0)",
+   "stats": {
+    "2024": {
+     "hours": 4854,
+     "days": 366,
+     "hpd": 13.26
+    },
+    "2025": {
+     "hours": 4881,
+     "days": 365,
+     "hpd": 13.37
+    },
+    "2026": {
+     "hours": 6744,
+     "days": 355,
+     "hpd": 19.0
+    }
+   }
+  },
+  {
+   "ghcn_id": "POU55-00172",
+   "name": "Funchal",
+   "reason": "duplicate of Funchal POU00008521"
+  },
+  {
+   "ghcn_id": "POU74-00010",
+   "name": "Funchal",
+   "reason": "duplicate of Funchal POU00008521"
+  },
+  {
+   "ghcn_id": "POU00000011",
+   "name": "Funchal",
+   "reason": "duplicate of Funchal POU00008521"
+  },
+  {
+   "ghcn_id": "POU00008521",
+   "name": "Funchal Madeira Islands",
+   "reason": "coverage 0.0 h/day in 2024 (< 18.0)",
+   "stats": {
+    "2024": {
+     "hours": 0,
+     "days": 366,
+     "hpd": 0.0
+    },
+    "2025": {
+     "hours": 0,
+     "days": 365,
+     "hpd": 0.0
+    },
+    "2026": {
+     "hours": 0,
+     "days": 0,
+     "hpd": 0.0
+    }
+   }
+  },
+  {
+   "ghcn_id": "POM00008521",
+   "name": "Funchal/S.Catarina",
+   "reason": "duplicate of Funchal POU00008521"
+  },
+  {
+   "ghcn_id": "POI0000LPGR",
+   "name": "Graciosa",
+   "reason": "coverage 0.0 h/day in 2024 (< 18.0)",
+   "stats": {
+    "2024": {
+     "hours": 0,
+     "days": 366,
+     "hpd": 0.0
+    },
+    "2025": {
+     "hours": 4,
+     "days": 365,
+     "hpd": 0.01
+    },
+    "2026": {
+     "hours": 5860,
+     "days": 355,
+     "hpd": 16.51
+    }
+   }
+  },
+  {
+   "ghcn_id": "POU74-00011",
+   "name": "Guarda",
+   "reason": "coverage 0.0 h/day in 2024 (< 18.0)",
+   "stats": {
+    "2024": {
+     "hours": 0,
+     "days": 366,
+     "hpd": 0.0
+    },
+    "2025": {
+     "hours": 0,
+     "days": 365,
+     "hpd": 0.0
+    },
+    "2026": {
+     "hours": 0,
+     "days": 0,
+     "hpd": 0.0
+    }
+   }
+  },
+  {
+   "ghcn_id": "POA00952970",
+   "name": "Hook Reef\\Aws",
+   "reason": "Australia (Hook Reef)"
+  },
+  {
+   "ghcn_id": "POI0000LPHR",
+   "name": "Horta",
+   "reason": "coverage 15.46 h/day in 2024 (< 18.0)",
+   "stats": {
+    "2024": {
+     "hours": 5659,
+     "days": 366,
+     "hpd": 15.46
+    },
+    "2025": {
+     "hours": 6380,
+     "days": 365,
+     "hpd": 17.48
+    },
+    "2026": {
+     "hours": 7285,
+     "days": 355,
+     "hpd": 20.52
+    }
+   }
+  },
+  {
+   "ghcn_id": "POM00008506",
+   "name": "Horta (Acores)",
+   "reason": "duplicate of Horta POI0000LPHR"
+  },
+  {
+   "ghcn_id": "POU00010398",
+   "name": "Horta Azores Islands",
+   "reason": "duplicate of Horta POI0000LPHR"
+  },
+  {
+   "ghcn_id": "POM00008508",
+   "name": "Lajes/Santa Rita (Acores)",
+   "reason": "duplicate of Lajes POI0000LPLA"
+  },
+  {
+   "ghcn_id": "POU00008536",
+   "name": "Lisboa (Portela)",
+   "reason": "coverage 0.0 h/day in 2024 (< 18.0)",
+   "stats": {
+    "2024": {
+     "hours": 0,
+     "days": 366,
+     "hpd": 0.0
+    },
+    "2025": {
+     "hours": 0,
+     "days": 365,
+     "hpd": 0.0
+    },
+    "2026": {
+     "hours": 0,
+     "days": 0,
+     "hpd": 0.0
+    }
+   }
+  },
+  {
+   "ghcn_id": "POM00008579",
+   "name": "Lisboa/Gago Coutinho",
+   "reason": "same site as Lisboa (Portela) POU00008536"
+  },
+  {
+   "ghcn_id": "POU00038384",
+   "name": "Lisbon",
+   "reason": "coverage 0.0 h/day in 2024 (< 18.0)",
+   "stats": {
+    "2024": {
+     "hours": 0,
+     "days": 366,
+     "hpd": 0.0
+    },
+    "2025": {
+     "hours": 0,
+     "days": 365,
+     "hpd": 0.0
+    },
+    "2026": {
+     "hours": 0,
+     "days": 0,
+     "hpd": 0.0
+    }
+   }
+  },
+  {
+   "ghcn_id": "POU74-00017",
+   "name": "Moncorvo",
+   "reason": "coverage 0.0 h/day in 2024 (< 18.0)",
+   "stats": {
+    "2024": {
+     "hours": 0,
+     "days": 366,
+     "hpd": 0.0
+    },
+    "2025": {
+     "hours": 0,
+     "days": 365,
+     "hpd": 0.0
+    },
+    "2026": {
+     "hours": 0,
+     "days": 0,
+     "hpd": 0.0
+    }
+   }
+  },
+  {
+   "ghcn_id": "POU74-00018",
+   "name": "Moncorvo",
+   "reason": "coverage 0.0 h/day in 2024 (< 18.0)",
+   "stats": {
+    "2024": {
+     "hours": 0,
+     "days": 366,
+     "hpd": 0.0
+    },
+    "2025": {
+     "hours": 0,
+     "days": 365,
+     "hpd": 0.0
+    },
+    "2026": {
+     "hours": 0,
+     "days": 0,
+     "hpd": 0.0
+    }
+   }
+  },
+  {
+   "ghcn_id": "POU74-00019",
+   "name": "Montalegre",
+   "reason": "coverage 0.0 h/day in 2024 (< 18.0)",
+   "stats": {
+    "2024": {
+     "hours": 0,
+     "days": 366,
+     "hpd": 0.0
+    },
+    "2025": {
+     "hours": 0,
+     "days": 365,
+     "hpd": 0.0
+    },
+    "2026": {
+     "hours": 0,
+     "days": 0,
+     "hpd": 0.0
+    }
+   }
+  },
+  {
+   "ghcn_id": "POU0001730E",
+   "name": "O Rosal",
+   "reason": "Spain (O Rosal)"
+  },
+  {
+   "ghcn_id": "POU00038381",
+   "name": "Oporto",
+   "reason": "coverage 0.0 h/day in 2024 (< 18.0)",
+   "stats": {
+    "2024": {
+     "hours": 0,
+     "days": 366,
+     "hpd": 0.0
+    },
+    "2025": {
+     "hours": 0,
+     "days": 365,
+     "hpd": 0.0
+    },
+    "2026": {
+     "hours": 0,
+     "days": 0,
+     "hpd": 0.0
+    }
+   }
+  },
+  {
+   "ghcn_id": "POI0000LPOT",
+   "name": "Ota",
+   "reason": "coverage 0.0 h/day in 2024 (< 18.0)",
+   "stats": {
+    "2024": {
+     "hours": 1,
+     "days": 366,
+     "hpd": 0.0
+    },
+    "2025": {
+     "hours": 0,
+     "days": 365,
+     "hpd": 0.0
+    },
+    "2026": {
+     "hours": 1,
+     "days": 104,
+     "hpd": 0.01
+    }
+   }
+  },
+  {
+   "ghcn_id": "POI0000LPPI",
+   "name": "Pico",
+   "reason": "coverage 0.0 h/day in 2025 (< 18.0)",
+   "stats": {
+    "2024": {
+     "hours": 3,
+     "days": 366,
+     "hpd": 0.01
+    },
+    "2025": {
+     "hours": 0,
+     "days": 365,
+     "hpd": 0.0
+    },
+    "2026": {
+     "hours": 5987,
+     "days": 355,
+     "hpd": 16.86
+    }
+   }
+  },
+  {
+   "ghcn_id": "POU74-00021",
+   "name": "Ponta Delgada",
+   "reason": "duplicate of Ponta Delgada POI0000LPPD"
+  },
+  {
+   "ghcn_id": "POM00008513",
+   "name": "Ponta Delgada/Obs. (Acores)",
+   "reason": "duplicate of Ponta Delgada POI0000LPPD"
+  },
+  {
+   "ghcn_id": "POMU0068571",
+   "name": "Portalegre",
+   "reason": "duplicate of live Portalegre (POM00008571)"
+  },
+  {
+   "ghcn_id": "POMU0068538",
+   "name": "Sagres Portugal (Cabo S Vicent",
+   "reason": "duplicate of live Sagres (POM00008533)"
+  },
+  {
+   "ghcn_id": "POI0000LPSJ",
+   "name": "S\u00e3o Jorge",
+   "reason": "coverage 0.0 h/day in 2024 (< 18.0)",
+   "stats": {
+    "2024": {
+     "hours": 0,
+     "days": 366,
+     "hpd": 0.0
+    },
+    "2025": {
+     "hours": 42,
+     "days": 365,
+     "hpd": 0.12
+    },
+    "2026": {
+     "hours": 5725,
+     "days": 355,
+     "hpd": 16.13
+    }
+   }
+  },
+  {
+   "ghcn_id": "POM00008520",
+   "name": "Selvagem Grande",
+   "reason": "coverage 3.91 h/day in 2024 (< 18.0)",
+   "stats": {
+    "2024": {
+     "hours": 1431,
+     "days": 366,
+     "hpd": 3.91
+    },
+    "2025": {
+     "hours": 2678,
+     "days": 365,
+     "hpd": 7.34
+    },
+    "2026": {
+     "hours": 4457,
+     "days": 355,
+     "hpd": 12.55
+    }
+   }
+  },
+  {
+   "ghcn_id": "POU74-00030",
+   "name": "Serra-Da-Estrela",
+   "reason": "coverage 0.0 h/day in 2024 (< 18.0)",
+   "stats": {
+    "2024": {
+     "hours": 0,
+     "days": 366,
+     "hpd": 0.0
+    },
+    "2025": {
+     "hours": 0,
+     "days": 365,
+     "hpd": 0.0
+    },
+    "2026": {
+     "hours": 0,
+     "days": 0,
+     "hpd": 0.0
+    }
+   }
+  },
+  {
+   "ghcn_id": "POA00085421",
+   "name": "Sines (Point)",
+   "reason": "coverage 0.0 h/day in 2024 (< 18.0)",
+   "stats": {
+    "2024": {
+     "hours": 0,
+     "days": 366,
+     "hpd": 0.0
+    },
+    "2025": {
+     "hours": 0,
+     "days": 365,
+     "hpd": 0.0
+    },
+    "2026": {
+     "hours": 0,
+     "days": 0,
+     "hpd": 0.0
+    }
+   }
+  },
+  {
+   "ghcn_id": "POI0000LPST",
+   "name": "Sintra",
+   "reason": "coverage 6.33 h/day in 2026 (< 18.0)",
+   "stats": {
+    "2024": {
+     "hours": 2462,
+     "days": 366,
+     "hpd": 6.73
+    },
+    "2025": {
+     "hours": 2403,
+     "days": 365,
+     "hpd": 6.58
+    },
+    "2026": {
+     "hours": 2246,
+     "days": 355,
+     "hpd": 6.33
+    }
+   }
+  },
+  {
+   "ghcn_id": "POI0000LPTN",
+   "name": "Tancos",
+   "reason": "coverage 0.0 h/day in 2024 (< 18.0)",
+   "stats": {
+    "2024": {
+     "hours": 0,
+     "days": 366,
+     "hpd": 0.0
+    },
+    "2025": {
+     "hours": 0,
+     "days": 365,
+     "hpd": 0.0
+    },
+    "2026": {
+     "hours": 0,
+     "days": 0,
+     "hpd": 0.0
+    }
+   }
+  },
+  {
+   "ghcn_id": "POM00008543",
+   "name": "Viana Do Castelo",
+   "reason": "coverage 0.0 h/day in 2024 (< 18.0)",
+   "stats": {
+    "2024": {
+     "hours": 0,
+     "days": 366,
+     "hpd": 0.0
+    },
+    "2025": {
+     "hours": 0,
+     "days": 365,
+     "hpd": 0.0
+    },
+    "2026": {
+     "hours": 0,
+     "days": 0,
+     "hpd": 0.0
+    }
+   }
+  },
+  {
+   "ghcn_id": "POU74-00031",
+   "name": "Vila-Fernando",
+   "reason": "coverage 0.0 h/day in 2024 (< 18.0)",
+   "stats": {
+    "2024": {
+     "hours": 0,
+     "days": 366,
+     "hpd": 0.0
+    },
+    "2025": {
+     "hours": 0,
+     "days": 365,
+     "hpd": 0.0
+    },
+    "2026": {
+     "hours": 0,
+     "days": 0,
+     "hpd": 0.0
+    }
+   }
+  },
+  {
+   "ghcn_id": "POU74-00032",
+   "name": "Viseu",
+   "reason": "duplicate of live Viseu (POM00008560)"
+  }
+ ],
+ "coverage": {
+  "POI0000LPAR": {
+   "name": "Alverca",
+   "2024": {
+    "hours": 2131,
+    "days": 366,
+    "hpd": 5.82
+   },
+   "2025": {
+    "hours": 2175,
+    "days": 365,
+    "hpd": 5.96
+   },
+   "2026": {
+    "hours": 2039,
+    "days": 355,
+    "hpd": 5.74
+   }
+  },
+  "POM00008511": {
+   "name": "Angra Do Heroismo (Acores)",
+   "2024": {
+    "hours": 4,
+    "days": 366,
+    "hpd": 0.01
+   },
+   "2025": {
+    "hours": 118,
+    "days": 365,
+    "hpd": 0.32
+   },
+   "2026": {
+    "hours": 4618,
+    "days": 355,
+    "hpd": 13.01
+   }
+  },
+  "POA00085470": {
+   "name": "Aveiro(Pafb)",
+   "2024": {
+    "hours": 0,
+    "days": 366,
+    "hpd": 0.0
+   },
+   "2025": {
+    "hours": 0,
+    "days": 365,
+    "hpd": 0.0
+   },
+   "2026": {
+    "hours": 0,
+    "days": 0,
+    "hpd": 0.0
+   }
+  },
+  "POM00008530": {
+   "name": "Cabo Carvoeiro",
+   "2024": {
+    "hours": 0,
+    "days": 366,
+    "hpd": 0.0
+   },
+   "2025": {
+    "hours": 0,
+    "days": 365,
+    "hpd": 0.0
+   },
+   "2026": {
+    "hours": 0,
+    "days": 0,
+    "hpd": 0.0
+   }
+  },
+  "POU74-00004": {
+   "name": "Campo Maior",
+   "2024": {
+    "hours": 0,
+    "days": 366,
+    "hpd": 0.0
+   },
+   "2025": {
+    "hours": 0,
+    "days": 365,
+    "hpd": 0.0
+   },
+   "2026": {
+    "hours": 0,
+    "days": 0,
+    "hpd": 0.0
+   }
+  },
+  "POM00008549": {
+   "name": "Coimbra",
+   "2024": {
+    "hours": 0,
+    "days": 366,
+    "hpd": 0.0
+   },
+   "2025": {
+    "hours": 0,
+    "days": 365,
+    "hpd": 0.0
+   },
+   "2026": {
+    "hours": 0,
+    "days": 0,
+    "hpd": 0.0
+   }
+  },
+  "POM00008550": {
+   "name": "Coruche  Cruz Do Le?O",
+   "2024": {
+    "hours": 0,
+    "days": 366,
+    "hpd": 0.0
+   },
+   "2025": {
+    "hours": 0,
+    "days": 365,
+    "hpd": 0.0
+   },
+   "2026": {
+    "hours": 0,
+    "days": 0,
+    "hpd": 0.0
+   }
+  },
+  "POI0000LPCR": {
+   "name": "Corvo Island Azores",
+   "2024": {
+    "hours": 1,
+    "days": 366,
+    "hpd": 0.0
+   },
+   "2025": {
+    "hours": 0,
+    "days": 365,
+    "hpd": 0.0
+   },
+   "2026": {
+    "hours": 6047,
+    "days": 355,
+    "hpd": 17.03
+   }
+  },
+  "POMU0068557": {
+   "name": "\u00c9vora",
+   "2024": {
+    "hours": 0,
+    "days": 366,
+    "hpd": 0.0
+   },
+   "2025": {
+    "hours": 0,
+    "days": 365,
+    "hpd": 0.0
+   },
+   "2026": {
+    "hours": 0,
+    "days": 0,
+    "hpd": 0.0
+   }
+  },
+  "POM00008555": {
+   "name": "Faro/Cidade",
+   "2024": {
+    "hours": 0,
+    "days": 366,
+    "hpd": 0.0
+   },
+   "2025": {
+    "hours": 0,
+    "days": 365,
+    "hpd": 0.0
+   },
+   "2026": {
+    "hours": 0,
+    "days": 0,
+    "hpd": 0.0
+   }
+  },
+  "POI0000LPFL": {
+   "name": "Flores",
+   "2024": {
+    "hours": 4854,
+    "days": 366,
+    "hpd": 13.26
+   },
+   "2025": {
+    "hours": 4881,
+    "days": 365,
+    "hpd": 13.37
+   },
+   "2026": {
+    "hours": 6744,
+    "days": 355,
+    "hpd": 19.0
+   }
+  },
+  "POU00008521": {
+   "name": "Funchal Madeira Islands",
+   "2024": {
+    "hours": 0,
+    "days": 366,
+    "hpd": 0.0
+   },
+   "2025": {
+    "hours": 0,
+    "days": 365,
+    "hpd": 0.0
+   },
+   "2026": {
+    "hours": 0,
+    "days": 0,
+    "hpd": 0.0
+   }
+  },
+  "POI0000LPGR": {
+   "name": "Graciosa",
+   "2024": {
+    "hours": 0,
+    "days": 366,
+    "hpd": 0.0
+   },
+   "2025": {
+    "hours": 4,
+    "days": 365,
+    "hpd": 0.01
+   },
+   "2026": {
+    "hours": 5860,
+    "days": 355,
+    "hpd": 16.51
+   }
+  },
+  "POU74-00011": {
+   "name": "Guarda",
+   "2024": {
+    "hours": 0,
+    "days": 366,
+    "hpd": 0.0
+   },
+   "2025": {
+    "hours": 0,
+    "days": 365,
+    "hpd": 0.0
+   },
+   "2026": {
+    "hours": 0,
+    "days": 0,
+    "hpd": 0.0
+   }
+  },
+  "POI0000LPHR": {
+   "name": "Horta",
+   "2024": {
+    "hours": 5659,
+    "days": 366,
+    "hpd": 15.46
+   },
+   "2025": {
+    "hours": 6380,
+    "days": 365,
+    "hpd": 17.48
+   },
+   "2026": {
+    "hours": 7285,
+    "days": 355,
+    "hpd": 20.52
+   }
+  },
+  "POI0000LPLA": {
+   "name": "Lajes",
+   "2024": {
+    "hours": 8709,
+    "days": 366,
+    "hpd": 23.8
+   },
+   "2025": {
+    "hours": 8699,
+    "days": 365,
+    "hpd": 23.83
+   },
+   "2026": {
+    "hours": 8430,
+    "days": 355,
+    "hpd": 23.75
+   }
+  },
+  "POU00008536": {
+   "name": "Lisboa (Portela)",
+   "2024": {
+    "hours": 0,
+    "days": 366,
+    "hpd": 0.0
+   },
+   "2025": {
+    "hours": 0,
+    "days": 365,
+    "hpd": 0.0
+   },
+   "2026": {
+    "hours": 0,
+    "days": 0,
+    "hpd": 0.0
+   }
+  },
+  "POU00038384": {
+   "name": "Lisbon",
+   "2024": {
+    "hours": 0,
+    "days": 366,
+    "hpd": 0.0
+   },
+   "2025": {
+    "hours": 0,
+    "days": 365,
+    "hpd": 0.0
+   },
+   "2026": {
+    "hours": 0,
+    "days": 0,
+    "hpd": 0.0
+   }
+  },
+  "POI0000LPMA": {
+   "name": "Madeira",
+   "2024": {
+    "hours": 8725,
+    "days": 366,
+    "hpd": 23.84
+   },
+   "2025": {
+    "hours": 8717,
+    "days": 365,
+    "hpd": 23.88
+   },
+   "2026": {
+    "hours": 8459,
+    "days": 355,
+    "hpd": 23.83
+   }
+  },
+  "POU74-00017": {
+   "name": "Moncorvo",
+   "2024": {
+    "hours": 0,
+    "days": 366,
+    "hpd": 0.0
+   },
+   "2025": {
+    "hours": 0,
+    "days": 365,
+    "hpd": 0.0
+   },
+   "2026": {
+    "hours": 0,
+    "days": 0,
+    "hpd": 0.0
+   }
+  },
+  "POU74-00018": {
+   "name": "Moncorvo",
+   "2024": {
+    "hours": 0,
+    "days": 366,
+    "hpd": 0.0
+   },
+   "2025": {
+    "hours": 0,
+    "days": 365,
+    "hpd": 0.0
+   },
+   "2026": {
+    "hours": 0,
+    "days": 0,
+    "hpd": 0.0
+   }
+  },
+  "POU74-00019": {
+   "name": "Montalegre",
+   "2024": {
+    "hours": 0,
+    "days": 366,
+    "hpd": 0.0
+   },
+   "2025": {
+    "hours": 0,
+    "days": 365,
+    "hpd": 0.0
+   },
+   "2026": {
+    "hours": 0,
+    "days": 0,
+    "hpd": 0.0
+   }
+  },
+  "POU00038381": {
+   "name": "Oporto",
+   "2024": {
+    "hours": 0,
+    "days": 366,
+    "hpd": 0.0
+   },
+   "2025": {
+    "hours": 0,
+    "days": 365,
+    "hpd": 0.0
+   },
+   "2026": {
+    "hours": 0,
+    "days": 0,
+    "hpd": 0.0
+   }
+  },
+  "POI0000LPOT": {
+   "name": "Ota",
+   "2024": {
+    "hours": 1,
+    "days": 366,
+    "hpd": 0.0
+   },
+   "2025": {
+    "hours": 0,
+    "days": 365,
+    "hpd": 0.0
+   },
+   "2026": {
+    "hours": 1,
+    "days": 104,
+    "hpd": 0.01
+   }
+  },
+  "POI0000LPPI": {
+   "name": "Pico",
+   "2024": {
+    "hours": 3,
+    "days": 366,
+    "hpd": 0.01
+   },
+   "2025": {
+    "hours": 0,
+    "days": 365,
+    "hpd": 0.0
+   },
+   "2026": {
+    "hours": 5987,
+    "days": 355,
+    "hpd": 16.86
+   }
+  },
+  "POI0000LPPD": {
+   "name": "Ponta Delgada",
+   "2024": {
+    "hours": 8693,
+    "days": 366,
+    "hpd": 23.75
+   },
+   "2025": {
+    "hours": 8592,
+    "days": 365,
+    "hpd": 23.54
+   },
+   "2026": {
+    "hours": 8445,
+    "days": 355,
+    "hpd": 23.79
+   }
+  },
+  "POMU0068524": {
+   "name": "Porto Santo Madeira Islands",
+   "2024": {
+    "hours": 8727,
+    "days": 366,
+    "hpd": 23.84
+   },
+   "2025": {
+    "hours": 8678,
+    "days": 365,
+    "hpd": 23.78
+   },
+   "2026": {
+    "hours": 8445,
+    "days": 355,
+    "hpd": 23.79
+   }
+  },
+  "POMU0068515": {
+   "name": "Santa Maria Azores",
+   "2024": {
+    "hours": 8676,
+    "days": 366,
+    "hpd": 23.7
+   },
+   "2025": {
+    "hours": 8601,
+    "days": 365,
+    "hpd": 23.56
+   },
+   "2026": {
+    "hours": 8398,
+    "days": 355,
+    "hpd": 23.66
+   }
+  },
+  "POI0000LPSJ": {
+   "name": "S\u00e3o Jorge",
+   "2024": {
+    "hours": 0,
+    "days": 366,
+    "hpd": 0.0
+   },
+   "2025": {
+    "hours": 42,
+    "days": 365,
+    "hpd": 0.12
+   },
+   "2026": {
+    "hours": 5725,
+    "days": 355,
+    "hpd": 16.13
+   }
+  },
+  "POM00008520": {
+   "name": "Selvagem Grande",
+   "2024": {
+    "hours": 1431,
+    "days": 366,
+    "hpd": 3.91
+   },
+   "2025": {
+    "hours": 2678,
+    "days": 365,
+    "hpd": 7.34
+   },
+   "2026": {
+    "hours": 4457,
+    "days": 355,
+    "hpd": 12.55
+   }
+  },
+  "POU74-00030": {
+   "name": "Serra-Da-Estrela",
+   "2024": {
+    "hours": 0,
+    "days": 366,
+    "hpd": 0.0
+   },
+   "2025": {
+    "hours": 0,
+    "days": 365,
+    "hpd": 0.0
+   },
+   "2026": {
+    "hours": 0,
+    "days": 0,
+    "hpd": 0.0
+   }
+  },
+  "POA00085421": {
+   "name": "Sines (Point)",
+   "2024": {
+    "hours": 0,
+    "days": 366,
+    "hpd": 0.0
+   },
+   "2025": {
+    "hours": 0,
+    "days": 365,
+    "hpd": 0.0
+   },
+   "2026": {
+    "hours": 0,
+    "days": 0,
+    "hpd": 0.0
+   }
+  },
+  "POI0000LPST": {
+   "name": "Sintra",
+   "2024": {
+    "hours": 2462,
+    "days": 366,
+    "hpd": 6.73
+   },
+   "2025": {
+    "hours": 2403,
+    "days": 365,
+    "hpd": 6.58
+   },
+   "2026": {
+    "hours": 2246,
+    "days": 355,
+    "hpd": 6.33
+   }
+  },
+  "POI0000LPTN": {
+   "name": "Tancos",
+   "2024": {
+    "hours": 0,
+    "days": 366,
+    "hpd": 0.0
+   },
+   "2025": {
+    "hours": 0,
+    "days": 365,
+    "hpd": 0.0
+   },
+   "2026": {
+    "hours": 0,
+    "days": 0,
+    "hpd": 0.0
+   }
+  },
+  "POM00008543": {
+   "name": "Viana Do Castelo",
+   "2024": {
+    "hours": 0,
+    "days": 366,
+    "hpd": 0.0
+   },
+   "2025": {
+    "hours": 0,
+    "days": 365,
+    "hpd": 0.0
+   },
+   "2026": {
+    "hours": 0,
+    "days": 0,
+    "hpd": 0.0
+   }
+  },
+  "POU74-00031": {
+   "name": "Vila-Fernando",
+   "2024": {
+    "hours": 0,
+    "days": 366,
+    "hpd": 0.0
+   },
+   "2025": {
+    "hours": 0,
+    "days": 365,
+    "hpd": 0.0
+   },
+   "2026": {
+    "hours": 0,
+    "days": 0,
+    "hpd": 0.0
+   }
+  }
+ }
+}

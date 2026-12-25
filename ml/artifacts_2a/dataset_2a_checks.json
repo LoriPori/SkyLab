@@ -1,0 +1,33 @@
+{
+ "rows": 526016,
+ "stations": 24,
+ "parity_with_v1": {
+  "n": 308412,
+  "bias_30d": 0.0,
+  "bias_30d_hour": 0.0
+ },
+ "model_n_eq_3_share": 0.9990551618201727,
+ "model_spread_mean": 0.8861664474494199,
+ "normal_nulls": 0,
+ "obs_anom_lag1_nonnull_share": 0.9480624163523543,
+ "nbr_anom_nonnull_share": 0.9372946830514661,
+ "lag_obs_in_h2_2025_rows": 0,
+ "lag_obs_after_issue_rows": 0,
+ "elev_diff_nulls": 0,
+ "relief_5km_nulls": 0,
+ "region_counts": {
+  "azores": 3,
+  "madeira": 2,
+  "mainland": 19
+ },
+ "partition_station_sets": {
+  "dev": 24,
+  "dev2": 19,
+  "select": 12,
+  "train": 12
+ },
+ "porto_jan_normal_mean": 8.972705280956001,
+ "faro_jan_normal_mean": 12.885975790456257,
+ "dev_null_bias_share": 0.06158728451173923,
+ "hash_matches_config": true
+}
