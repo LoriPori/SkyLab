@@ -19,6 +19,7 @@ render.js
 vendor/gsap.min.js
 vendor/ScrollTrigger.min.js
 vendor/lenis.min.js
+forecast.js
 landing.js
 search.js
 globe.js

@@ -3328,3 +3328,45 @@ html.a11y-contrast .card,html.a11y-contrast .pv-card,html.a11y-contrast .hcard,h
 html.a11y-contrast .card p,html.a11y-contrast .card small,html.a11y-contrast .pv-card p,html.a11y-contrast .pv-card small,html.a11y-contrast .pv-card li{color:#0b1f33}
 html.a11y-contrast .lx-landing{--lx-ink:#06121f;--lx-muted:#2c3a35;--lx-line:rgba(6,18,31,.35)}
 html.a11y-text-lg body{zoom:1.12}
+
+/* ── SkyLab Forecast landing section (Phase 4) ─────────────────────────────── */
+.lx-fc{background:#e9ebe0}
+.lx-fc-inner{display:grid;grid-template-columns:1fr 1.02fr;gap:clamp(32px,5vw,84px);align-items:start;max-width:1300px;margin:auto}
+.lx-fc-inner>*{min-width:0}
+.lx-fc-copy h2{max-width:620px;margin-top:14px;font-family:var(--serif);font-weight:400;font-size:clamp(42px,5vw,72px);line-height:.98;letter-spacing:-.025em}
+.lx-fc-lede{max-width:560px;margin-top:22px;color:var(--lx-muted);font-size:15px;line-height:1.75}
+.lx-fc-pick{display:flex;align-items:center;gap:14px;margin-top:30px}
+.lx-fc-pick label{font:10px "Fira Code",monospace;letter-spacing:.12em;color:#2b6a5f}
+.lx-fc-select{min-width:210px;padding:8px 30px 8px 2px;border:0;border-bottom:1px solid var(--lx-line);border-radius:0;background:transparent;color:var(--lx-ink);font-family:var(--serif);font-size:22px;cursor:pointer}
+.lx-fc-select:focus-visible{outline:2px solid var(--lx-green);outline-offset:3px}
+.lx-fc-days{display:grid;grid-template-columns:1fr 1fr;margin-top:28px;border-top:1px solid var(--lx-line);border-bottom:1px solid var(--lx-line)}
+.lx-fc-day{min-width:0;padding:20px 22px 18px 0;border-right:1px solid var(--lx-line)}
+.lx-fc-day:last-child{padding-right:0;padding-left:22px;border-right:0}
+.lx-fc-day-h{display:flex;justify-content:space-between;gap:10px;font:10px "Fira Code",monospace;letter-spacing:.1em;color:#2b6a5f}
+.lx-fc-day-h small{font:10px "Fira Code",monospace;letter-spacing:.02em;color:var(--lx-muted)}
+.lx-fc-temp{display:block;margin:12px 0 2px;font-family:var(--serif);font-size:clamp(46px,4.8vw,64px);font-weight:400;line-height:1;letter-spacing:-.02em}
+.lx-fc-day dl{display:flex;gap:24px;margin:12px 0 0}
+.lx-fc-day dt{font:10px "Fira Code",monospace;letter-spacing:.08em;color:var(--lx-muted)}
+.lx-fc-day dd{margin:3px 0 0;font:13px "Fira Code",monospace;color:var(--lx-ink)}
+.lx-fc-fallback{display:block;min-height:2.9em;margin-top:10px;color:var(--lx-muted);font-size:11px;line-height:1.45}
+.lx-fc-score{padding:26px 26px 22px;background:#f7f5ee;border:1px solid var(--lx-line)}
+.lx-fc-kicker{font:10px "Fira Code",monospace;letter-spacing:.12em;color:#2b6a5f}
+.lx-fc-skill{margin-top:10px;font-family:var(--serif);font-size:clamp(26px,2.7vw,36px);line-height:1.08;letter-spacing:-.01em}
+.lx-fc-skill small{display:block;margin-top:8px;font:11px "Fira Code",monospace;letter-spacing:.02em;color:var(--lx-muted);line-height:1.5}
+.lx-fc-chart{margin-top:16px}
+.lx-fc-chart[data-empty]{margin-top:4px}
+.lx-fc[data-scored="0"] .lx-fc-legend{display:none}
+.lx-fc-chart svg{display:block;width:100%;height:auto;overflow:visible}
+.lx-fc-chart text{font:10px "Fira Code",monospace;fill:#5b666c}
+.lx-fc-chart .gfs{stroke:#8a958e;stroke-width:1.6;fill:none;stroke-dasharray:5 5}
+.lx-fc-chart .sky{stroke:#236c61;stroke-width:2.2;fill:none}
+.lx-fc-chart .grid{stroke:rgba(23,42,39,.12);stroke-width:1}
+.lx-fc-empty{margin:0;padding:26px 0;color:var(--lx-muted);font-size:12px;line-height:1.65}
+.lx-fc-legend{display:flex;gap:20px;margin-top:12px;font:11px "Fira Code",monospace;color:var(--lx-muted)}
+.lx-fc-legend i{display:inline-block;width:20px;margin-right:7px;vertical-align:middle;border-top:2px solid #236c61}
+.lx-fc-legend .gfs i{border-top:2px dashed #8a958e}
+.lx-fc-foot{margin-top:12px;color:var(--lx-muted);font-size:11.5px;line-height:1.6}
+.lx-fc-note{grid-column:1/-1;margin:6px 0 0;padding-top:16px;border-top:1px solid var(--lx-line);color:var(--lx-muted);font-size:12px;line-height:1.7}
+html.xmas .lx-fc{background:#f0e6d2}
+@media(max-width:1000px){.lx-fc-inner{grid-template-columns:1fr;gap:40px}}
+@media(max-width:700px){.lx-fc-days{grid-template-columns:1fr}.lx-fc-day{padding:18px 0;border-right:0;border-bottom:1px solid var(--lx-line)}.lx-fc-day:last-child{padding-left:0;border-bottom:0}.lx-fc-select{min-width:0;width:100%;font-size:20px}.lx-fc-pick{display:block}.lx-fc-pick label{display:block;margin-bottom:6px}.lx-fc-score{padding:22px 18px 18px}}
