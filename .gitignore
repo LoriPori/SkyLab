@@ -3,3 +3,9 @@ rust/nowcast/target/
 rust/wind/target/
 __pycache__/
 node_modules/
+ml/data/
+ml/.venv/
+ml/artifacts/*.txt
+ml/artifacts/predictions.parquet
+.pytest_cache/
+*.part
