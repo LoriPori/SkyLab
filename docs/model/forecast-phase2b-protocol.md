@@ -647,6 +647,7 @@ C0 residuals) and may be re-run only as a new protocol `2c-B'`.
 | 2026-12-26 | Erratum: the §2c.2 exploratory table was computed on hourly station-hours (n = 53,481 per lead; lead 1, α = 0.2: q = 2.083 °C, width 4.17 °C, coverage 80.0 %), not on the daily-mean target of §2c.4. The confirm target stays the daily mean; the frozen 2c-dev static q is recomputed on the daily target under the ≥ 6 h rule: q80 = 1.467 / 1.619 °C, q90 = 1.937 / 2.065 °C (lead 1 / lead 2); rolling-30d 2c-dev `q_ref` = 1.454 / 1.618 °C. | The two targets are not interchangeable (daily-mean width 2.93–3.24 °C vs hourly 4.17–4.43 °C); A2 and the revert rule need a static q on the shipped target. 2c-dev only; no confirm data. | developer |
 | 2026-12-26 | Metric definitions fixed where §2c.8 was not explicit: `oi` uses `N` = mean scored stations per day; `cr` null shuffles coverage indicators across days within each station (1000 draws, seed 42); `longest_run` counts consecutive days with daily coverage < nominal 0.8, with the shuffled-day null 95th percentile reported alongside; `is` is the α = 0.2 interval score; 90 % coverage/width/IS reported alongside. | Reproducible definitions for `fc/scores.json`; no gate changed. | developer |
 | 2026-12-26 | 2c-A confirm window start: issue 2026-12-26 if the code is serving then, otherwise the first issue day whose stored `history/<day>.json` carries `intervals`; the end moves by the same number of days; at most 7 days may be lost, beyond that the protocol is re-frozen (§2c.5). | Code not yet serving at issue 2026-12-26 (uncommitted at freeze time); contingency §2c.5. | developer |
+| 2026-12-26 | 2c-0 implementation definitions (no gate changed): B2 daily features aggregated from `dataset_2a.parquet` `dev2` (≥ 6 valid hours); verified history seeded from 2026-04-01 for the 30-day warm-up; LightGBM quantile α = 0.8 targets `s / q_ref` with early stopping on one internal training station (no held-out leakage); ridge on `log(s/q_ref + 0.05)` gets one scalar 0.8-quantile calibration factor fitted on the training stations only; `q̂` clipped to `[0, 3] q_ref`; G4 counts folds where dropping a station leaves pinball improvement ≤ 0 (pass ≤ 1/19). | Fully specified offline reproduction of §2c.6–2c.8; 2c-dev only, no confirm data. | developer |
 
 ## 2c.15 Decision record
 
@@ -661,3 +662,11 @@ C0 residuals) and may be re-run only as a new protocol `2c-B'`.
   q90 = 1.9366 / 2.0653 °C; rolling-30d 2c-dev q_ref = 1.4535 / 1.6181 °C;
   lead 1 / lead 2). Tests: `ml/test_phase2c.py` (full suite 169 passed).
   Confirm window follows the contingency in §2c.14.
+- 2c-0 computed 2026-12-26 (`ml/phase2c_ceiling.py` →
+  `ml/artifacts_2c/ceiling.json`, 2c-dev only): station-day oracle IS gain
+  +57.47 % / +56.94 %, day-factor oracle −5.14 % / −4.78 %; best block set
+  B1+B2 (LightGBM quantile) pinball +5.94 % / +5.60 %, IS +3.41 % / +3.19 %,
+  G1–G4 pass, **G5 fails** (flag lift 1.15× / 1.16× vs ≥ 1.5×, decile
+  coverage flat 0.74–0.84; MDE 2.71 % / 2.07 % of IS). **2c-B stops** by the
+  §2c.6 decision; only 2c-A ships. Write-up:
+  `docs/model/forecast-phase2c-report.md` §6.
