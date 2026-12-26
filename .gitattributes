@@ -1,0 +1,6 @@
+# LightGBM text models are byte-exact artifacts whose sha256 is pinned in
+# recipe.json / config.json. Disable git's line-ending conversion
+# (core.autocrlf=true on Windows) so checkouts never change their hash.
+ml/artifacts/*.txt -text
+ml/artifacts_2a/*.txt -text
+ml/artifacts_2b/*.txt -text
