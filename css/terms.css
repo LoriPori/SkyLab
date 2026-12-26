@@ -228,8 +228,8 @@
 .terms-page .pv-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin: 16px 0 8px;
+  gap: 6px 18px;
+  margin: 14px 0 8px;
   padding: 0;
   list-style: none;
 }
@@ -237,14 +237,15 @@
 .terms-page .pv-chips li {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px 6px 9px;
-  border: 1px solid rgba(255,255,255,.4);
-  border-radius: 999px;
-  background: rgba(255,255,255,.2);
+  gap: 7px;
   font-size: 13px;
   font-weight: 600;
-  backdrop-filter: blur(10px);
+  text-shadow: 0 1px 6px rgba(10,30,60,.18);
+}
+
+.terms-page .pv-chips svg {
+  flex: none;
+  opacity: .92;
 }
 
 .terms-page .pv-s {
@@ -253,35 +254,72 @@
   opacity: .9;
 }
 
+/* In-page index: one quiet card, not a cloud of pills. */
 .terms-page .pv-toc {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 28px;
+  margin: 18px 0 4px;
+  padding: 16px 20px 10px;
+  border: 1px solid rgba(255,255,255,.66);
+  border-radius: 22px;
+  background: rgba(255,255,255,.9);
+  box-shadow: 0 10px 30px rgba(10,40,90,.12);
+  color: var(--ink);
 }
 
 .terms-page .terms-toc-label {
-  flex-basis: 100%;
-  margin: 0 0 2px;
-  font-size: 12px;
+  grid-column: 1 / -1;
+  margin: 0 0 6px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(20,49,79,.14);
+  color: var(--acc);
+  font-size: 11.5px;
   font-weight: 700;
-  letter-spacing: .08em;
+  letter-spacing: .12em;
   text-transform: uppercase;
-  opacity: .86;
 }
 
 .terms-page .pv-toc a {
-  padding: 5px 11px;
-  border-radius: 999px;
-  color: #fff;
-  background: rgba(9,30,60,.22);
-  font-size: 12.5px;
-  font-weight: 600;
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  padding: 7px 2px;
+  border-bottom: 1px solid rgba(20,49,79,.08);
+  border-radius: 0;
+  color: var(--ink);
+  background: none;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
   text-decoration: none;
-  transition: background .2s;
+  transition: color .15s;
+}
+
+.terms-page .pv-tn {
+  flex: none;
+  width: 2.2ch;
+  color: var(--acc);
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .04em;
+}
+
+.terms-page .pv-tt {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .terms-page .pv-toc a:hover {
-  background: rgba(9,30,60,.38);
+  color: var(--acc);
+  background: none;
+}
+
+.terms-page .pv-toc a:hover .pv-tt {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
 .terms-page .pv-card {
@@ -415,6 +453,12 @@
     font-size: 24px;
   }
 
+  .terms-page .pv-toc {
+    grid-template-columns: 1fr;
+    column-gap: 0;
+    padding: 14px 16px 8px;
+  }
+
   .terms-footer {
     align-items: flex-start;
     flex-direction: column;
@@ -450,8 +494,14 @@ html.xmas .terms-page .pv-card:nth-of-type(even) {
   outline-color: rgba(31,122,77,.48);
 }
 
+html.xmas .terms-page .pv-toc {
+  background: rgba(255,248,232,.96);
+  outline: 1.5px dashed rgba(179,32,42,.42);
+  outline-offset: -7px;
+}
+
 html.xmas .terms-page .pv-toc a:hover {
-  background: rgba(179,32,42,.78);
+  color: #b3202a;
 }
 
 html.xmas .terms-page .pv-back:focus-visible,
