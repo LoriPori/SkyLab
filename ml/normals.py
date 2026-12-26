@@ -214,10 +214,28 @@ def span_specs(station, spans=DEFAULT_SPANS):
 
 
 def download_era5(client, params, attempts=5):
+    """Download one span, retrying throttling, 5xx and transient network errors.
+
+    Open-Meteo occasionally drops a TLS handshake on a long-lived connection
+    (httpx.TransportError: ConnectTimeout / ReadTimeout / RemoteProtocolError).
+    Those are transport-level exceptions rather than HTTP status codes, so they
+    need their own retry branch; otherwise one dropped handshake fails a whole
+    station and aborts the normals build.
+    """
     import httpx
     import time
     for attempt in range(attempts):
-        r = client.get(ARCHIVE_URL, params=params)
+        try:
+            r = client.get(ARCHIVE_URL, params=params)
+        except httpx.TransportError as err:
+            if attempt < attempts - 1:
+                delay = 5 * 2 ** attempt
+                print(f"    network error ({type(err).__name__}); retrying in {delay} s",
+                      flush=True)
+                time.sleep(delay)
+                continue
+            raise RuntimeError(
+                f"ERA5-Land download failed after {attempts} attempts: {err}") from err
         if r.status_code == 429 and "Hourly" in r.text:
             raise HourlyQuotaExhausted(int(float(r.headers.get("retry-after", "60"))))
         if r.status_code == 429 or r.status_code >= 500:
@@ -248,6 +266,7 @@ def fetch_station_spans(client, station, directory, refresh=False, wait=True,
         path = directory / name
         if refresh or not path.exists():
             params = era5_params(station, start, end, model=model)
+            network_retries = 2
             while True:
                 try:
                     resp = download_era5(client, params)
@@ -261,6 +280,13 @@ def fetch_station_spans(client, station, directory, refresh=False, wait=True,
                     print(f"    hourly quota hit on {name}; sleeping {err.retry_after + 10} s",
                           flush=True)
                     time.sleep(err.retry_after + 10)
+                except RuntimeError as err:
+                    if network_retries <= 0:
+                        raise
+                    network_retries -= 1
+                    print(f"    transient download error on {name}: {err}; retrying",
+                          flush=True)
+                    time.sleep(10)
             time.sleep(1)
         paths.append(path)
     return paths

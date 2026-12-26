@@ -258,6 +258,30 @@ def test_fetch_station_spans_caches_and_no_wait_raises(tmp_path, monkeypatch):
         assert all(s < 100 for s in sleeps) or sleeps == []
 
 
+def test_download_era5_retries_transport_errors(tmp_path, monkeypatch):
+    from normals import download_era5, fetch_station_spans
+    spans = (("2000-01-01", "2006-12-31"),)
+    calls, sleeps = [], []
+    monkeypatch.setattr("time.sleep", lambda s: sleeps.append(s))
+
+    def handler(request):
+        calls.append(request.url.params.get("start_date"))
+        if len(calls) <= 2:
+            raise httpx.ConnectTimeout("_ssl.c:1063: The handshake operation timed out")
+        body = _era5_payload("2000-01-01", "2006-12-31")
+        return httpx.Response(200, content=json.dumps(body))
+
+    st = {"ghcn_id": "S1", "lat": "40", "lon": "-8", "elevation": "100"}
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        resp = download_era5(client, {"start_date": "2000-01-01"})
+        assert resp.status_code == 200
+        assert len(calls) == 3 and len(sleeps) == 2
+        calls.clear()
+        sleeps.clear()
+        paths = fetch_station_spans(client, st, tmp_path, wait=False, spans=spans)
+        assert len(paths) == 1 and paths[0].exists() and len(calls) == 3
+
+
 def test_station_normal_from_spans_and_d2_merge(tmp_path):
     from normals import (build_normals_table, fetch_station_spans,
                          spot_checks, station_normal_from_spans)

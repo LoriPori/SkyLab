@@ -11,9 +11,16 @@ normals table are kept in the `gfs` bucket under `ml/cache/inputs.tar.gz`
   artifacts_2a/c4_lead1.txt  frozen C4 boosters (git-ignored)
   artifacts_2a/c4_lead2.txt
 
+The bulky raw downloads (including the 78 ERA5-Land span JSONs, ~110 MB) are
+kept in a SEPARATE seed-resume tarball `ml/cache/seed_inputs.tar.gz` so weekly
+runs do not download them, while a failed or interrupted seed resumes from what
+was already fetched instead of waiting on the hourly quota again.
+
 Usage (from ml/):
-  uv run python sync_cache.py push   # pack working tree -> ml/cache/inputs.tar.gz
-  uv run python sync_cache.py pull   # unpack ml/cache/inputs.tar.gz into ml/
+  uv run python sync_cache.py push      # pack working tree -> inputs.tar.gz
+  uv run python sync_cache.py pull      # unpack inputs.tar.gz into ml/
+  uv run python sync_cache.py push-seed # pack raw downloads -> seed_inputs.tar.gz
+  uv run python sync_cache.py pull-seed # unpack seed_inputs.tar.gz into ml/
 """
 from __future__ import annotations
 
@@ -26,6 +33,7 @@ from publish import store_for
 
 ROOT = Path(__file__).parent
 CACHE_KEY = "cache/inputs.tar.gz"
+CACHE_SEED_KEY = "cache/seed_inputs.tar.gz"
 ITEMS = [
     "data/raw/ghcnh",
     "data/raw_2a/openmeteo",
@@ -33,6 +41,12 @@ ITEMS = [
     "data/normals.parquet",
     "artifacts_2a/c4_lead1.txt",
     "artifacts_2a/c4_lead2.txt",
+]
+SEED_ITEMS = [
+    "data/raw/ghcnh",
+    "data/raw_2a/openmeteo",
+    "data/raw_2a/iem",
+    "data/raw_2a/era5_land",
 ]
 
 
@@ -84,21 +98,32 @@ def unpack(data, root=ROOT, items=ITEMS):
 def main():
     action = sys.argv[1] if len(sys.argv) > 1 else "pull"
     store = store_for("ml")
-    if action == "push":
-        data, count = pack()
-        store.put(CACHE_KEY, data, content_type="application/gzip",
-                  cache="3600", upsert=True)
-        print(f"pushed {CACHE_KEY}: {count} files, {len(data) / 1e6:.1f} MB")
-    elif action == "pull":
-        data = store.get(CACHE_KEY)
-        if not data:
-            raise SystemExit(
-                f"{CACHE_KEY} not found in the ml/ store; run `sync_cache.py push` "
-                "locally with credentials, or dispatch the workflow with seed_cache=true")
-        names = unpack(data)
-        print(f"pulled {CACHE_KEY}: {len(names)} files, {len(data) / 1e6:.1f} MB")
+    if action in ("push", "pull"):
+        key, items = CACHE_KEY, ITEMS
+    elif action in ("push-seed", "pull-seed"):
+        key, items = CACHE_SEED_KEY, SEED_ITEMS
     else:
-        raise SystemExit(f"unknown action {action!r} (use push or pull)")
+        raise SystemExit(f"unknown action {action!r} "
+                         "(use push, pull, push-seed or pull-seed)")
+    if action.startswith("push"):
+        data, count = pack(items=items)
+        if not count:
+            print(f"nothing to push for {key}")
+            return
+        store.put(key, data, content_type="application/gzip",
+                  cache="3600", upsert=True)
+        print(f"pushed {key}: {count} files, {len(data) / 1e6:.1f} MB")
+    else:
+        data = store.get(key)
+        if not data:
+            if action == "pull-seed":
+                print(f"{key} not found; starting with an empty seed cache")
+                return
+            raise SystemExit(
+                f"{key} not found in the ml/ store; run `sync_cache.py push` "
+                "locally with credentials, or dispatch the workflow with seed_cache=true")
+        names = unpack(data, items=items)
+        print(f"pulled {key}: {len(names)} files, {len(data) / 1e6:.1f} MB")
 
 
 if __name__ == "__main__":

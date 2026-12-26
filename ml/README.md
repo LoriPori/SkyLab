@@ -204,7 +204,9 @@ hours cannot be recovered). It is not yet a model input.
 ### Weekly candidate refit (`.github/workflows/train-weekly.yml`)
 
 Mondays 03:15 UTC; manual dispatch with `refresh_observations` (default true)
-and a one-off `seed_cache` input. Flow: pull `ml/cache/inputs.tar.gz` → refresh
+and one-off `seed_cache` / `seed_and_retrain` inputs (`seed_cache` only seeds and
+intentionally skips the retrain job; `seed_and_retrain` seeds then immediately
+publishes a candidate). Flow: pull `ml/cache/inputs.tar.gz` → refresh
 train-role observations → rebuild `dataset_2a.parquet` → run the test suite
 (deselecting `test_c4_2a.py::test_frozen_recipe_real_artifact_c4_predictions`,
 whose booster files are git-ignored) → refit both leads with the frozen C4
@@ -232,7 +234,11 @@ The tarball holds `data/raw/ghcnh`, `data/raw_2a/openmeteo`,
 `data/raw_2a/iem`, `data/normals.parquet`, `artifacts_2a/c4_lead{1,2}.txt`.
 Seed it once by dispatching the workflow with `seed_cache=true` (downloads
 GHCNh, Open-Meteo previous runs with quota waiting, IEM LPPT, builds normals;
-~1–2 h); weekly runs pull it from then on.
+~1–2 h); weekly runs pull it from then on. The bulky pre-normals downloads
+(especially the 78 ERA5-Land span JSONs, ~110 MB) live in a separate
+`ml/cache/seed_inputs.tar.gz` (`push-seed` / `pull-seed`), saved even if the
+seed job fails, so a retry resumes instead of re-waiting on the hourly quota.
+`normals.download_era5` also retries transient TLS/timeout errors with backoff.
 
 Local end-to-end check on the 25-station dataset: 66 s, gate pass, LOSO skill
 **+15.78 % / +15.37 %** vs C0 (L1/L2), LPPT held out +19.7 % / +19.8 %,

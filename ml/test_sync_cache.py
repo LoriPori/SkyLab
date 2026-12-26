@@ -30,6 +30,19 @@ def test_pack_unpack_roundtrip(tmp_path):
     assert not (dst / "data" / "other.bin").exists()
 
 
+def test_seed_cache_roundtrip_includes_era5_spans(tmp_path):
+    src = tmp_path / "src"
+    dst = tmp_path / "dst"
+    (src / "data" / "raw_2a" / "era5_land").mkdir(parents=True)
+    (src / "data" / "raw_2a" / "era5_land" / "S1_2000-01-01_2006-12-31.json").write_text("{}")
+    (src / "data" / "normals.parquet").write_bytes(b"norm")
+    data, count = sync_cache.pack(src, items=sync_cache.SEED_ITEMS)
+    assert count == 1
+    names = sync_cache.unpack(data, dst, items=sync_cache.SEED_ITEMS)
+    assert names == ["data/raw_2a/era5_land/S1_2000-01-01_2006-12-31.json"]
+    assert not (dst / "data" / "normals.parquet").exists()
+
+
 def test_unpack_rejects_path_traversal(tmp_path):
     buffer = io.BytesIO()
     with tarfile.open(fileobj=buffer, mode="w:gz") as tar:

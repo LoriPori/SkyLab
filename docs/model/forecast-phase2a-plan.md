@@ -606,7 +606,7 @@ workflow"), cleared before implementation:
 | D12 | Add Lisboa Portela from IEM ASOS as the 25th station, but C4 was frozen for Phase 2b the same day (live window opens 2026-12-26 00:00 UTC) | **Keep C4 frozen; train candidates.** `IEMLPPT` joins the registry (train-role, `pt_new`, mainland, `source=iem`); `dataset_2a.parquet` is rebuilt (new hash `00297ce7…`) and documented as a deviation. The frozen recipe `2122af6c…` and its boosters are untouched and remain the C4 evaluated by 2b; the 25-station dataset feeds only the weekly candidate. |
 | D13 | Where the hourly IPMA archive and weekly training outputs live | **Supabase bucket `gfs`**, prefixes `ipma/` and `ml/` (existing `SUPABASE_URL` / `SUPABASE_SERVICE_KEY`; same public bucket as `fc/`). |
 | D14 | What the weekly workflow runs | **Refit with frozen hyperparameters**: tests, rebuild dataset, refit both leads with the frozen C4 params/rounds (`train_2a.refit_recipe`), publish candidate recipe + LOSO metrics. No grid re-selection; candidate is never promoted automatically (`frozen=false`, `candidate_of=2122af6c…`). |
-| D15 | How CI gets the git-ignored training inputs | **Cache in Supabase**: `ml/cache/inputs.tar.gz` (GHCNh, Open-Meteo previous-runs, IEM LPPT, normals, frozen boosters) via `sync_cache.py`; seeded once by dispatching the workflow with `seed_cache=true`. |
+| D15 | How CI gets the git-ignored training inputs | **Cache in Supabase**: `ml/cache/inputs.tar.gz` (GHCNh, Open-Meteo previous-runs, IEM LPPT, normals, frozen boosters) via `sync_cache.py`; seeded once by dispatching the workflow with `seed_cache=true` (or `seed_and_retrain=true`). Bulky raw downloads are checkpointed separately in `ml/cache/seed_inputs.tar.gz`, saved even on seed failure, so retries resume. |
 
 Delivered with D12–D15:
 
@@ -627,8 +627,9 @@ Delivered with D12–D15:
   (de-dup on station × hour); attribution "Fonte: IPMA".
 - `ml/train_2a.py --refit-from` / `refit_recipe`; `ml/weekly_retrain.py`
   (`refresh` / `rebuild` / `publish` / `all`); `ml/sync_cache.py` (`push` /
-  `pull`); `.github/workflows/train-weekly.yml` (Mondays 03:15 UTC +
-  `workflow_dispatch` with `refresh_observations` and `seed_cache` inputs).
+  `pull` / `push-seed` / `pull-seed`); `.github/workflows/train-weekly.yml`
+  (Mondays 03:15 UTC + `workflow_dispatch` with `refresh_observations`,
+  `seed_cache` and `seed_and_retrain` inputs).
   Candidate published to `ml/candidates/<UTC stamp>/` + `ml/latest.json`.
   Local end-to-end refit on the 25-station dataset: gate pass, LOSO skill
   +15.78 % / +15.37 % (LPPT held out: +19.7 % / +19.8 %), 66 s; candidate sha

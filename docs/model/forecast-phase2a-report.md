@@ -343,13 +343,19 @@ evaluates; the new station and dataset feed only the weekly candidate.
   refuses, so it can never be promoted silently.
 - `ml/weekly_retrain.py` (`refresh`, `rebuild`, `publish`, `all`),
   `ml/sync_cache.py` (`push`/`pull` of `ml/cache/inputs.tar.gz`: GHCNh,
-  previous-runs archive, IEM LPPT, normals, frozen boosters) and
-  `.github/workflows/train-weekly.yml` (Mondays 03:15 UTC; `workflow_dispatch`
-  with `refresh_observations` and one-off `seed_cache` inputs). The job pulls
-  the cache, refreshes train-role observations, rebuilds the dataset, runs the
-  tests (deselecting the frozen-artifact test, whose boosters are git-ignored)
-  and publishes `ml/candidates/<UTC stamp>/candidate.json` + models plus
-  `ml/latest.json` in the Supabase `gfs` bucket.
+  previous-runs archive, IEM LPPT, normals, frozen boosters; plus
+  `push-seed`/`pull-seed` of `ml/cache/seed_inputs.tar.gz`: bulky raw downloads
+  including ERA5-Land spans) and `.github/workflows/train-weekly.yml` (Mondays
+  03:15 UTC; `workflow_dispatch` with `refresh_observations`, `seed_cache` and
+  `seed_and_retrain` inputs). `seed_cache` only seeds and intentionally skips
+  the retrain job; `seed_and_retrain` seeds then publishes a candidate. The
+  seed job checkpoints raw downloads even on failure and `normals.download_era5`
+  retries transient TLS/timeouts, so a failed seed resumes instead of repeating
+  a 25-minute quota wait. The retrain job pulls the cache, refreshes train-role
+  observations, rebuilds the dataset, runs the tests (deselecting the
+  frozen-artifact test, whose boosters are git-ignored) and publishes
+  `ml/candidates/<UTC stamp>/candidate.json` + models plus `ml/latest.json` in
+  the Supabase `gfs` bucket.
 - Local end-to-end run on the 25-station dataset (66 s): gate pass, LOSO
   skill **+15.78 % / +15.37 %** vs C0 (L1/L2); LPPT held out **+19.7 % /
   +19.8 %**; candidate sha `7324df77…`. With the training window still closed
@@ -373,9 +379,10 @@ evaluates; the new station and dataset feed only the weekly candidate.
 
 ### 13.4 Tests
 
-`uv run pytest -q` in `ml/`: **139 passed** (was 122; new: `test_iem_asos.py`,
+`uv run pytest -q` in `ml/`: **141 passed** (was 122; new: `test_iem_asos.py`,
 `test_ipma_archive.py`, `test_sync_cache.py`, refit and observation-path
-tests; registry tests updated to 25 stations / 13 train-role).
+tests; registry tests updated to 25 stations / 13 train-role; plus transport
+retry and seed-resume cache tests added after the 26 Dec seed failure).
 
 ### 13.5 Reproduction (post-2a)
 
@@ -391,6 +398,7 @@ uv run python dataset_2a.py                  # dataset_2a.parquet (25 stations, 
 # D13–D15 — automation (need SUPABASE_URL + SUPABASE_SERVICE_KEY, or FC_LOCAL_DIR)
 uv run python ipma_archive.py                # merge observations.json into ipma/observations/<date>.parquet
 uv run python sync_cache.py push             # pack inputs -> ml/cache/inputs.tar.gz
+uv run python sync_cache.py push-seed        # pack raw downloads -> ml/cache/seed_inputs.tar.gz
 uv run python weekly_retrain.py all          # refresh + rebuild + refit candidate -> ml/candidates/<stamp>/
-uv run pytest -q                             # 139 tests
+uv run pytest -q                             # 141 tests
 ```

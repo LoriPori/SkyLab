@@ -12,7 +12,11 @@
 # Data: the git-ignored raw inputs + normals live in ml/cache/inputs.tar.gz
 # (sync_cache.py). Seed that cache once from the Actions tab by dispatching this
 # workflow with seed_cache=true (downloads GHCNh, Open-Meteo previous-runs with
-# quota waiting, IEM LPPT and builds ERA5-Land/ERA5 normals; ~1-2 h).
+# quota waiting, IEM LPPT and builds ERA5-Land/ERA5 normals; ~1-2 h) or
+# seed_and_retrain=true (seed, then immediately publish a candidate). Bulky raw
+# downloads (including ERA5 span JSONs) are kept in a separate
+# ml/cache/seed_inputs.tar.gz and saved even when the seed job fails, so a retry
+# resumes instead of waiting on the hourly quota again.
 permissions:
   contents: read
 
@@ -27,7 +31,11 @@ on:
         type: boolean
         default: true
       seed_cache:
-        description: 'One-off: download all raw inputs from source, build normals, push the ml/cache tarball'
+        description: 'One-off: download all raw inputs from source, build normals, push the ml/cache tarball (retrain skipped)'
+        type: boolean
+        default: false
+      seed_and_retrain:
+        description: 'One-off: seed the cache, then immediately run the retrain job'
         type: boolean
         default: false
 
@@ -37,7 +45,7 @@ concurrency:
 
 jobs:
   seed:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.seed_cache }}
+    if: ${{ github.event_name == 'workflow_dispatch' && (inputs.seed_cache || inputs.seed_and_retrain) }}
     runs-on: ubuntu-latest
     timeout-minutes: 300
     steps:
@@ -51,6 +59,13 @@ jobs:
         working-directory: ml
         run: uv sync --frozen --no-dev
 
+      - name: Pull partial raw-input seed cache
+        working-directory: ml
+        run: uv run --no-dev python sync_cache.py pull-seed
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+
       - name: Fetch IEM LPPT and previous-runs archive (waits on hourly quota)
         working-directory: ml
         run: |
@@ -61,6 +76,16 @@ jobs:
         working-directory: ml
         run: uv run --no-dev python normals.py
 
+      # Even on failure, save whatever raw files were downloaded so a retry
+      # skips the ~25 min of quota-paced ERA5-Land requests that already ran.
+      - name: Save partial raw-input seed cache
+        if: always()
+        working-directory: ml
+        run: uv run --no-dev python sync_cache.py push-seed
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+
       - name: Push cache to ml/cache/inputs.tar.gz
         working-directory: ml
         run: uv run --no-dev python sync_cache.py push
@@ -69,7 +94,9 @@ jobs:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
 
   retrain:
-    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.seed_cache) }}
+    needs: seed
+    if: ${{ !cancelled() && needs.seed.result != 'failure'
+            && !(github.event_name == 'workflow_dispatch' && inputs.seed_cache) }}
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:

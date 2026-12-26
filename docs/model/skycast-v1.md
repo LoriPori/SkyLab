@@ -819,9 +819,13 @@ gate result and cutover issue day.
   the scoring window arrives late and is picked up automatically.
 - `scores.json` is valid but empty for the first ~4 days.
 - The weekly candidate workflow needs its input cache seeded once: dispatch
-  `train-weekly.yml` with `seed_cache=true` after pushing (downloads GHCNh,
-  Open-Meteo previous runs with quota waiting, IEM LPPT and builds normals,
-  ~1–2 h; stores `ml/cache/inputs.tar.gz`). CI deselects
+  `train-weekly.yml` with `seed_cache=true` (seeds only, retrain intentionally
+  skipped) or `seed_and_retrain=true` (seed then publish a candidate). Seeding
+  downloads GHCNh, Open-Meteo previous runs with quota waiting, IEM LPPT and
+  builds normals (~1–2 h; stores `ml/cache/inputs.tar.gz`). Raw downloads are
+  checkpointed in `ml/cache/seed_inputs.tar.gz` even on failure, and
+  `normals.download_era5` retries transient TLS/timeouts, so a failed seed
+  resumes instead of repeating the quota wait. CI deselects
   `test_c4_2a.py::test_frozen_recipe_real_artifact_c4_predictions` because the
   frozen boosters are git-ignored; it runs locally.
 - The IPMA hourly archive begins 2026-12-25; earlier hours cannot be
