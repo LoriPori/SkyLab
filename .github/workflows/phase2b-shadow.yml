@@ -9,7 +9,9 @@
 # then scores the window so far and publishes ml/shadow_2b/live.json.
 # Default backfill_days=1 recomputes yesterday + today, so a missed or failed
 # run leaves no hole (previous-runs values are deterministic per lead and
-# identical when recomputed from the archive).
+# identical when recomputed from the archive). The runner starts with no
+# git-ignored ml/data folder, so it pulls ml/cache/inputs.tar.gz (normals,
+# frozen C4 boosters, raw inputs) before issuing.
 permissions:
   contents: read
 
@@ -46,6 +48,15 @@ jobs:
       - name: Install
         working-directory: ml
         run: uv sync --frozen --no-dev
+
+      # git-ignored inputs: data/normals.parquet, artifacts_2a/c4_lead{1,2}.txt,
+      # data/raw/ghcnh and data/raw_2a/* (see ml/sync_cache.py ITEMS).
+      - name: Pull cached inputs, normals and frozen C4 boosters
+        working-directory: ml
+        run: uv run --no-dev python sync_cache.py pull
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
 
       - name: Compute C4 shadow issues and publish
         working-directory: ml

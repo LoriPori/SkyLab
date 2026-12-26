@@ -866,8 +866,10 @@ gate result and cutover issue day.
   `webmaster@ipma.pt` was not sent (owner constraint; WP8 remains blocked).
 - Phase 2b live confirmation for C4: C4 passed the H2 2025 historical gate on
   26 Dec 2026 and is shadowed daily by `.github/workflows/phase2b-shadow.yml`
-  (23:45 UTC; `phase2b_shadow.py issue --date <day> --fetch --publish`, then
-  `score --cutoff <day> --store --publish`) for issue days 2026-12-25 →
+  (23:45 UTC; first pulls `ml/cache/inputs.tar.gz` for the git-ignored normals,
+  frozen boosters and raw inputs, then `phase2b_shadow.py issue --date <day>
+  --fetch --refresh --publish`, then `score --cutoff <day> --store --publish`)
+  for issue days 2026-12-25 →
   2027-03-24, scored at cutoff 2027-03-28 (or the single 180-day extension to
   2027-06-26). Outputs: `ml/shadow_2b/{history/<date>.parquet, latest.json,
   live.json}`. Promotion needs L1–L4; until then baseline 2 stays shipped.

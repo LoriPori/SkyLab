@@ -196,7 +196,9 @@ writes `ml/artifacts_2b/live_2b.json`.
 
 - **Automation (26 Dec 2026):** `.github/workflows/phase2b-shadow.yml` runs
   daily at 23:45 UTC (`workflow_dispatch` accepts `issue_date` and
-  `backfill_days`). It issues the C4/C0 shadow for today with fresh GHCNh and
+  `backfill_days`). It first pulls `ml/cache/inputs.tar.gz` (`sync_cache.py
+  pull`) to restore the git-ignored `data/normals.parquet`, frozen C4 boosters
+  and raw inputs, then issues the C4/C0 shadow for today with fresh GHCNh and
   Open-Meteo previous-runs, publishes `shadow_2b/history/<date>.parquet` and
   `shadow_2b/latest.json` under the Supabase bucket prefix `ml/`, then scores
   the window at cutoff today and publishes `shadow_2b/live.json`. The workflow
