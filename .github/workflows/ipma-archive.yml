@@ -1,0 +1,42 @@
+# Skylab Forecast · hourly archive of IPMA open station observations (D13).
+# api.ipma.pt observations.json is open (no key) but only holds the last 24 h;
+# this job merges each payload into one Parquet file per UTC day so the window
+# accumulates into a continuous archive. Storage: Supabase bucket gfs, prefix
+# ipma/ (observations/<YYYY-MM-DD>.parquet, stations.json, latest.json) using
+# the same secrets as forecast.yml. Fonte: IPMA. Free for non-commercial use
+# with attribution. GitHub disables scheduled workflows after 60 days of repo
+# inactivity; a missed run is harmless because each payload spans 24 h.
+permissions:
+  contents: read
+
+name: IPMA — hourly observations archive
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: ipma-archive
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install
+        working-directory: ml
+        run: uv sync --frozen --no-dev
+
+      - name: Archive IPMA observations
+        working-directory: ml
+        run: uv run --no-dev python ipma_archive.py
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}

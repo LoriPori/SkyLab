@@ -113,6 +113,10 @@ Consequences, pre-registered:
   - Observations: GHCNh as Phase 1, 3-day publication lag; anomaly-lag features
     use the freshest observation published at issue time
     (`valid_time − (lead + 3) days`, D11).
+  - Not a C4 input: the hourly IPMA `observations.json` archive
+    (`ipma/observations/<date>.parquet`, D13), collected from 2026-12-25, is
+    for future work (WP8) and is not used by C4 or by the weekly candidate,
+    whose observations remain GHCNh + IEM ASOS (`IEMLPPT`, D12).
 
 ## 4. Splits for Phase 2b
 
@@ -268,11 +272,11 @@ attempt is made on H2 2026 or H2 2025.
 4. Fit and select C2 by LOSO on H1 2025 → `ml/artifacts_2b/config.json`
    (frozen, with dataset hash). C1 needs no fitting.
 5. Score C0, C1, C2, C3 once on H2 2025 → `ml/artifacts_2b/scores_2b.json` and
-   `docs/forecast-phase2b-report.md`. Apply the historical gate.
+   `docs/model/forecast-phase2b-report.md`. Apply the historical gate.
 6. If H passes: refit C2 on 2024–2025 (all training stations), freeze the model
    hash, implement `ml/phase2b_shadow.py` (recomputes C1/C2 for the live
    window from GHCNh and the stored `gfs` rows, scores with `verify.py` rules)
-   and run the 90-day window → `docs/forecast-phase2b-live.md`. Apply the live
+   and run the 90-day window → `docs/model/forecast-phase2b-live.md`. Apply the live
    gate.
 7. If L passes: a separate PR changes `predict.py`, with cutover date and the
    revert rule.
@@ -306,13 +310,18 @@ attempt is made on H2 2026 or H2 2025.
 | Date | Change | Reason | By |
 |---|---|---|---|
 | 2026-12-25 | §3 Phase 2a addendum (C4 sources: 12 train-role stations incl. 5 islands, multi-model previous-runs, ERA5-Land/ERA5 normals, 90 m DEM terrain); §5 C4 added; §13 decision record line. Gates H1–H4 and L1–L4 unchanged. | Phase 2a frozen recipe (D1–D11 cleared); added before any Phase 2b computation. | 2a plan WP7 |
-| 2026-12-25 | 2a deviations recorded in `docs/forecast-phase2a-plan.md`: D8 train starts 2024-02-04; D9 one `icon_temp`; D10 3-value `region`; D11 issue-time anomaly lag; `relief_5km` on 90 m DEM (GFS 13 km grid collapses 5 km rings); global ERA5 normals fallback for Santa Maria (ERA5-Land cell sea-masked); anomaly-space target tested and rejected in favour of `gfs + bias` residual. | Measured in WP2/WP4/WP5/WP6. | 2a plan |
+| 2026-12-25 | 2a deviations recorded in `docs/model/forecast-phase2a-plan.md`: D8 train starts 2024-02-04; D9 one `icon_temp`; D10 3-value `region`; D11 issue-time anomaly lag; `relief_5km` on 90 m DEM (GFS 13 km grid collapses 5 km rings); global ERA5 normals fallback for Santa Maria (ERA5-Land cell sea-masked); anomaly-space target tested and rejected in favour of `gfs + bias` residual. | Measured in WP2/WP4/WP5/WP6. | 2a plan |
+| 2026-12-25 | Deviation log only (no change to C4, gates, windows or stations of this protocol): `ml/data/dataset_2a.parquet` rebuilt with a 25th train-role station `IEMLPPT` (Lisboa Portela, IEM ASOS; D12) after C4 was frozen. C4 recipe `recipe_sha256 2122af6c…` and its boosters are unchanged and were trained on the 24-station dataset `4de70fad…`; the rebuilt dataset is `00297ce7…`. The 25-station dataset is used only by the weekly candidate pipeline (D14/D15), which publishes candidates under `ml/` and never promotes them. | Owner cleared D12–D15 after WP9; recorded before the live window (2026-12-26 00:00 UTC) and before any Phase 2b computation. | 2a addendum |
 
 ## 13. Decision record
 
 - Protocol frozen: 2026-12-25, before any Phase 2b computation.
 - C4 (Phase 2a frozen recipe, `recipe_sha256 2122af6c…`) added to §5 on
   2026-12-25, before any Phase 2b computation; gates unchanged.
+- 2026-12-25 (after C4 freeze, before the live window): D12–D15 cleared —
+  `IEMLPPT` added to the 2a registry/dataset (dataset `00297ce7…`), C4 and its
+  boosters unchanged (`2122af6c…`); hourly IPMA archive (`ipma/`) and weekly
+  candidate refit (`ml/`) added; no candidate is promoted automatically.
 
 ---
 
@@ -464,7 +473,7 @@ spending a live window on it. Computed on `2c-dev` only; no live data.
 
 **Decision (pre-registered).** 2c-B proceeds only if some block set clears
 G1–G5 in §2c.8 on `2c-dev`. Otherwise 2c-B stops, the null is written up in
-`docs/forecast-phase2c-report.md`, and only 2c-A ships. The block set that
+`docs/model/forecast-phase2c-report.md`, and only 2c-A ships. The block set that
 clears is frozen in `ml/artifacts_2c/scorecaster.json` before any live issue.
 
 ## 2c.7 Phase 2c-B — ex-ante risk (gated)
@@ -588,10 +597,10 @@ C0 residuals) and may be re-run only as a new protocol `2c-B'`.
    `intervals` in `fc/latest.json` and `fc/scores.json`; tests; confirm the
    worker needs no change.
 3. 2c-0: `ml/phase2c_ceiling.py` on `2c-dev` → `ml/artifacts_2c/ceiling.json`
-   and a section in `docs/forecast-phase2c-report.md`. Target 2027-01-10.
+   and a section in `docs/model/forecast-phase2c-report.md`. Target 2027-01-10.
 4. If 2c-0 clears: freeze `ml/artifacts_2c/scorecaster.json` (block set, model,
    τ, `q_ref`), implement `ml/phase2c_risk.py`, first live issue 2027-01-15.
-5. 90-day reads → `docs/forecast-phase2c-live.md`; apply the A and B gates.
+5. 90-day reads → `docs/model/forecast-phase2c-live.md`; apply the A and B gates.
 6. 2c-C (optional, after A1–A3 pass): display the 80 % interval and the flag in
    the landing Forecast section; separate change.
 

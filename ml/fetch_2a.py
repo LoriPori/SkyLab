@@ -164,7 +164,13 @@ def download(client, params, attempts=5, minutely_waits=8):
 
 
 def ensure_ghcnh(client, station, directory=GHCNH_DIR):
-    """Download any missing GHCNh parquet for the station's years."""
+    """Download any missing GHCNh parquet for the station's years.
+
+    Stations whose observations come from another source (source="iem", D12)
+    have no GHCNh files; iem_asos.py fetches them instead.
+    """
+    if station.get("source", "ghcnh") != "ghcnh":
+        return []
     written = []
     for year in years_for(station):
         path = Path(directory) / f"{station['ghcn_id']}_{year}.parquet"

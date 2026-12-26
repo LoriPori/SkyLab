@@ -1,6 +1,6 @@
 """WP6: train Phase 2a C4 candidates and freeze recipe.json.
 
-Plan WP6 (docs/forecast-phase2a-plan.md):
+Plan WP6 (docs/model/forecast-phase2a-plan.md):
   - LightGBM, L1 objective, one model per lead, GroupKFold by station for early
     stopping, capacity caps (num_leaves 15/31, min_data_in_leaf 500/1000/2000,
     lambda_l2 0/1/10, feature_fraction 0.6, bagging_fraction 0.8, seed 42).
@@ -110,7 +110,8 @@ def code_version():
 
 def recipe_fingerprint(recipe):
     """Deterministic hash of the frozen content (excludes created timestamp)."""
-    body = {k: v for k, v in recipe.items() if k not in ("created", "recipe_sha256", "elapsed_s")}
+    body = {k: v for k, v in recipe.items()
+            if k not in ("created", "recipe_sha256", "candidate_sha256", "elapsed_s")}
     return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
@@ -223,6 +224,72 @@ def dataset_parquet_sha256(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def refit_recipe(frame, recipe, n_boot=4000, save_models_to=None):
+    """Refit both leads with the FROZEN hyperparameters of `recipe` (no grid).
+
+    Weekly candidate workflow (D14): the feature set, target mode, per-lead
+    params and rounds come from the frozen recipe; only the training rows are
+    refitted on the current dataset.  The result is a candidate, never a
+    frozen recipe — `frozen` is False and `candidate_of` names the recipe — so
+    `phase2a_c4.load_recipe()` refuses it and nothing is promoted
+    automatically.  Returns (candidate_dict, {lead: fitted_booster}).
+    """
+    if not recipe.get("frozen"):
+        raise ValueError("refit_recipe requires a frozen recipe")
+    features = list(recipe["features"])
+    target_mode = recipe["target_mode"]
+    assert_selection_frame(frame)
+    assert_features_allowed(features)
+    train_df = frame[frame["partition"].isin(("train", "select"))].reset_index(drop=True)
+    if set(train_df["lead"].unique()) != {1, 2}:
+        raise ValueError("training frame must contain both leads 1 and 2")
+    from phase2a_experiments import fit_one
+    leads_out, models = {}, {}
+    for lead in (1, 2):
+        frozen_lead = recipe["leads"][str(lead)]
+        params = lgb_params(frozen_lead["params"])
+        rounds = int(frozen_lead["rounds"])
+        sub = train_df[train_df["lead"] == lead].reset_index(drop=True)
+        loso_df, _ = loso_predict(sub, features, target_mode, params=params, rounds=rounds)
+        loso_rep = loso_report(loso_df, n_boot=n_boot)[str(lead)]
+        booster = fit_one(params, features, sub, target_mode, max_rounds=rounds)
+        model_file = model_sha = None
+        if save_models_to is not None:
+            path = Path(save_models_to) / f"c4_lead{lead}.txt"
+            booster.save_model(str(path))
+            model_file = path.name
+            model_sha = hashlib.sha256(path.read_bytes()).hexdigest()
+        ov = loso_rep["overall"]
+        leads_out[str(lead)] = {
+            "params": frozen_lead["params"], "rounds": rounds,
+            "loso_mae": ov["mae_model"], "c0_mae": ov["mae_c0"],
+            "loso_skill_vs_c0": ov["skill_vs_c0"],
+            "loso_skill_ci": [ov["skill_ci_lo"], ov["skill_ci_hi"]],
+            "by_set": loso_rep["by_set"],
+            "by_station": loso_rep["by_station"],
+            "model_file": model_file, "model_sha256": model_sha,
+        }
+        models[lead] = booster
+    ok = passes_gate(leads_out["1"]["loso_skill_vs_c0"], leads_out["2"]["loso_skill_vs_c0"])
+    candidate = {
+        "recipe": "C4-candidate", "candidate": True, "frozen": False,
+        "null_recipe": not ok, "candidate_of": recipe.get("recipe_sha256"),
+        "created": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "target_mode": target_mode, "features": features,
+        "categorical_features": ["region"] if "region" in features else [],
+        "selection": {
+            "method": "refit with frozen hyperparameters (weekly candidate workflow, D14)",
+            "gate_rule": "LOSO skill vs C0 >= 10% on one lead and >= 0% on the other",
+            "gate_pass": ok},
+        "leads": leads_out,
+        "n_bootstrap": n_boot,
+        "seed": SEED,
+        "code_version": code_version(),
+    }
+    candidate["candidate_sha256"] = recipe_fingerprint(candidate)
+    return candidate, models
+
+
 def main():
     import sys
     from phase2a_experiments import set_threads
@@ -246,6 +313,30 @@ def main():
           f"features {len(columns)} (from {block_name})", flush=True)
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
     cache_dir = ROOT / "data" / "wp6_progress"
+    if "--refit-from" in sys.argv:
+        # Weekly candidate: refit the frozen recipe's hyperparameters, never
+        # touch artifacts_2a/recipe.json (D14).
+        from pathlib import Path as _Path
+        recipe_path = _Path(sys.argv[sys.argv.index("--refit-from") + 1])
+        out_dir = ARTIFACTS / "candidate"
+        if "--out-dir" in sys.argv:
+            out_dir = _Path(sys.argv[sys.argv.index("--out-dir") + 1])
+        out_dir.mkdir(parents=True, exist_ok=True)
+        recipe = json.loads(recipe_path.read_text(encoding="utf-8"))
+        candidate, _ = refit_recipe(train_df, recipe, n_boot=n_boot, save_models_to=out_dir)
+        candidate["dataset_2a_sha256"] = config.get("dataset_2a_sha256")
+        candidate["dataset_file_sha256"] = dataset_parquet_sha256(dataset_path)
+        candidate["feature_block_used"] = recipe.get("feature_block_used", block_name)
+        candidate["elapsed_s"] = round(time.time() - t0, 1)
+        candidate["candidate_sha256"] = recipe_fingerprint(candidate)
+        (out_dir / "candidate.json").write_text(
+            json.dumps(candidate, indent=1, allow_nan=False), encoding="utf-8")
+        print(f"candidate of {candidate['candidate_of']}: gate={candidate['selection']['gate_pass']} "
+              f"skill L1={candidate['leads']['1']['loso_skill_vs_c0']:.3%} "
+              f"L2={candidate['leads']['2']['loso_skill_vs_c0']:.3%} "
+              f"sha={candidate['candidate_sha256']} elapsed={candidate['elapsed_s']}s "
+              f"-> {out_dir}", flush=True)
+        return
     if "--select-only" in sys.argv:
         vm = sys.argv[sys.argv.index("--variant") + 1]
         lead = int(sys.argv[sys.argv.index("--lead") + 1])

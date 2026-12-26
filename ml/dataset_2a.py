@@ -33,6 +33,7 @@ from fetch_2a import RAW_2A, ROOT, load_registry
 from guards_2a import assert_trainable, local_date
 
 RAW_GHCNH = ROOT / "data" / "raw" / "ghcnh"
+RAW_IEM = ROOT / "data" / "raw_2a" / "iem"
 V1_DATASET = ROOT / "data" / "dataset.parquet"
 TARGET_DIR = ROOT / "data"
 ARTIFACTS = ROOT / "artifacts_2a"
@@ -302,6 +303,12 @@ def parity_with_v1(frame, path=V1_DATASET):
             "bias_30d_hour": float((m["bias_30d_hour"] - m["bias_30d_hour_ref"]).abs().max())}
 
 
+def observation_paths(station, years, raw_ghcnh=RAW_GHCNH, raw_iem=RAW_IEM):
+    """Raw observation parquet paths for a registry row, by its `source`."""
+    directory = Path(raw_iem) if station.get("source") == "iem" else Path(raw_ghcnh)
+    return [directory / f"{station['ghcn_id']}_{y}.parquet" for y in years]
+
+
 def build_dataset(normals=None, directory=RAW_2A, registry=None, anom_mode="issue_cutoff",
                   train_start=TRAIN_START_2A):
     """Build all stations from local files.
@@ -317,8 +324,7 @@ def build_dataset(normals=None, directory=RAW_2A, registry=None, anom_mode="issu
     for s in registry:
         sid = s["ghcn_id"]
         years = [2024, 2025, 2026] if s["role"] == "train" else [2026]
-        observations[sid] = load_observations(
-            [RAW_GHCNH / f"{sid}_{y}.parquet" for y in years])
+        observations[sid] = load_observations(observation_paths(s, years))
         forecasts[sid] = load_forecast_set(sid, models_for(s["region"]), directory)
         if normals is not None:
             ts_index = observations[sid].index.union(
@@ -353,18 +359,13 @@ def frame_hash(frame):
         index=False).values.tobytes()).hexdigest()
 
 
-def main():
-    import sys
-    from normals import SOURCES  # noqa: F401  (confirms normals module import)
-    path = None
-    if "--normals" in sys.argv:
-        path = Path(sys.argv[sys.argv.index("--normals") + 1])
-    elif (TARGET_DIR / "normals.parquet").exists():
-        path = TARGET_DIR / "normals.parquet"
-    normals = pd.read_parquet(path) if path is not None else None
-    anom_mode = "issue_cutoff"
-    if "--anom-mode" in sys.argv:
-        anom_mode = sys.argv[sys.argv.index("--anom-mode") + 1]
+def build_and_write(normals_path=None, anom_mode="issue_cutoff"):
+    """Build the dataset, write data/dataset_2a.parquet and the JSON artifacts.
+
+    Returns (payload, frame).  Used by main() and the weekly workflow.
+    """
+    normals = (pd.read_parquet(normals_path)
+               if normals_path is not None and Path(normals_path).exists() else None)
     out = build_dataset(normals=normals, anom_mode=anom_mode)
     write_parquet(out, TARGET_DIR / "dataset_2a.parquet")
     payload = {"rows": len(out), "sha256": frame_hash(out),
@@ -375,6 +376,21 @@ def main():
     config.update({"dataset_2a_sha256": payload["sha256"], "dataset_2a_rows": payload["rows"],
                    "anom_mode": anom_mode, "normals_in_dataset": bool(normals is not None)})
     config_path.write_text(json.dumps(config, indent=1), encoding="utf-8")
+    return payload, out
+
+
+def main():
+    import sys
+    from normals import SOURCES  # noqa: F401  (confirms normals module import)
+    path = None
+    if "--normals" in sys.argv:
+        path = Path(sys.argv[sys.argv.index("--normals") + 1])
+    elif (TARGET_DIR / "normals.parquet").exists():
+        path = TARGET_DIR / "normals.parquet"
+    anom_mode = "issue_cutoff"
+    if "--anom-mode" in sys.argv:
+        anom_mode = sys.argv[sys.argv.index("--anom-mode") + 1]
+    payload, out = build_and_write(normals_path=path, anom_mode=anom_mode)
     print(out.groupby(["partition", "set", "lead"]).size().to_string())
     print(json.dumps(payload))
 

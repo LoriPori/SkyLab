@@ -1,7 +1,7 @@
 # SkyLab Forecast — Phase 2a implementation plan
 
-25 December 2026 · companion to `docs/forecast-phase2a.md` (charter) and
-`docs/skycast-v1.md` (technical model card)
+25 December 2026 · companion to `docs/model/forecast-phase2a.md` (charter) and
+`docs/model/skycast-v1.md` (technical model card)
 
 This plan turns the 2a charter into work packages: what is built, in which
 order, with which acceptance checks. 2a is a development phase — it ships
@@ -69,7 +69,9 @@ Selection rule (same as Phase 1): ≥ 18 valid hours/day on average in 2024,
 > four charter mainland sites and every other mainland candidate fail the
 > coverage rule (see D6); the five island sites pass. The registry is
 > therefore 19 `pt_live` + 5 island `train` = 24 stations. §3 WP1 and §8
-> record the measured numbers.
+> record the measured numbers. **Later (D12):** Lisboa Portela is added from
+> the IEM ASOS archive as `IEMLPPT` (train-role) → 25 stations; C4 was frozen
+> before that and still uses the 24-station dataset.
 
 ## 3. Work packages
 
@@ -92,7 +94,8 @@ Selection rule (same as Phase 1): ≥ 18 valid hours/day on average in 2024,
 - Acceptance: every kept station has a GHCNh id that returns 2024–2026 data;
   the coverage table shows ≥ 18 h/day; exclusions are listed with their
   reason.
-- **Status: done, one decision open (D6).** Output: 24 stations in
+- **Status: done (D6 cleared: drop the four mainland sites; later D12 adds
+  `IEMLPPT` → 25 stations).** Output: 24 stations in
   `ml/stations_2a.csv` (19 `pt_live` + 5 island `train`: Lajes `POI0000LPLA`,
   Madeira `POI0000LPMA`, Ponta Delgada `POI0000LPPD`, Porto Santo
   `POMU0068524`, Santa Maria `POMU0068515`; 23.5–23.9 h/day in all three
@@ -113,7 +116,8 @@ Selection rule (same as Phase 1): ≥ 18 valid hours/day on average in 2024,
   per model; `--derive-only` recomputes the feature block from the saved
   measurements without a request.
 - `ml/fetch_2a.py` → `ml/data/raw_2a/openmeteo/<ghcn_id>_<model>.json` (72
-  files: 24 stations × 3 models) and `ml/data/raw/ghcnh/` (already there from
+  files: 24 stations × 3 models; 75 with `IEMLPPT` after D12) and
+  `ml/data/raw/ghcnh/` (already there from
   WP1/Phase 1; the script fills any gap). Variables come from the probe
   whitelist: GFS carries the 8 confirmed fields, ECMWF and ICON carry 2 m
   temperature only (charter §5). The fetch is quota-aware and resumable.
@@ -412,7 +416,7 @@ Selection rule (same as Phase 1): ≥ 18 valid hours/day on average in 2024,
 
 - `ml/phase2a_c4.py`: issue-time predictor for C4 (same inputs as `predict.py`
   plus the new feeds), deterministic; tests for parity and determinism.
-- `docs/forecast-phase2b-protocol.md`: C4 added to Part I §5, the new sources
+- `docs/model/forecast-phase2b-protocol.md`: C4 added to Part I §5, the new sources
   to §3, entry in the deviation log; gates H1–H4 and L1–L4 unchanged.
 - Acceptance: recipe hash; 2b amended before any 2b computation.
 - **WP7 done (25 Dec, 21:55 UTC):** `ml/phase2a_c4.py` (+4 tests in
@@ -431,7 +435,7 @@ Selection rule (same as Phase 1): ≥ 18 valid hours/day on average in 2024,
     predictions equal applying the frozen booster directly on full-history
     features; on real `dataset_2a.parquet` dev rows max |C4 − direct| = **0.0**
     and all finite.
-  - **`docs/forecast-phase2b-protocol.md` amended (Part I only, Part II
+  - **`docs/model/forecast-phase2b-protocol.md` amended (Part I only, Part II
     untouched):** §3 Phase 2a sources addendum (12 train-role stations incl. 5
     islands, multi-model previous-runs, ERA5-Land/ERA5 normals, 90 m DEM
     terrain, GHCNh lag/D11), §5 **C4** added with features/params/rounds/
@@ -450,9 +454,9 @@ Selection rule (same as Phase 1): ≥ 18 valid hours/day on average in 2024,
 
 ### WP9 — Report (0.5 day)
 
-- `docs/forecast-phase2a-report.md`: experiment table, ablation, LOSO results,
+- `docs/model/forecast-phase2a-report.md`: experiment table, ablation, LOSO results,
   what was frozen, what failed, what is deferred.
-- **WP9 done (25 Dec):** report written (`docs/forecast-phase2a-report.md`):
+- **WP9 done (25 Dec):** report written (`docs/model/forecast-phase2a-report.md`):
   outcome and frozen recipe hashes, D1–D11, data/feature whitelist findings,
   dataset checks, normals/terrain, WP5 E0–E6 table with hypothesis verdicts,
   WP6 variant comparison and per-station LOSO (incl. Porto Santo −6.2 %/−9.3 %
@@ -480,10 +484,14 @@ Selection rule (same as Phase 1): ≥ 18 valid hours/day on average in 2024,
 
 Total ≈ 10 working days on the critical path; WP4 and WP8 can run in parallel.
 
-Progress: WP0–WP7 done (C4 frozen: recipe sha `2122af6c…`, LOSO skill +15.26 % /
+Progress: WP0–WP9 done (C4 frozen: recipe sha `2122af6c…`, LOSO skill +15.26 % /
 +15.14 % vs C0; 2b protocol amended before any 2b computation; all tests
-green). WP8 blocked on IPMA access; WP9 report (`docs/forecast-phase2a-report.md`)
-is the remaining 2a deliverable. Decisions D1–D11 all cleared by the owner.
+green; report `docs/model/forecast-phase2a-report.md`). WP8 blocked on IPMA access.
+Decisions D1–D11 cleared by the owner. **Post-2a addendum (25 Dec 2026,
+D12–D15):** Lisboa Portela recovered from IEM ASOS as the 25th station
+(`IEMLPPT`, train-role) and the dataset rebuilt (`00297ce7…`) with C4 left
+frozen for Phase 2b; hourly IPMA `observations.json` archive and weekly
+candidate refit workflows added (see §"Post-2a addendum" below).
 
 ## 5. Test plan
 
@@ -549,6 +557,10 @@ the ISD bucket has no 2026 partition.
 - **D6 answer: drop the four sites for 2a.** The registry stays at 19 live +
   5 island stations. Mainland density is deferred to IPMA (WP8); 2a does not
   wait for it.
+  - *Reopened for Lisboa Portela only (25 Dec 2026, D12):* the site is recovered
+    from the IEM ASOS archive (NOAA/NWS routine hourly METARs, 24.0 / 23.8 /
+    23.9 h/day in 2024–2026) as `IEMLPPT`, train-role mainland. Sintra,
+    Alverca, Ota and Évora remain dropped.
 - **D7 answer: keep the five islands only.** Horta (15.46 / 17.48 / 20.52
   h/day) is not admitted by exception; Corvo, Graciosa, São Jorge, Pico and
   Angra (2026-only, 13–17 h/day) are not used, not even as dev sites.
@@ -584,9 +596,47 @@ and are applied as defaults in `ml/dataset_2a.py` (with tests):
 | D10 | Region encoding: 3-value `region` or binary island flag? | **3-value `region` (`mainland`, `azores`, `madeira`)** — separates the two archipelagos (which our climate check showed differ by ~7 RH points on average); encode as a categorical feature in training. |
 | D11 | Anomaly-lag timestamp vs GHCNh's 3-day observation lag | **`issue_cutoff` (`valid − (lead + 3) d` = `issue − LAG_DAYS`)** for `obs_anom_lag1` and `nbr_anom` — the freshest observation published at issue time, identical cutoff to `bias_30d`. Literal `t − 3 d` would read observations 1–2 days newer than available at issue time. Leak-free default (`anom_mode="issue_cutoff"`); `"t_minus_3"` kept only for diagnostic comparison. |
 
+### Post-2a addendum — cleared 25 Dec 2026 (D12–D15)
+
+Raised by the owner after WP9 ("build both A and B; weekly training through a
+workflow"), cleared before implementation:
+
+| # | Decision | Cleared answer (applied) |
+|---|---|---|
+| D12 | Add Lisboa Portela from IEM ASOS as the 25th station, but C4 was frozen for Phase 2b the same day (live window opens 2026-12-26 00:00 UTC) | **Keep C4 frozen; train candidates.** `IEMLPPT` joins the registry (train-role, `pt_new`, mainland, `source=iem`); `dataset_2a.parquet` is rebuilt (new hash `00297ce7…`) and documented as a deviation. The frozen recipe `2122af6c…` and its boosters are untouched and remain the C4 evaluated by 2b; the 25-station dataset feeds only the weekly candidate. |
+| D13 | Where the hourly IPMA archive and weekly training outputs live | **Supabase bucket `gfs`**, prefixes `ipma/` and `ml/` (existing `SUPABASE_URL` / `SUPABASE_SERVICE_KEY`; same public bucket as `fc/`). |
+| D14 | What the weekly workflow runs | **Refit with frozen hyperparameters**: tests, rebuild dataset, refit both leads with the frozen C4 params/rounds (`train_2a.refit_recipe`), publish candidate recipe + LOSO metrics. No grid re-selection; candidate is never promoted automatically (`frozen=false`, `candidate_of=2122af6c…`). |
+| D15 | How CI gets the git-ignored training inputs | **Cache in Supabase**: `ml/cache/inputs.tar.gz` (GHCNh, Open-Meteo previous-runs, IEM LPPT, normals, frozen boosters) via `sync_cache.py`; seeded once by dispatching the workflow with `seed_cache=true`. |
+
+Delivered with D12–D15:
+
+- `ml/iem_asos.py` → `ml/data/raw_2a/iem/IEMLPPT_{2024,2025,2026}.parquet` +
+  `artifacts_2a/iem_lppt.json` (provenance, coverage, 1 °C METAR resolution
+  caveat). `stations_2a.py` adds the `IEM_STATIONS` row and the recovery note
+  on the GHCNh exclusion (`POU00008536`); `fetch_2a.ensure_ghcnh` skips
+  `source=iem`; `dataset_2a.observation_paths` routes observations by source.
+  LPPT inputs: 3 Open-Meteo files (elevation 123 m, 26,088 h), ERA5-Land
+  normals (Jan 10.5 °C, Jul 21.5 °C), terrain grid_elev 120 m, elev_diff 3.0,
+  relief_5km 48.3. Dataset: 559,252 rows (+33,236 LPPT; train 15,934,
+  select 8,682, dev 8,620; no dev2), 0 nulls in core features; the k=4
+  neighbour anomaly of 5 Lisbon-area stations now includes LPPT (documented
+  in the report). `dataset_2a_sha256 00297ce7…`, file sha `3f0a1d1f…`.
+- `ml/ipma_archive.py` + `.github/workflows/ipma-archive.yml` (hourly at :17):
+  `observations.json` → one Parquet per UTC day under `ipma/observations/`,
+  `ipma/stations.json`, `ipma/latest.json`; −99.0 → NULL; idempotent
+  (de-dup on station × hour); attribution "Fonte: IPMA".
+- `ml/train_2a.py --refit-from` / `refit_recipe`; `ml/weekly_retrain.py`
+  (`refresh` / `rebuild` / `publish` / `all`); `ml/sync_cache.py` (`push` /
+  `pull`); `.github/workflows/train-weekly.yml` (Mondays 03:15 UTC +
+  `workflow_dispatch` with `refresh_observations` and `seed_cache` inputs).
+  Candidate published to `ml/candidates/<UTC stamp>/` + `ml/latest.json`.
+  Local end-to-end refit on the 25-station dataset: gate pass, LOSO skill
+  +15.78 % / +15.37 % (LPPT held out: +19.7 % / +19.8 %), 66 s; candidate sha
+  `7324df77…`.
+
 ## 9. Definition of done for 2a
 
 - `ml/artifacts_2a/recipe.json` frozen (or a documented null).
-- `docs/forecast-phase2a-report.md` written with every block's result.
+- `docs/model/forecast-phase2a-report.md` written with every block's result.
 - 2b amended with C4 and the new sources, before any 2b computation.
 - No change to the live pipeline (`predict.py`, `verify.py`, `fc/` payloads).

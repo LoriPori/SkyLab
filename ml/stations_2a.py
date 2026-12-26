@@ -7,7 +7,7 @@ measures coverage (valid hours per day) and writes:
   ml/stations_2a.csv                 registry: 19 live + kept new stations
   ml/artifacts_2a/stations_2a.json   coverage table, every exclusion with reason
 
-Rule (docs/forecast-phase2a-plan.md, WP1): a new station is kept when it has
+Rule (docs/model/forecast-phase2a-plan.md, WP1): a new station is kept when it has
 >= 18 valid hours/day on average in 2024, 2025 and 2026, with the same
 temperature range rule as dataset.load_observations (-30..50 C). The 12 live
 test-only stations are kept whatever their coverage: they are already in the
@@ -77,9 +77,25 @@ DUPLICATES = {
 
 ACCENTS = {"Evora": "Évora", "Braganca": "Bragança", "Sao Jorge": "São Jorge"}
 
+# GHCNh candidate recovered from another source (D12, cleared 2026-12-25):
+# Lisboa Portela has no GHCNh parquet (POU00008536 is 404), so its hourly
+# METARs come from the IEM ASOS archive as station IEMLPPT.  Registry rows for
+# these sites are added in main() after the GHCNh loop, and the GHCNh exclusion
+# reason notes the recovery.
+IEM_STATIONS = [
+    {
+        "ghcn_id": "IEMLPPT", "icao": "LPPT", "name": "Lisboa Portela",
+        "lat": 38.781, "lon": -9.136, "elevation": 123.0, "coast_km": 2.8,
+        "ipma_id": "", "role": "train", "set": "pt_new", "region": "mainland",
+        "source": "iem", "note": "iem_asos; 1 C resolution",
+    },
+]
+RECOVERED = {"POU00008536": "IEMLPPT"}
+
 FIELDS = ["ghcn_id", "icao", "name", "lat", "lon", "elevation", "coast_km",
           "ipma_id", "role", "note", "h2024", "h2025", "h2026",
-          "set", "region", "source", "hpd2024", "hpd2025", "hpd2026"]
+          "set", "region", "source", "hpd2024", "hpd2025", "hpd2026",
+          "grid_elev", "elev_diff", "relief_5km"]
 
 
 def get(client, url, params=None, attempts=5):
@@ -116,17 +132,26 @@ def classify(lat, lon):
     return "pt_new", "mainland"
 
 
-def coverage(path):
-    """Valid hours and newest timestamp in a GHCNh parquet, or (0, None)."""
+def coverage(path, end=None):
+    """Valid hours and newest timestamp in a GHCNh parquet, or (0, None).
+
+    `end` (a date) caps the rows considered, exclusive at 00:00 UTC; used to
+    keep 2026 coverage inside the live cutoff even if the file runs further.
+    """
     if not path.exists():
         return 0, None
-    query = """
+    where = "TRY_CAST(temperature AS DOUBLE) BETWEEN -30 AND 50"
+    params = [str(path)]
+    if end is not None:
+        where += ' AND TRY_CAST("DATE" AS TIMESTAMP) < ?'
+        params.append(datetime(end.year, end.month, end.day))
+    query = f"""
         SELECT count(DISTINCT date_trunc('hour', TRY_CAST("DATE" AS TIMESTAMP))),
                max(TRY_CAST("DATE" AS TIMESTAMP))
         FROM read_parquet(?)
-        WHERE TRY_CAST(temperature AS DOUBLE) BETWEEN -30 AND 50
+        WHERE {where}
     """
-    hours, newest = connect().execute(query, [str(path)]).fetchone()
+    hours, newest = connect().execute(query, params).fetchone()
     return int(hours or 0), newest
 
 
@@ -207,11 +232,31 @@ def main():
                 kept_new.append((r, stats))
             else:
                 worst = min(YEARS, key=lambda y: stats[y]["hpd"])
+                reason = f"coverage {stats[worst]['hpd']} h/day in {worst} (< {MIN_HPD})"
+                if sid in RECOVERED:
+                    reason += f"; recovered via IEM ASOS as {RECOVERED[sid]}"
                 excluded.append({
-                    "ghcn_id": sid, "name": name,
-                    "reason": f"coverage {stats[worst]['hpd']} h/day in {worst} (< {MIN_HPD})",
+                    "ghcn_id": sid, "name": name, "reason": reason,
                     "stats": stats})
             print(f"{'keep' if ok else 'drop'} {sid:<14} {name[:28]:<28} "
+                  + " ".join(f"{y}:{stats[y]['hpd']:5.1f}" for y in YEARS))
+
+    iem_stats = {}
+    if IEM_STATIONS:
+        import iem_asos
+        with httpx.Client(timeout=180, follow_redirects=True) as client:
+            iem_asos.ensure(client)
+        for station in IEM_STATIONS:
+            sid = station["ghcn_id"]
+            stats = {}
+            for year in YEARS:
+                path = iem_asos.raw_path(year)
+                cap = date(2026, 12, 22) if year == 2026 else None
+                hours, newest = coverage(path, end=cap)
+                days = expected_days(year, newest)
+                stats[year] = {"hours": hours, "days": days, "hpd": hpd(hours, days)}
+            iem_stats[sid] = stats
+            print(f"keep {sid:<14} {station['name'][:28]:<28} "
                   + " ".join(f"{y}:{stats[y]['hpd']:5.1f}" for y in YEARS))
 
     out = []
@@ -227,6 +272,7 @@ def main():
             "hpd2024": hpd(int(row["h2024"]), 366) if row.get("h2024") else "",
             "hpd2025": hpd(int(row["h2025"]), 365) if row.get("h2025") else "",
             "hpd2026": hpd(int(row["h2026"]), 355) if row.get("h2026") else "",
+            "grid_elev": "", "elev_diff": "", "relief_5km": "",
         })
     for r, stats in kept_new:
         sid = r["GHCN_ID"]
@@ -244,6 +290,25 @@ def main():
             "set": station_set, "region": region, "source": "ghcnh",
             "hpd2024": stats[2024]["hpd"], "hpd2025": stats[2025]["hpd"],
             "hpd2026": stats[2026]["hpd"],
+            "grid_elev": "", "elev_diff": "", "relief_5km": "",
+        })
+    for station in IEM_STATIONS:
+        sid = station["ghcn_id"]
+        stats = iem_stats[sid]
+        out.append({
+            "ghcn_id": sid, "icao": station["icao"], "name": station["name"],
+            "lat": f"{station['lat']:.4f}", "lon": f"{station['lon']:.4f}",
+            "elevation": f"{station['elevation']:.1f}",
+            "coast_km": f"{station['coast_km']:.1f}",
+            "ipma_id": station["ipma_id"], "role": station["role"],
+            "note": station["note"],
+            "h2024": stats[2024]["hours"], "h2025": stats[2025]["hours"],
+            "h2026": stats[2026]["hours"],
+            "set": station["set"], "region": station["region"],
+            "source": station["source"],
+            "hpd2024": stats[2024]["hpd"], "hpd2025": stats[2025]["hpd"],
+            "hpd2026": stats[2026]["hpd"],
+            "grid_elev": "", "elev_diff": "", "relief_5km": "",
         })
 
     out.sort(key=lambda r: ({"pt_live": 0, "pt_new": 1, "island": 2}[r["set"]], r["name"]))
@@ -259,6 +324,7 @@ def main():
         "kept": [r["ghcn_id"] for r in out],
         "excluded": excluded,
         "coverage": table,
+        "iem": {s["ghcn_id"]: iem_stats[s["ghcn_id"]] for s in IEM_STATIONS},
     }
     (ARTIFACTS / "stations_2a.json").write_text(
         json.dumps(payload, indent=1, default=str), encoding="utf-8")

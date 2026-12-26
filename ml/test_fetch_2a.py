@@ -94,11 +94,17 @@ def test_models_for_region():
 
 def test_registry_is_fully_covered_by_the_model_map():
     rows = load_registry()
-    assert len(rows) == 24
+    assert len(rows) == 25
     assert {r["region"] for r in rows} == set(MODELS_BY_REGION)
     for row in rows:
         models = models_for(row["region"])
         assert len(models) == 3 and len(set(models)) == 3
+
+
+def test_ensure_ghcnh_skips_iem_stations():
+    from fetch_2a import ensure_ghcnh
+    station = {"ghcn_id": "IEMLPPT", "role": "train", "source": "iem"}
+    assert ensure_ghcnh(None, station) == []   # no client call, no GHCNh files
 
 
 def test_summarise_counts_holes_and_leading_nulls():

@@ -4,6 +4,15 @@
 Every number below was produced by the scripts in `ml/` on the dataset built in
 Phase 1 (`ml/data/dataset.parquet`, 367,888 rows).
 
+> **Subsequent work (25 December 2026).** Phase 2a froze **C4** — LightGBM on
+> top of the shipping baseline (`gfs_temp + bias_30d_hour`), 41 features, 12
+> train-role stations (7 `pt_live` + 5 islands; Lisboa Portela added later via
+> IEM ASOS, D12) — at LOSO skill **+15.26 % / +15.14 %** vs baseline 2
+> (`recipe_sha256 2122af6c…`). C4 is a Phase 2b challenger, not a v2: the
+> shipping model is still baseline 2 and every number in this report is
+> unchanged. Full results: `docs/model/forecast-phase2a-report.md`; post-2a hourly
+> IPMA archive and weekly candidate refit: §13 there.
+
 ---
 
 ## 0. Verdict

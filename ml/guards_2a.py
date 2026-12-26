@@ -1,6 +1,6 @@
 """Guards for Phase 2a: rows that must never enter a training or selection frame.
 
-Invariants (docs/forecast-phase2a-plan.md §1):
+Invariants (docs/model/forecast-phase2a-plan.md §1):
 
 - the 12 test-only stations of ``stations.csv`` are Phase 2b's unseen-12 group;
 - H2 2025 is Phase 2b's historical test;

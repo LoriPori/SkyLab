@@ -1,7 +1,8 @@
 # SkyLab Forecast — Phase 3 (automation)
 
-25 December 2026. Status: implemented and validated locally; waiting on the
-first GitHub Actions run and a Cloudflare worker deploy.
+25 December 2026. Status: live — first issue 2026-12-25 16:39 UTC (912 rows,
+302 fallbacks, `fc/latest.json`); the worker `/fc/*` routes still need a
+`wrangler deploy` (the landing falls back to the public bucket until then).
 
 ## What Phase 3 is
 
@@ -114,7 +115,7 @@ valid JSON with empty `overall` / `daily` / `stations`, so the app can treat
 ## To go live
 
 1. Commit `ml/publish.py`, `ml/predict.py`, `ml/verify.py`,
-   `ml/test_phase3.py`, `ml/README.md`, `docs/forecast-phase3.md`,
+   `ml/test_phase3.py`, `ml/README.md`, `docs/model/forecast-phase3.md`,
    `.github/workflows/forecast.yml` and `cloudflare/worker.js`; push.
 2. Run **Forecast — daily predict and score** once via *workflow_dispatch*
    (or wait for 23:30 UTC). Check the run log and
@@ -131,8 +132,26 @@ valid JSON with empty `overall` / `daily` / `stations`, so the app can treat
 - GHCNh has been running ~4 days behind at hour level (newest report 2026-12-21
   19:00 on 25 Dec), so the newest day of the window scores a day or two late;
   `verify.py` recomputes from scratch and picks it up automatically.
-- Phase 4 (landing section, radar switch, i18n, failure state, `sw.js` bump) is
-  not started; it reads only the two endpoints above.
+- Phase 4 (landing section) is implemented (`docs/model/forecast-phase4.md`); the
+  worker `/fc/*` routes still need `wrangler deploy`.
+
+## Related automation (25 December 2026)
+
+Phase 2a and its post-2a workflows run beside this daily job and do not change
+what it serves:
+
+- **C4** (`ml/artifacts_2a/recipe.json`, `recipe_sha256 2122af6c…`) is the
+  frozen Phase 2a challenger for Phase 2b; `predict.py` does not load any
+  LightGBM booster and serves baseline 2 only.
+- `.github/workflows/train-weekly.yml` (Mondays 03:15 UTC) rebuilds
+  `dataset_2a.parquet` from cached inputs and refits C4 with frozen
+  hyperparameters, publishing a candidate (`frozen=false`) under `ml/` in the
+  `gfs` bucket; it never modifies `recipe.json` or anything under `fc/`.
+- `.github/workflows/ipma-archive.yml` (hourly at :17 UTC) archives the open
+  IPMA `observations.json` (last 24 h) under `ipma/`; `verify.py` still scores
+  against GHCNh only.
+
+Details: `docs/model/forecast-phase2a-report.md` §13 and `ml/README.md`.
 
 <!--
 "Delay is the deadliest form of denial."

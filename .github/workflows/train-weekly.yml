@@ -1,0 +1,114 @@
+# Skylab Forecast · weekly candidate retrain (D14/D15).
+# Refits both C4 leads with the FROZEN hyperparameters of artifacts_2a/recipe.json
+# on the current 25-station dataset_2a.parquet and publishes the result as a
+# CANDIDATE under Supabase bucket gfs, prefix ml/ (candidates/<UTC stamp>/ +
+# latest.json). The frozen C4 recipe used by Phase 2b is never modified and a
+# candidate is never promoted automatically. Training rows come only from
+# train-role stations in the train+select partitions (guards unchanged, so a
+# weekly run cannot see H2 2025, test-role stations or the live window; while
+# the training window stays closed, a refit on unchanged data is byte-identical
+# and acts as a determinism check).
+#
+# Data: the git-ignored raw inputs + normals live in ml/cache/inputs.tar.gz
+# (sync_cache.py). Seed that cache once from the Actions tab by dispatching this
+# workflow with seed_cache=true (downloads GHCNh, Open-Meteo previous-runs with
+# quota waiting, IEM LPPT and builds ERA5-Land/ERA5 normals; ~1-2 h).
+permissions:
+  contents: read
+
+name: Train — weekly candidate refit (C4)
+on:
+  schedule:
+    - cron: '15 3 * * 1'
+  workflow_dispatch:
+    inputs:
+      refresh_observations:
+        description: 'Re-download GHCNh / IEM observations before rebuilding'
+        type: boolean
+        default: true
+      seed_cache:
+        description: 'One-off: download all raw inputs from source, build normals, push the ml/cache tarball'
+        type: boolean
+        default: false
+
+concurrency:
+  group: train-weekly
+  cancel-in-progress: false
+
+jobs:
+  seed:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.seed_cache }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install
+        working-directory: ml
+        run: uv sync --frozen --no-dev
+
+      - name: Fetch IEM LPPT and previous-runs archive (waits on hourly quota)
+        working-directory: ml
+        run: |
+          uv run --no-dev python iem_asos.py --refresh
+          uv run --no-dev python fetch_2a.py --wait
+
+      - name: Build normals (ERA5-Land, ERA5 fallback)
+        working-directory: ml
+        run: uv run --no-dev python normals.py
+
+      - name: Push cache to ml/cache/inputs.tar.gz
+        working-directory: ml
+        run: uv run --no-dev python sync_cache.py push
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+
+  retrain:
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.seed_cache) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install (dev dependencies for the test suite)
+        working-directory: ml
+        run: uv sync --frozen
+
+      - name: Pull cached raw inputs and normals
+        working-directory: ml
+        run: uv run python sync_cache.py pull
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+
+      - name: Refresh train-role observations
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.refresh_observations }}
+        working-directory: ml
+        run: uv run python weekly_retrain.py refresh
+
+      - name: Rebuild dataset_2a.parquet
+        working-directory: ml
+        run: uv run python weekly_retrain.py rebuild
+
+      # The frozen C4 boosters (artifacts_2a/c4_lead*.txt) are git-ignored and
+      # not in the repo checkout, so the frozen-artifact test is deselected in
+      # CI; it runs locally where the binaries exist.
+      - name: Tests
+        working-directory: ml
+        run: uv run pytest -q --deselect test_c4_2a.py::test_frozen_recipe_real_artifact_c4_predictions
+
+      - name: Refit candidate with frozen hyperparameters and publish
+        working-directory: ml
+        run: uv run python weekly_retrain.py publish
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}

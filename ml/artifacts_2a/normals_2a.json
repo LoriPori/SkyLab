@@ -1,7 +1,8 @@
 {
- "stations": 24,
- "rows": 210816,
+ "stations": 25,
+ "rows": 219600,
  "normals_source": {
+  "IEMLPPT": "era5-land",
   "POI0000LPBJ": "era5-land",
   "POI0000LPCS": "era5-land",
   "POI0000LPLA": "era5-land",

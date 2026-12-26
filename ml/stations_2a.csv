@@ -18,6 +18,7 @@ POM00008541,,Sines Montes Chaos,37.950,-8.867,103.0,1.1,,test,,,,4661,pt_live,ma
 POM00008551,,Viana do Castelo,41.633,-8.800,48.0,1.7,,test,,,,4640,pt_live,mainland,ghcnh,,,13.07,75.0,-27.0,29.35
 POMU0068566,LPVR,Vila Real,41.320,-7.730,479.0,79.0,,test,,,,4599,pt_live,mainland,ghcnh,,,12.95,625.0,-146.0,222.74
 POM00008560,,Viseu,40.717,-7.883,644.0,58.3,,test,,,,4252,pt_live,mainland,ghcnh,,,11.98,494.0,150.0,62.24
+IEMLPPT,LPPT,Lisboa Portela,38.7810,-9.1360,123.0,2.8,,train,iem_asos; 1 C resolution,8784,8688,8491,pt_new,mainland,iem,24.0,23.8,23.92,120.0,3.0,48.3
 POI0000LPLA,LPLA,Lajes,38.7618,-27.0908,54.9,1.2,,train,,8709,8699,8430,island,azores,ghcnh,23.8,23.83,23.75,106.0,-51.1,110.64
 POI0000LPMA,LPMA,Madeira,32.6979,-16.7745,58.5,0.4,,train,,8725,8717,8459,island,madeira,ghcnh,23.84,23.88,23.83,189.0,-130.5,206.55
 POI0000LPPD,LPPD,Ponta Delgada,37.7412,-25.6979,78.9,0.3,,train,,8693,8592,8445,island,azores,ghcnh,23.75,23.54,23.79,0.0,78.9,114.06

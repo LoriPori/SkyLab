@@ -327,3 +327,13 @@ def test_verify_gfs_parity(tmp_path):
     assert out["common_hours"] == 2
     assert out["temperature_2m_previous_day1"] == 1
     assert out["temperature_2m_previous_day2"] == 0
+
+
+def test_observation_paths_by_source(tmp_path):
+    from dataset_2a import observation_paths
+    ghcnh = {"ghcn_id": "POI0000LPBJ", "source": "ghcnh"}
+    iem = {"ghcn_id": "IEMLPPT", "source": "iem"}
+    p1 = observation_paths(ghcnh, [2024], raw_ghcnh=tmp_path / "g", raw_iem=tmp_path / "i")
+    p2 = observation_paths(iem, [2024], raw_ghcnh=tmp_path / "g", raw_iem=tmp_path / "i")
+    assert p1[0] == tmp_path / "g" / "POI0000LPBJ_2024.parquet"
+    assert p2[0] == tmp_path / "i" / "IEMLPPT_2024.parquet"

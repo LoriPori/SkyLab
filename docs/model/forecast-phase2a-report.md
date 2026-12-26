@@ -5,6 +5,12 @@ Prepared before any Phase 2b computation: no 2b test (H2 2025) or live-window
 (2026-12-26 →) scoring has been run, and no live pipeline file (`predict.py`,
 `verify.py`, `fc/` payloads) was changed.
 
+> **Addendum (same day, after the freeze):** §13 records D12–D15 — Lisboa
+> Portela recovered from IEM ASOS as `IEMLPPT` (25th station, train-role), the
+> dataset rebuilt (`00297ce7…`), the hourly IPMA archive and the weekly
+> candidate refit workflow. C4 (`recipe_sha256 2122af6c…`) and every number in
+> §1–§12 are unchanged.
+
 ## 1. Outcome
 
 **C4 is frozen and passes the pre-declared gate on leave-one-station-out (LOSO)
@@ -25,11 +31,12 @@ evaluation over the 12 train-role stations (`train` + `select`, 270,288 rows).**
 | Dataset | `ml/data/dataset_2a.parquet`, 526,016 rows; sha `4de70fad…` (file `b5c8026d…`) |
 | Code | git HEAD `f52bccb8…`; sha256 of 2a source files in recipe |
 | Predictor | `ml/phase2a_c4.py` (issue-time, deterministic; parity max diff 0.0 on real dev rows) |
-| 2b protocol | `docs/forecast-phase2b-protocol.md` amended (Part I §3, §5, §12, §13) before any 2b computation; gates unchanged |
+| 2b protocol | `docs/model/forecast-phase2b-protocol.md` amended (Part I §3, §5, §12, §13) before any 2b computation; gates unchanged |
 
-Tests: **122 passed** across `ml/` (v1 tests + 2a tests: WP0 guards, WP1
-registry, WP2 fetch/probe, WP3 dataset, WP4 normals/terrain, WP5 experiments,
-WP6 training, WP7 C4 predictor).
+Tests: **122 passed** across `ml/` at the freeze (v1 tests + 2a tests: WP0
+guards, WP1 registry, WP2 fetch/probe, WP3 dataset, WP4 normals/terrain, WP5
+experiments, WP6 training, WP7 C4 predictor); **139 passed** after the post-2a
+addendum (§13.4).
 
 ## 2. Decisions cleared by the owner (D1–D11)
 
@@ -65,7 +72,8 @@ Deviations recorded (details in the plan and in protocol §12):
 - **24 stations** (`ml/stations_2a.csv`): 19 `pt_live` (7 train-role + 12
   test-role) + 5 island train-role (Lajes, Madeira, Ponta Delgada, Porto Santo,
   Santa Maria) = **12 train-role, 12 test-role**. The 12 test-role stations
-  never enter training, early stopping or selection.
+  never enter training, early stopping or selection. (25 stations after D12:
+  `IEMLPPT` is added as a 13th train-role station — see §13.1.)
 - 52 exclusions in the registry artifact: 31 coverage, 17 duplicates, 4 foreign.
 - **Open-Meteo previous-runs archive (2024-01-01 → 2026-12-22), 72 files
   (61.7 MB), verified (`ml/artifacts_2a/fetch_report.json`, `ok: true`):**
@@ -218,7 +226,7 @@ sha256s, dataset sha (`4de70fad…`), dataset file sha (`b5c8026d…`), git head
   temp_hat, temp, fallback`), `live_request_params` (per-region previous-runs
   requests). Tests: feature parity window vs full history, prediction parity,
   determinism, C0 rule, per-region params, real-artifact check (max diff 0.0).
-- `docs/forecast-phase2b-protocol.md`: Part I §3 addendum (C4 sources), §5 C4
+- `docs/model/forecast-phase2b-protocol.md`: Part I §3 addendum (C4 sources), §5 C4
   entry (features, params, rounds, hashes, LOSO skill), §12 deviation log,
   §13 decision record. Part II (2c) untouched. Gates H1–H4 and L1–L4 unchanged.
 - Live pipeline untouched: `predict.py`, `verify.py`, `fc/` payloads unchanged.
@@ -284,4 +292,105 @@ uv run pytest -q                            # 122 tests
 | `ml/artifacts_2a/normals_2a.json` | WP4 normals summary, sources, spot checks, licence |
 | `ml/artifacts_2a/experiments.json` | WP5 E0–E6 LOSO tables with bootstrap CIs |
 | `ml/artifacts_2a/recipe.json`, `c4_lead1.txt`, `c4_lead2.txt` | WP6 frozen C4 (models git-ignored) |
+| `ml/artifacts_2a/iem_lppt.json` | D12 IEM ASOS provenance, conversions, coverage for `IEMLPPT` |
 | `ml/data/dataset_2a.parquet`, `normals.parquet` | Built data (git-ignored under `ml/data/`) |
+
+## 13. Post-2a addendum (25 December 2026, D12–D15)
+
+Added after the report above and after C4 was frozen, at the owner's request
+("build both A and B; weekly training through a workflow"). The frozen C4
+recipe `2122af6c…` and boosters are **unchanged** and remain the model Phase 2b
+evaluates; the new station and dataset feed only the weekly candidate.
+
+### 13.1 LPPT (Lisboa Portela) from IEM ASOS — D12
+
+- **Why another source:** GHCNh has no hourly parquet for Lisboa Portela
+  (`POU00008536` is 404; `POM00008579` is a duplicate id), so the site was
+  dropped in WP1 (D6). The Iowa Environmental Mesonet ASOS archive serves the
+  NOAA/NWS routine hourly METARs (report_type=3) with 24.0 / 23.8 / 23.9 h/day
+  in 2024–2026 (26,063 rows, 2024-01-01 00:00 → 2026-12-25 22:00 UTC).
+- **New code/data:** `ml/iem_asos.py` (fetch, convert, per-year Parquet under
+  `ml/data/raw_2a/iem/IEMLPPT_{2024,2025,2026}.parquet`, provenance and
+  coverage in `ml/artifacts_2a/iem_lppt.json`). Registry: `IEMLPPT`, ICAO
+  `LPPT`, 38.781 / −9.136, 123 m, coast 2.8 km, `role=train`, `set=pt_new`,
+  `region=mainland`, `source=iem`. Terrain: grid_elev 120 m, elev_diff 3.0,
+  relief_5km 48.3. Normals: ERA5-Land (Jan 10.5 °C, Jul 21.5 °C, 8,784 rows,
+  0 NaN). Forecast inputs: GFS/ECMWF/ICON files, elevation 123 m, 26,088 h,
+  `model_n=3` on 99.9 % of rows.
+- **Caveat:** METAR temperatures are whole degrees Celsius (1 °C resolution,
+  ±0.5 °C quantisation), unlike the 0.1 °C GHCNh stations. LPPT's own LOSO
+  skill is therefore a conservative read of the signal at that site.
+- **Dataset rebuilt:** 25 stations, 559,252 rows (+33,236: train 15,934,
+  select 8,682, dev 8,620; no dev2 because `pt_new`), frame hash
+  `00297ce78d90a0a9d44fec84702bfa36c4097ffc6ec8b6d7f44b10858355a418`, file sha
+  `3f0a1d1f560495f6026ce907643da99bfe02804ba25c5079d977f8b3ce3238fd`.
+  Core feature nulls on LPPT: 0 % (gfs/ecmwf/icon temp, bias_30d, bias_30d_hour,
+  normal, elev_diff, relief_5km), 0.2 % obs_anom_lag1, 2.3 % nbr_anom.
+  Because LPPT is ~7 km from Lisboa Geofísico, it enters the k=4 neighbour
+  set of Cascais, Lisboa Geofísico, Monte Real, Montijo and Sines, so their
+  `nbr_anom` changed slightly — the only non-additive change in the rebuild.
+- **C4 stays frozen:** `ml/artifacts_2a/recipe.json` (`recipe_sha256 2122af6c…`,
+  trained on the 24-station dataset `4de70fad…`) and `c4_lead{1,2}.txt` were
+  not modified; `config.json` now records the new dataset hash. Recorded in
+  the Phase 2b protocol deviation log (Part I) on the same day, before the
+  live window opened.
+
+### 13.2 Weekly candidate refit — D14/D15
+
+- `train_2a.refit_recipe` / `--refit-from`: refits both leads with the frozen
+  C4 features, target mode, params and rounds; the result is a candidate
+  (`frozen=false`, `candidate_of=2122af6c…`) that `phase2a_c4.load_recipe()`
+  refuses, so it can never be promoted silently.
+- `ml/weekly_retrain.py` (`refresh`, `rebuild`, `publish`, `all`),
+  `ml/sync_cache.py` (`push`/`pull` of `ml/cache/inputs.tar.gz`: GHCNh,
+  previous-runs archive, IEM LPPT, normals, frozen boosters) and
+  `.github/workflows/train-weekly.yml` (Mondays 03:15 UTC; `workflow_dispatch`
+  with `refresh_observations` and one-off `seed_cache` inputs). The job pulls
+  the cache, refreshes train-role observations, rebuilds the dataset, runs the
+  tests (deselecting the frozen-artifact test, whose boosters are git-ignored)
+  and publishes `ml/candidates/<UTC stamp>/candidate.json` + models plus
+  `ml/latest.json` in the Supabase `gfs` bucket.
+- Local end-to-end run on the 25-station dataset (66 s): gate pass, LOSO
+  skill **+15.78 % / +15.37 %** vs C0 (L1/L2); LPPT held out **+19.7 % /
+  +19.8 %**; candidate sha `7324df77…`. With the training window still closed
+  by the guards (train 2024-02-04..12-31, select H1 2025), a weekly refit on
+  unchanged data is byte-identical and acts as a determinism check until a
+  future protocol opens new training data.
+
+### 13.3 Hourly IPMA observations archive — D13
+
+- `ml/ipma_archive.py` + `.github/workflows/ipma-archive.yml` (hourly at :17
+  UTC): fetches the open `observations.json` (last 24 h, no key needed; only
+  courtesy email to IPMA not sent, per the owner's constraint) and merges it
+  into one Parquet per UTC day under `ipma/observations/<YYYY-MM-DD>.parquet`
+  in the Supabase `gfs` bucket, with `ipma/stations.json` and
+  `ipma/latest.json`. Sentinel −99.0 → NULL; de-duplicated on
+  (station_id, time_utc), last write wins; attribution "Fonte: IPMA".
+- Live smoke test: 24 timestamps, 197 stations, 4,682 rows (2 days), second
+  run added 0 rows. The archive begins 2026-12-25 and accumulates hourly from
+  then on (the API keeps only 24 h, so earlier hours cannot be recovered
+  without IPMA).
+
+### 13.4 Tests
+
+`uv run pytest -q` in `ml/`: **139 passed** (was 122; new: `test_iem_asos.py`,
+`test_ipma_archive.py`, `test_sync_cache.py`, refit and observation-path
+tests; registry tests updated to 25 stations / 13 train-role).
+
+### 13.5 Reproduction (post-2a)
+
+```bash
+cd ml
+# D12 — LPPT from IEM ASOS, in the order used
+uv run python iem_asos.py                    # -> data/raw_2a/iem/IEMLPPT_{2024,2025,2026}.parquet
+uv run python stations_2a.py                 # registry (25 stations) + coverage table
+uv run python terrain.py                     # grid_elev, elev_diff, relief_5km for IEMLPPT
+uv run python fetch_2a.py --wait             # LPPT Open-Meteo files (3)
+uv run python normals.py                     # ERA5-Land normals for IEMLPPT
+uv run python dataset_2a.py                  # dataset_2a.parquet (25 stations, 559,252 rows)
+# D13–D15 — automation (need SUPABASE_URL + SUPABASE_SERVICE_KEY, or FC_LOCAL_DIR)
+uv run python ipma_archive.py                # merge observations.json into ipma/observations/<date>.parquet
+uv run python sync_cache.py push             # pack inputs -> ml/cache/inputs.tar.gz
+uv run python weekly_retrain.py all          # refresh + rebuild + refit candidate -> ml/candidates/<stamp>/
+uv run pytest -q                             # 139 tests
+```

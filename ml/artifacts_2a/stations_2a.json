@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-25T19:09:27Z",
+ "generated_at": "2026-12-25T22:23:09Z",
  "station_list_url": "https://www.ncei.noaa.gov/oa/global-historical-climatology-network/hourly/doc/ghcnh-station-list.csv",
  "rule": ">= 18.0 valid hours/day in 2024, 2025 and 2026; temp -30..50 C",
  "kept": [
@@ -22,6 +22,7 @@
   "POM00008551",
   "POMU0068566",
   "POM00008560",
+  "IEMLPPT",
   "POI0000LPLA",
   "POI0000LPMA",
   "POI0000LPPD",
@@ -432,7 +433,7 @@
   {
    "ghcn_id": "POU00008536",
    "name": "Lisboa (Portela)",
-   "reason": "coverage 0.0 h/day in 2024 (< 18.0)",
+   "reason": "coverage 0.0 h/day in 2024 (< 18.0); recovered via IEM ASOS as IEMLPPT",
    "stats": {
     "2024": {
      "hours": 0,
@@ -1464,6 +1465,25 @@
     "hours": 0,
     "days": 0,
     "hpd": 0.0
+   }
+  }
+ },
+ "iem": {
+  "IEMLPPT": {
+   "2024": {
+    "hours": 8784,
+    "days": 366,
+    "hpd": 24.0
+   },
+   "2025": {
+    "hours": 8688,
+    "days": 365,
+    "hpd": 23.8
+   },
+   "2026": {
+    "hours": 8491,
+    "days": 355,
+    "hpd": 23.92
    }
   }
  }

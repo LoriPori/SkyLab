@@ -42,6 +42,7 @@ Not just *the* weather. The whole science behind it.
 - [SkyLab Terminal](#skylab-terminal)
 - [Tech stack](#tech-stack)
 - [How it works](#how-it-works)
+- [SkyCAST v1](#skycast-v1)
 - [Project structure](#project-structure)
 - [Run it locally](#run-it-locally)
 - [Data sources and credits](#data-sources-and-credits)
@@ -49,6 +50,7 @@ Not just *the* weather. The whole science behind it.
 - [Roadmap](#roadmap)
 - [Contributing](#contributing)
 - [License](#license)
+- [Terms of Service](#terms-of-service)
 - [About me](#about-me)
 - [Contact](#contact-me)
 
@@ -212,6 +214,8 @@ export --format csv          # also: cpp_struct
 | Hosting | GitHub Pages (front end), Cloudflare (worker) |
 | Notifications | Web Push (VAPID) |
 | Sign-in | Email code verification + Google |
+| Forecast model | SkyCAST v1 (30-day same-hour bias correction, no learned parameters) · daily GitHub Actions → Supabase Storage |
+| ML research | Python + LightGBM (`ml/`) · Phase 2a C4 frozen for Phase 2b |
 
 ## How it works
 
@@ -231,15 +235,80 @@ flowchart LR
 
 The worker sits between the app and every data provider. That keeps API keys private, caches responses, and protects the free quotas.
 
+> **SkyCAST v1** (the point forecast shown on the landing page) is separate from the worker: a daily GitHub Action runs `ml/predict.py` and `ml/verify.py` and publishes to Supabase Storage. See [SkyCAST v1](#skycast-v1).
+
+## SkyCAST v1
+
+![SkyCAST v1.0.0](https://img.shields.io/badge/SkyCAST-v1.0.0-2d8cff?style=flat-square)
+![status](https://img.shields.io/badge/status-live-2ea44f?style=flat-square)
+![Phase 2a](https://img.shields.io/badge/Phase%202a-C4%20frozen-f5c518?style=flat-square)
+
+SkyCAST v1 is the point forecast behind the landing page's **Forecast** section: hourly 2 m air temperature at 19 Portuguese stations, 24 h and 48 h ahead. It is a *location estimator*, not a neural net — for a station *s*, lead *ℓ* and UTC hour *h* it adds to the raw GFS forecast the mean error GFS made at that station and hour over the 30 verified days before the issue:
+
+```text
+ŷ(s, ℓ, h) = f_GFS(s, ℓ, h) + b̂(s, h)
+b̂(s, h)    = mean( y − f_GFS )   over the 30 verified days before issue, same station and UTC hour
+fallback   = raw GFS             when that cell has fewer than 10 samples
+```
+
+| | |
+|---|---|
+| **Model** | SkyCAST v1.0.0 — 30-day same-hour bias correction of GFS 2 m temperature |
+| **Task** | 24 h and 48 h hourly 2 m temperature at 19 Portuguese stations |
+| **Status** | live since 25 December 2026 16:39 UTC; served daily at 23:30 UTC |
+| **Learned parameters** | none — deterministic arithmetic, recalibrated by the 30-day window every day |
+| **Inputs** | GFS 2 m temperature (Open-Meteo previous-runs archive) + GHCNh hourly observations |
+
+**Single-shot test** — H2 2026 (1 Jul → 21 Dec, 53,481 rows per lead), scored once before release:
+
+| | Lead 1 (24 h) | Lead 2 (48 h) |
+|---|---|---|
+| Raw GFS MAE | 1.655 °C | 1.728 °C |
+| **SkyCAST v1 MAE** | **1.308 °C** | **1.393 °C** |
+| Skill vs raw GFS | 21.0 % | 19.4 % |
+
+> [!NOTE]
+> A LightGBM challenger (Phase 2) beat this rule at the 7 stations it had seen (~14 %) but lost at the 12 unseen stations (9–14 %), so the pre-registered gate rejected it and the simpler rule ships. Known weak spots: Porto Serra do Pilar is the one station where v1 is worse than raw GFS (+2.9 % / +1.8 %), and November at the seen stations is the one month × group cell that loses (1.375 vs 1.246 °C at 24 h).
+
+**How it runs.** A daily GitHub Action (`.github/workflows/forecast.yml`) is separate from the Cloudflare Worker:
+
+```mermaid
+flowchart LR
+   OM["Open-Meteo previous runs"] --> P["ml/predict.py"]
+   GH["GHCNh observations"] --> P
+   GH --> V["ml/verify.py"]
+   P -->|"fc/history/YYYY-MM-DD.json, fc/latest.json"| SB[("Supabase Storage<br/>bucket gfs")]
+   V -->|"fc/scores.json"| SB
+   SB --> L["Landing · Forecast section"]
+   SB -.->|"/fc/latest, /fc/scores"| W["Cloudflare Worker"]
+```
+
+`predict.py` writes each issue day once (`fc/history/<date>.json`, never rewritten) and mirrors it to `fc/latest.json`; `verify.py` scores stored forecasts once observations are at least 3 days old and rebuilds `fc/scores.json`. The landing section (`js/forecast.js`) reads the worker endpoints and falls back to the public bucket.
+
+**What comes next — C4 (frozen for Phase 2b).** Phase 2a (25 Dec 2026) produced **C4**: LightGBM on top of the v1 rule, 41 features (ECMWF IFS + ICON + GFS fields, station-anchored bias, normals, terrain, region), 12 train-role stations (7 live + 5 islands), frozen in `ml/artifacts_2a/recipe.json` (`recipe_sha256 2122af6c…`). On leave-one-station-out dev it scores **+15.26 % / +15.14 %** vs v1 (lead 1 / lead 2) — but it is a challenger for the pre-registered Phase 2b gate, **not** the shipped model. Two workflows run beside the daily job and never touch `fc/`: an hourly archive of IPMA's open observations (`.github/workflows/ipma-archive.yml`, `ipma/`) and a weekly candidate refit with C4's frozen hyperparameters (`.github/workflows/train-weekly.yml`, `ml/`; candidates only, never promoted).
+
+| Read more | |
+|---|---|
+| [Model card](docs/model/skycast-v1.md) | estimator, data lineage, evaluation, failure modes, change control |
+| [Phase 2 report](docs/model/forecast-phase2-report.md) | baselines, LightGBM, the single-shot test that selected v1 |
+| [Phase 2a report](docs/model/forecast-phase2a-report.md) | C4 recipe, experiments, hashes, post-2a addendum |
+| [Phase 2b + 2c protocol](docs/model/forecast-phase2b-protocol.md) | pre-registered gates for promotion |
+| [Phase 3](docs/model/forecast-phase3.md) · [Phase 4](docs/model/forecast-phase4.md) | daily job · landing section |
+| [`ml/README.md`](ml/README.md) | pipeline commands, artifacts, weekly automation |
+
 ## Project structure
 
 ```text
 SkyLab/
 ├── index.html # page structure
-├── styles.css # all styling
-├── app.js # all front-end logic
-├── sw.js # service worker (push notifications)
-├── worker.js # Cloudflare Worker (API, auth, proxies)
+├── styles.css / landing.css / terminal-deck.css / xmas.css # styling
+├── js/ # classic-script front-end modules (load order in js/load-order.txt)
+├── sw.js # service worker (push notifications, offline shell)
+├── cloudflare/worker.js # Cloudflare Worker (API, auth, proxies)
+├── ml/ # forecast pipeline (Phase 1–3, SkyCAST v1, Phase 2a C4)
+├── docs/model/ # model card, protocols, phase reports
+├── photoday/ # Photo of the Day pages
+├── terms.html # Terms of Service (EN / PT)
 ├── icon-web.png
 └── screenshots/
 ```
@@ -268,20 +337,27 @@ SkyLab stands on the shoulders of these open services. Thank you!
 | | Source | Used for |
 |:-:|---|---|
 | 🛰️ | [NASA GIBS / IMERG](https://earthdata.nasa.gov/gibs) | Precipitation and satellite imagery |
-| 🌡️ | [Open-Meteo](https://open-meteo.com/) | Forecasts and current conditions |
+| 🌡️ | [Open-Meteo](https://open-meteo.com/) | Forecasts, current conditions, and the previous-runs archive used by SkyCAST |
 | 🌧️ | [RainViewer](https://www.rainviewer.com/) | Radar tiles |
 | ☁️ | [OpenWeatherMap](https://openweathermap.org/) | Cloud, wind and temperature tiles |
 | 🌐 | [NOAA/NCEP GFS](https://www.nco.ncep.noaa.gov/pmb/products/gfs/) | Multi-level/multi-hour atmosphere tiles, wind, temperature, PMSL, skew-T profiles and back-trajectories (public domain) |
 | 🌊 | [NOAA/NCEP GEFS](https://www.nco.ncep.noaa.gov/pmb/products/gens/) | 31-member ensemble tiles: chance of rain, temperature spread and 500 hPa spaghetti (public domain) |
-| ⚠️ | [IPMA](https://www.ipma.pt/) | Portuguese weather warnings |
+| 📈 | [NOAA NCEI GHCNh](https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-hourly) | Hourly station observations that train and verify SkyCAST (public domain) |
+| 🌾 | [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/) | ASOS hourly METARs for Lisboa Portela in the Phase 2a registry (NOAA/NWS, public domain) |
+| 🛰️ | [Copernicus ERA5-Land / ERA5](https://climate.copernicus.eu/) (via Open-Meteo) | Climate normals for the Phase 2a features (attribution required) |
+| ⚠️ | [IPMA](https://www.ipma.pt/) | Portuguese weather warnings; open observations archived hourly since Dec 2026 (Fonte: IPMA) |
 | 🌀 | [NHC](https://www.nhc.noaa.gov/) and [GDACS](https://www.gdacs.org/) | Tropical storms |
 | 🌼 | [Atmospore / PollenAPI](https://pollenapi.com/) | Pollen data |
 
 > **Atmosphere engine notes:** soundings use NOAA/NCEP GFS 0.25° profile tiles; thermodynamics follow Bolton (1980) for saturation vapour pressure, dew point, LCL and θe, with a pseudo-adiabatic parcel integrated numerically at 5 hPa for CAPE/CIN. Back-trajectories integrate the GFS u/v/ω analyses backward in time with RK4. Synoptic fronts are an automatic, indicative detection from the 850 hPa θe thermal front parameter, not an official analysis.
+>
+> **SkyCAST notes:** v1 is trained and verified on NOAA GHCNh hourly observations (public domain) and Open-Meteo previous-runs forecasts (CC BY 4.0, non-commercial free tier). ERA5-Land/ERA5 normals and IEM ASOS data are used only in the Phase 2a research pipeline, not by v1. The site is non-commercial; the Open-Meteo licence must be revisited if that changes.
 
 ## Privacy and security
 
 *All the information about your own privacy is in the website's [privacy page](https://loripori.github.io/SkyLab/#privacy).*
+
+*SkyCAST payloads (`fc/latest.json`, `fc/scores.json`, `fc/history/`) are public, read-only forecasts; the `ipma/` and `ml/` prefixes in the same Supabase bucket hold the open IPMA observations archive and the training candidates. No account or personal data is stored there.*
 
 > [!WARNING]
 > Found a vulnerability? Please email the address in [Contact](#contact-me) instead of opening a public issue. Thanks!
@@ -309,6 +385,28 @@ Released under the **MIT License**. See the [`LICENSE`](LICENSE) file for detail
 > [!NOTE]
 > The license covers SkyLab's own code. The data comes from the third-party services listed in [credits](#data-sources-and-credits), and each has its own terms.
 
+## Terms of Service
+
+Using SkyLab means accepting the [Terms of Service](https://loripori.github.io/SkyLab/terms.html) — effective **14 December 2026**, available in English and Portuguese, and covering the site, app, terminal, accounts and Photo of the Day submissions. The short version:
+
+| Topic | In short |
+|---|---|
+| Weather information | Provided "as is" for general information only; forecasts can be wrong, delayed or incomplete. Don't rely on SkyLab as the only source for emergency, safety, travel or medical decisions — check official warnings. |
+| Eligibility and accounts | Intended for people aged 13 or older. Keep your credentials safe; report suspected unauthorised access to `skylab.support@gmail.com`. |
+| Acceptable use | No unlawful or harmful content, harassment, scraping at scale, bypassing authentication or rate limits, or gaming the one-submission-per-day limit; no knowingly false or abusive reports. |
+| Your content | You keep ownership of what you submit. You grant SkyLab a non-exclusive, worldwide, royalty-free licence to host, moderate and display it while it is on the Service; you confirm you hold the rights and consents needed. |
+| Photo of the Day | One submission per user per day; selection is discretionary (automated checks, AI-assisted moderation, user reports, clean-up jobs, human review) and not guaranteed. Fallback images come from Wikimedia Commons with attribution. |
+| Moderation and enforcement | SkyLab may hide, remove or restrict content and accounts; appeals go to `skylab.support@gmail.com` (discretionary review). |
+| Copyright | Notices and counter-notices go to `skylab.support@gmail.com`; repeat infringement can lead to termination. |
+| Third parties | SkyLab depends on OpenWeather, Supabase, Cloudflare, Google Gemini, GitHub and Wikimedia Commons; their own terms apply to those parts. |
+| Liability | To the extent the law allows, no warranties and no liability for indirect or consequential loss; non-excludable consumer rights are unaffected. |
+| Law and changes | Portuguese law governs, with mandatory consumer rules preserved. The Terms may change; the current version and effective date live on the Terms page. |
+| Privacy | Personal data is handled under GDPR and Portuguese law (Law 58/2019); the [Privacy Policy](https://loripori.github.io/SkyLab/#privacy) has the details. |
+| Contact | `skylab.support@gmail.com` — questions, appeals, copyright notices, counter-notices. |
+
+> [!NOTE]
+> This table is a plain-language summary, not the contract. The operative text is the [Terms of Service page](https://loripori.github.io/SkyLab/terms.html) ([`terms.html`](terms.html)), effective 14 December 2026.
+
 ## About me
 
 I am an indie developer based in Portugal, where I work on several projects from robotics to websites. If you want to know what else I do, check out my other repositories. And if you liked this project, leaving a star is the best you can do.
@@ -327,22 +425,3 @@ I am an indie developer based in Portugal, where I work on several projects from
 <sub>Made with love and curiosity in Lisbon (and some coffee aswell!) 🇵🇹<br>If SkyLab helped you understand the sky a bit better, a ⭐ on the repo is the best thank-you. Hope you enjoy the app, don't forget to share it with friends!</sub>
 
 </div>
-
-## Terms of Service page
-
-The bilingual Terms page is a draft for legal review; it is not legal advice. Before publication, replace every bracketed placeholder in `terms.html` in both language blocks with the approved value:
-
-- `[EFFECTIVE_DATE]` — date the Terms take effect.
-- `[MINIMUM_AGE]` — approved minimum age.
-- `[LIABILITY_CAP]` — approved liability cap and currency/measurement period, or revise the clause to match counsel's advice.
-- `[GOVERNING_LAW]` — governing law.
-- `[COURTS_OR_DISPUTE_FORUM]` — competent court or dispute forum.
-- `[DISPUTE_PROCESS]` — any mandatory pre-litigation process, or state that none applies after review.
-
-The known support address `skylab.support@gmail.com` is used for account, appeal, copyright, and Terms correspondence. Confirm it is appropriate for legal notices before publication. Review all third-party terms links and the translated EU-Portuguese text before release.
-
-Files changed for this work: `terms.html`, `css/terms.css`, `js/terms.js`, `js/privacy.js`, `index.html`, and this README. The footer is embedded in `index.html` (there is no `skylab-footer.html` in this repository); its Terms link is `terms.html` from the root. If the same footer is placed in a `photoday/` page, use `../terms.html`.
-
-Language persistence uses the existing `localStorage` key `lang`, shared with SkyLab's main language setting; its value is JSON-serialized, matching `lsGet`/`lsSet` in `js/core.js`. The Terms page and the Photo of the Day archive (`photoday/archive.html`) both include the same PT/EN switch and default to English when there is no saved preference; a saved `en` or `pt` choice is used on later visits. The PT `hreflang` alternate uses the `#terms-pt` fragment to address the Portuguese-language block. No language query parameter is used because the existing Privacy control has none. The Privacy switch now persists its selection through the same `lang` key and updates `<html lang>`; the visible segmented control markup is unchanged.
-
-The Terms page uses external `css/terms.css` and `js/terms.js` only, with no inline scripts, event handlers, or styles. Its CSP permits only same-origin scripts, styles, fonts, workers, and connections, denies frames and objects, and does not allow `unsafe-inline` or `unsafe-eval`. The main site's existing CSP is separate and still contains its pre-existing allowances.

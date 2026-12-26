@@ -4,10 +4,10 @@
 |---|---|
 | **Model** | SkyCAST v1.0.0 — 30-day same-hour bias correction of GFS 2 m temperature |
 | **Task** | 24 h and 48 h point forecast of hourly 2 m air temperature at 19 Portuguese stations |
-| **Status** | released; serving daily since 2026-12-25 16:39 UTC |
+| **Status** | released; serving daily since 2026-12-25 16:39 UTC. Phase 2a completed the same day: C4 frozen for Phase 2b (`recipe_sha256 2122af6c…`); v1 unchanged |
 | **Owner** | SkyLab (personal project, non-commercial) |
-| **Card** | version 1.1 (technical revision), 25 December 2026 |
-| **Source of truth** | this file, `docs/forecast-phase2a.md`, `docs/forecast-phase2b-protocol.md`, `docs/forecast-phase2-report.md`, `docs/forecast-phase3.md`, `docs/forecast-phase4.md`, and the `ml/` code |
+| **Card** | version 1.2 (technical revision), 26 December 2026 |
+| **Source of truth** | this file, `docs/model/forecast-phase2a.md`, `docs/model/forecast-phase2a-plan.md`, `docs/model/forecast-phase2a-report.md`, `docs/model/forecast-phase2b-protocol.md`, `docs/model/forecast-phase2-report.md`, `docs/model/forecast-phase3.md`, `docs/model/forecast-phase4.md`, and the `ml/` code |
 
 **Abstract.** SkyCAST v1 is a location estimator: for a station *s*, lead *ℓ*
 and UTC hour *h* it adds to the raw GFS 2 m temperature the mean error GFS
@@ -21,6 +21,14 @@ because it lost to this rule at the 12 stations it had never seen. The card
 specifies the estimator, the data lineage, the evaluation design, the failure
 modes and the change-control rules; §4.6 and §4.7 report the two subgroups
 where the rule does not win.
+
+**Post-v1 note (25–26 December 2026).** Phase 2a finished on 25 December: its
+frozen recipe **C4** (LightGBM on top of this rule, 41 features, 12 train-role
+stations) beats C0 = v1 on leave-one-station-out dev by +15.26 % / +15.14 %
+(lead 1 / lead 2) and is what Phase 2b §5 tests. v1 remains the shipped model
+and every rule in this card is unchanged; C4, the 25th station (Lisboa Portela
+via IEM ASOS), the hourly IPMA observations archive and the weekly candidate
+refit are recorded here only for lineage (§6.2, Annex A).
 
 ---
 
@@ -142,10 +150,16 @@ Open-Meteo ─┘                    │
                                  └─► verify.py ◄── GHCNh ──► fc/scores.json ──► worker /fc/scores ──► landing
 ```
 
-SkyCAST v1 is the point forecast inside a larger system: the Phase 2a research
-branch (new inputs and stations), the Phase 2b gate (promotion of a challenger)
-and the Phase 2c uncertainty layer (intervals and ex-ante risk). None of those
-changes v1 until its own protocol passes.
+SkyCAST v1 is the point forecast inside a larger system. Phase 2a (completed
+25 December 2026) produced the frozen recipe **C4** — `ml/artifacts_2a/recipe.json`,
+`recipe_sha256 2122af6c…`, issue-time predictor `ml/phase2a_c4.py` — which
+Phase 2b tests as a challenger under its own gates; the Phase 2b gate decides
+promotion; the Phase 2c layer adds intervals and ex-ante risk. None of those
+changes v1 until its own protocol passes. Two post-2a automations run beside
+the daily job and never touch `fc/`: the hourly IPMA observations archive
+(`.github/workflows/ipma-archive.yml`, Supabase prefix `ipma/`) and the weekly
+candidate refit (`.github/workflows/train-weekly.yml`, prefix `ml/`), which
+publishes `frozen=false` candidates that are never promoted automatically.
 
 ---
 
@@ -161,6 +175,9 @@ changes v1 until its own protocol passes.
 | SkyLab | `ml/stations.csv` | repository | — | static | — | station identity, geometry, role |
 | Supabase Storage | bucket `gfs`, prefix `fc/` | `ml/publish.py` | — | write on issue | — | published payloads |
 | Cloudflare Worker | `/fc/latest`, `/fc/scores` | `cloudflare/worker.js` | — | 5 min cache | — | read path |
+| Iowa Environmental Mesonet | ASOS hourly METAR archive (`asos.py`, `report_type=3`) | `ml/iem_asos.py` | NOAA/NWS METAR, US Government public domain; cite NOAA/NWS and IEM | 2024-01-01 → present | 2024–2026 | **not used by v1** — observations for the 25th station `IEMLPPT` (Lisboa Portela) in the 2a registry and the weekly candidate (D12) |
+| IPMA | open `observations.json` + `stations.json` | `ml/ipma_archive.py` (hourly workflow) | IPMA open data, non-commercial with attribution ("Fonte: IPMA") | last 24 h per call | from 2026-12-25 | **not used by v1** — hourly archive under `ipma/` for future work (D13) |
+| Supabase Storage | bucket `gfs`, prefixes `ipma/`, `ml/` | `ml/ipma_archive.py`, `ml/sync_cache.py`, `ml/weekly_retrain.py` | — | hourly / weekly | — | IPMA archive, training-input cache, weekly candidates — **not read by v1** |
 
 ### 2.2 Observations: GHCNh
 
@@ -233,7 +250,8 @@ latitude, longitude = station coordinates;  elevation = station elevation
   Residual representativeness error (siting, local terrain, land use) remains
   and is part of what `b̂` absorbs.
 - Only GFS is requested. ECMWF IFS, ICON-EU and ensemble members are Phase 2a
-  inputs, not part of v1.
+  inputs (C4 uses ECMWF IFS and ICON; ensemble members were deferred), not
+  part of v1.
 
 ### 2.4 Station inventory
 
@@ -724,11 +742,14 @@ gate result and cutover issue day.
 
 | Date | Version | Change | Evidence |
 |---|---|---|---|
-| 2026-12-24 | — | Phase 2 report: challenger rejected; v1 rule selected | `docs/forecast-phase2-report.md` |
-| 2026-12-25 | v1.0.0 | Phase 3: daily Action, `fc/latest.json`, `fc/scores.json` | `docs/forecast-phase3.md` |
+| 2026-12-24 | — | Phase 2 report: challenger rejected; v1 rule selected | `docs/model/forecast-phase2-report.md` |
+| 2026-12-25 | v1.0.0 | Phase 3: daily Action, `fc/latest.json`, `fc/scores.json` | `docs/model/forecast-phase3.md` |
 | 2026-12-25 16:39 UTC | v1.0.0 | first live issue: 912 rows, 302 fallbacks, 145,714 bytes | `fc/latest.json` |
-| 2026-12-25 | — | Phase 4: landing Forecast section | `docs/forecast-phase4.md` |
-| 2026-12-25 | — | Protocols 2a, 2b, 2c frozen | `docs/forecast-phase2a.md`, `docs/forecast-phase2b-protocol.md` |
+| 2026-12-25 | — | Phase 4: landing Forecast section | `docs/model/forecast-phase4.md` |
+| 2026-12-25 | — | Protocols 2a, 2b, 2c frozen | `docs/model/forecast-phase2a.md`, `docs/model/forecast-phase2b-protocol.md` |
+| 2026-12-25 | — | Phase 2a complete: C4 frozen (`recipe_sha256 2122af6c…`, 41 features, 12 train-role stations, dataset `4de70fad…`), LOSO skill +15.26 % / +15.14 % vs C0; 2b protocol Part I §3/§5/§12/§13 amended | `docs/model/forecast-phase2a-report.md`, `ml/artifacts_2a/recipe.json` |
+| 2026-12-25 | — | Lisboa Portela (`IEMLPPT`) added from IEM ASOS as 25th station (train-role); `dataset_2a.parquet` rebuilt (`00297ce7…`, 559,252 rows); C4 and its boosters unchanged (D12) | `docs/model/forecast-phase2a-report.md` §13.1 |
+| 2026-12-25 | — | Post-2a automation: hourly IPMA `observations.json` archive (`ipma/`, D13) and weekly candidate refit with frozen C4 hyperparameters (`ml/`, D14/D15) | `docs/model/forecast-phase2a-report.md` §13.2–13.3 |
 | pending | — | `wrangler deploy` for `/fc/*` | worker returns 404 today |
 
 ### 6.3 Runtime configuration
@@ -745,6 +766,17 @@ gate result and cutover issue day.
 ### 6.4 Retraining, recalibration, cutover and revert
 
 - **No retraining.** Recalibration is the daily 30-day window.
+- **Weekly candidate refits are not retraining.** Since 25 December 2026
+  `.github/workflows/train-weekly.yml` (Mondays 03:15 UTC) rebuilds
+  `dataset_2a.parquet` from cached inputs and refits both C4 leads with the
+  frozen C4 hyperparameters (`train_2a.refit_recipe`). It publishes a
+  candidate (`frozen=false`, `candidate_of=2122af6c…`) to `ml/candidates/<UTC
+  stamp>/` + `ml/latest.json` and never modifies `artifacts_2a/recipe.json` or
+  anything `predict.py` reads; `phase2a_c4.load_recipe()` refuses a
+  non-frozen recipe. While the guards keep the training window closed (train
+  2024-02-04..12-31, select H1 2025), an unchanged-data refit is byte-identical
+  and acts as a determinism check. Promotion of any learned model still needs a
+  protocol, a passing gate and a cutover issue day recorded here.
 - **New version** requires: a protocol, a passing gate, and a cutover issue
   day recorded here. 2b revert rule: if the first 90 days after cutover are
   worse than v1 on either lead by more than 2 %, revert to v1 and report it.
@@ -763,6 +795,8 @@ gate result and cutover issue day.
 | 90-day live gate | 2b | L1–L4 | promotion or stop |
 | Worker routes | `/fc/latest`, `/fc/scores` | 200 | bucket fallback covers the landing |
 | Scheduled workflow | GitHub | re-enable after 60 days without repo activity | commit or manual run |
+| Weekly candidate workflow | `.github/workflows/train-weekly.yml`, `ml/latest.json` | must succeed weekly; candidate `frozen=false` | investigate a failure or a byte difference on unchanged data; never affects serving |
+| IPMA hourly archive | `.github/workflows/ipma-archive.yml`, `ipma/latest.json` | must run hourly; one Parquet per UTC day | investigate gaps (a missed run is harmless while < 24 h); not a v1 input |
 
 ### 6.6 Audit trail and rollback
 
@@ -784,20 +818,43 @@ gate result and cutover issue day.
 - GHCNh has been running ~3–4 days behind at hour level; the newest day of
   the scoring window arrives late and is picked up automatically.
 - `scores.json` is valid but empty for the first ~4 days.
+- The weekly candidate workflow needs its input cache seeded once: dispatch
+  `train-weekly.yml` with `seed_cache=true` after pushing (downloads GHCNh,
+  Open-Meteo previous runs with quota waiting, IEM LPPT and builds normals,
+  ~1–2 h; stores `ml/cache/inputs.tar.gz`). CI deselects
+  `test_c4_2a.py::test_frozen_recipe_real_artifact_c4_predictions` because the
+  frozen boosters are git-ignored; it runs locally.
+- The IPMA hourly archive begins 2026-12-25; earlier hours cannot be
+  recovered (the open endpoint keeps only 24 h) and the courtesy email to
+  `webmaster@ipma.pt` was not sent (owner constraint; WP8 remains blocked).
 
 ---
 
 ## Annex A — Protocols 2a / 2b / 2c
 
-**2a — model and data improvements** (`docs/forecast-phase2a.md`). Open
-development phase, no gate. Scope fixed by the owner on 2026-12-25: second and
-third NWP model (ECMWF IFS, ICON-EU), IPMA stations via an API request made by
-the owner, island sites, and four additional mainland sites (Évora, Lisboa
-LPPT, Sintra LPST, Alverca LPAR). May use 2024, H1 2025, H1 2026 and H2 2026
-as development; **must not** use H2 2025, the live window, or the 12
-quarantined test stations for training. Output: a frozen recipe, **C4**.
+**2a — model and data improvements** (`docs/model/forecast-phase2a.md`,
+`docs/model/forecast-phase2a-plan.md`, results `docs/model/forecast-phase2a-report.md`).
+**Completed 25 December 2026**, no gate. Output: the frozen recipe **C4**.
+Scope fixed by the owner on 2026-12-25: second and third NWP model (ECMWF IFS,
+ICON-EU), IPMA stations via an API request made by the owner, island sites,
+and four additional mainland sites (Évora, Lisboa LPPT, Sintra LPST, Alverca
+LPAR). May use 2024, H1 2025, H1 2026 and H2 2026 as development; **must
+not** use H2 2025, the live window, or the 12 quarantined test stations for
+training. Delivered: 5 island GHCNh stations (Lajes, Madeira, Ponta Delgada,
+Porto Santo, Santa Maria); the four charter mainland sites failed coverage
+(D6) and Lisboa Portela was later recovered from the IEM ASOS archive as
+`IEMLPPT` (D12). C4 = LightGBM L1 on the `gfs_temp + bias_30d_hour` residual,
+41 features (block E5), 12 train-role stations, dataset `4de70fad…`,
+`recipe_sha256 2122af6c…`, LOSO skill **+15.26 % / +15.14 %** vs C0; issue-time
+predictor `ml/phase2a_c4.py`; 2b Part I §3/§5/§12/§13 amended before any 2b
+computation. Deferred or rejected: ensemble mean/spread (D5), anomaly-space
+target (rejected, mean LOSO MAE 0.8737 vs 0.8522), IPMA historical request
+(WP8 blocked; hourly `observations.json` archive started 2026-12-25, D13).
+Post-2a: weekly candidate refit (`train-weekly.yml`, D14/D15) — candidates
+only (`frozen=false`), never promoted; dataset rebuilt with the 25th station
+(`00297ce7…`) feeds only that candidate.
 
-**2b — challenger gate** (`docs/forecast-phase2b-protocol.md`, Part I).
+**2b — challenger gate** (`docs/model/forecast-phase2b-protocol.md`, Part I).
 Challengers: C0 = v1; C1 = shrinkage baseline
 `bias = (n_h · mean_h + k · mean_all) / (n_h + k)`, `k = 10`; C2 = residual
 LightGBM on top of C1, 17 features, 12-config grid × 2 leads, selected by LOSO
@@ -808,7 +865,7 @@ ES-test): H1 pooled MAE < C0 on both leads; H2 ≥ 10 % on one lead; H3 unseen
 days at 10 %. Revert rule: > 2 % worse on either lead in the first 90 days
 after cutover.
 
-**2c — intervals and ex-ante risk** (`docs/forecast-phase2b-protocol.md`,
+**2c — intervals and ex-ante risk** (`docs/model/forecast-phase2b-protocol.md`,
 Part II). 2c-A: pooled rolling 30-day empirical quantile of `s = |y − ŷ|` on
 the daily mean, order statistic `⌈(n+1)(1−α)⌉`, `n ≤ 570`, α = 0.2 primary /
 0.1 secondary; additive `intervals` fields; gates A1–A3. 2c-0: oracle ceiling
@@ -822,7 +879,7 @@ display, after 2c-A passes.
 | Step | What | Gate | Version if it passes |
 |---|---|---|---|
 | 2c-A | rolling 30-day conformal interval around v1 | A1–A3 on 90 days | v1.1 |
-| 2a | ECMWF IFS + ICON-EU, IPMA stations, islands + 4 mainland sites, new features, training changes | none (development) | recipe C4 |
+| 2a — **done 25 Dec 2026** | ECMWF IFS + ICON-EU, 5 islands (+ LPPT via IEM ASOS), new features, training changes; 4 mainland sites failed coverage, IPMA blocked | none (development) | recipe C4 frozen (`2122af6c…`); weekly candidate refits since 25 Dec |
 | 2b | C4 vs v1 | H1–H4, L1–L4 | v2.0 |
 | 2c-B | ex-ante risk score and flag | G1–G5, B1–B4 | v2.1 |
 | 2c-C | display interval and flag | after 2c-A passes | UI change |
@@ -864,6 +921,12 @@ objects; v1 readers ignore unknown fields.
 
 ## Annex E — IPMA API request (draft, owner to send)
 
+**Status (26 December 2026): not sent.** The owner cannot send this email.
+Superseded for now by (a) Lisboa Portela recovered from the IEM ASOS archive
+(`IEMLPPT`, D12) and (b) an hourly archive of the open IPMA `observations.json`
+(last 24 h, no key) under `ipma/` from 2026-12-25 (D13). The request remains
+the path to historical hourly IPMA data (WP8 blocked); the draft stands.
+
 Request: hourly 2 m air temperature (and, if available, relative humidity,
 10 m wind, surface pressure) for the IPMA automatic and synoptic network,
 2024-01-01 → present, with station metadata (WMO id, name, lat, lon,
@@ -875,7 +938,7 @@ required; no redistribution of raw data. Delivery: CSV/JSON or API endpoint.
 
 | Item | Value |
 |---|---|
-| Card version | 1.1 (technical revision of 1.0) |
+| Card version | 1.2 (technical revision of 1.1, 26 Dec 2026: 2a outcome, C4, IEM LPPT, IPMA archive, weekly candidate) |
 | Model version | SkyCAST v1.0.0 |
 | Owner | SkyLab |
 | Review triggers | new model version; GFS upgrade; station set change; protocol amendment |

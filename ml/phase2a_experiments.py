@@ -1,6 +1,6 @@
 """Phase 2a WP5 experiment harness and WP6 selection helpers.
 
-Pre-declared design (docs/forecast-phase2a-plan.md WP5/WP6):
+Pre-declared design (docs/model/forecast-phase2a-plan.md WP5/WP6):
   - leave-one-station-out (LOSO) over the 12 train-role stations, on
     `train` + `select` partitions only (local dates; H2 2025 never emitted).
     Test-role stations never enter training OR model/hyperparameter selection

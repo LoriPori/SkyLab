@@ -149,6 +149,12 @@ Year hours: 8 784 (2024), 8 760 (2025), 8 520 (2026 through 21 Dec 19:00). "2026
 
 The other 24 mainland stations have no data in 2024–2026 (no inventory file or 0 %): Tancos, Cabo Carvoeiro/08530, Viana do Castelo/08543, Coimbra/08549, Coruche, Faro-Cidade, Sagres-Portugal, Évora, Beja-Portugal, Portalegre-Portugal, Campo Maior, Guarda, Moncorvo ×2, Montalegre, Serra da Estrela, Vila Fernando, Viseu/74, Oporto, Lisboa-Portela, Lisbon, Cabo Carvoeiro-Berlenga, Sines (POINT), Aveiro (PAFB).
 
+> **Later note (25 Dec 2026):** Lisboa-Portela was recovered from the Iowa
+> Environmental Mesonet ASOS archive as `IEMLPPT` (24.0 / 23.8 / 23.9 h/day,
+> 1 °C METAR resolution) and added to the Phase 2a registry as the 25th
+> station — see `docs/model/forecast-phase2a-report.md` §13.1. The GHCNh finding
+> above stands.
+
 ### 3.3 The 7 stations that pass the two-year gate
 
 | Station | Elev | 2024 | 2025 | 2026 | Character |

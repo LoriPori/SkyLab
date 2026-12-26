@@ -30,14 +30,15 @@ Only the latest version, deployed at <https://loripori.github.io/SkyLab/>, recei
 
 In scope:
 
-- the web app (`index.html`, `app.js`, `early.js`, `sw.js`)
-- the Cloudflare Worker (`worker.js`) and its `/api/*` endpoints
+- the web app (`index.html`, `js/*.js`, `early.js`, `sw.js`) and the `photoday/` pages
+- the Cloudflare Worker (`cloudflare/worker.js`) and its `/api/*` endpoints
 - authentication, sessions, email verification and push subscriptions
 - exposure of user data stored in the database
+- the forecast pipeline (`ml/`) and its GitHub Actions workflows: exposure of the `SUPABASE_SERVICE_KEY` secret, or unauthorised writes to the Supabase `gfs` bucket prefixes `fc/`, `ipma/` and `ml/`
 
 Out of scope:
 
-- vulnerabilities in third-party services (Open-Meteo, NASA GIBS, RainViewer, OpenWeatherMap, IPMA, NHC, GDACS, PollenAPI, Google, Cloudflare); please report those to the provider
+- vulnerabilities in third-party services (Open-Meteo, NASA GIBS, RainViewer, OpenWeatherMap, IPMA, NHC, GDACS, PollenAPI, Google, Cloudflare, Supabase, GitHub, Iowa Environmental Mesonet / NOAA); please report those to the provider
 - denial-of-service through sheer traffic volume
 - automated scanner output with no demonstrated impact
 - missing security headers on static GitHub Pages files that the project cannot control
@@ -67,6 +68,7 @@ A summary of the main protections, so you know what has already been considered:
 - **Security headers** are set on every response, and error messages are kept generic.
 - **Input validation** and size limits apply to all request bodies.
 - **Account deletion** removes the user, sessions, preferences and push subscriptions.
+- **Forecast storage** is public-read only: the Supabase `gfs` bucket serves forecast payloads (`fc/`), the open IPMA observations archive (`ipma/`) and training candidates (`ml/`). Writes need the service key, which exists only as a GitHub Actions secret; no user data is stored there.
 
 ## Safe harbour
 

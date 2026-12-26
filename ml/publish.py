@@ -127,5 +127,25 @@ def store_from_env():
             "local run.")
     return SupabaseStore(url, key)
 
+
+def store_for(prefix):
+    """Store rooted at `prefix` in the same bucket (e.g. "ipma", "ml").
+
+    Same environment contract as store_from_env(): FC_LOCAL_DIR for local runs
+    (files land under <FC_LOCAL_DIR>/<prefix>/...), otherwise the Supabase
+    bucket with the given prefix.
+    """
+    prefix = prefix.strip("/")
+    local = os.environ.get("FC_LOCAL_DIR")
+    if local:
+        return LocalStore(Path(local) / prefix)
+    url = os.environ.get("SUPABASE_URL")
+    key = os.environ.get("SUPABASE_SERVICE_KEY")
+    if not url or not key:
+        raise SystemExit(
+            "Set SUPABASE_URL and SUPABASE_SERVICE_KEY, or FC_LOCAL_DIR for a "
+            "local run.")
+    return SupabaseStore(url, key, prefix=prefix)
+
 # "How poor are they that have not patience!"
 # — William Shakespeare, Othello, Act II, Scene 3

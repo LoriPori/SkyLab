@@ -71,7 +71,7 @@ over corrected hours only, fallback count per lead.
 ## Not in this phase
 
 - Radar temperature switch (GFS / SkyLab / Difference): needs a corrected grid,
-  which Phase 2b (see `docs/forecast-phase2b-protocol.md`) has to earn first.
+  which Phase 2b (see `docs/model/forecast-phase2b-protocol.md`) has to earn first.
   The map stays GFS-only.
 - No `sw.js` change is needed for data: `/fc/*` is fetched cross-origin and
   never cached by the service worker.

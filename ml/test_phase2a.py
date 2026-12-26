@@ -141,12 +141,12 @@ def test_hpd_and_expected_days():
 
 def test_registry_shape():
     rows = registry()
-    assert len(rows) == 24
+    assert len(rows) == 25
     sets = [r["set"] for r in rows]
     assert sets.count("pt_live") == 19
     assert sets.count("island") == 5
-    assert sets.count("pt_new") == 0
-    assert len({r["ghcn_id"] for r in rows}) == 24
+    assert sets.count("pt_new") == 1          # IEMLPPT (D12)
+    assert len({r["ghcn_id"] for r in rows}) == 25
     live = {s["ghcn_id"] for s in load_stations()}
     assert {r["ghcn_id"] for r in rows if r["set"] == "pt_live"} == live
 
@@ -159,10 +159,30 @@ def test_every_new_station_passes_the_coverage_rule():
         assert r["role"] == "train"
         for year in YEARS:
             assert float(r[f"hpd{year}"]) >= MIN_HPD, (r["name"], year)
-        assert r["region"] in ("azores", "madeira")
-        assert r["source"] == "ghcnh"
         assert r["ipma_id"] == ""
         assert float(r["coast_km"]) < 10
+        if r["source"] == "iem":
+            assert r["set"] == "pt_new" and r["region"] == "mainland"
+        else:
+            assert r["source"] == "ghcnh"
+            assert r["region"] in ("azores", "madeira")
+
+
+def test_lisboa_portela_recovered_via_iem():
+    rows = {r["ghcn_id"]: r for r in registry()}
+    lppt = rows["IEMLPPT"]
+    assert lppt["icao"] == "LPPT" and lppt["name"] == "Lisboa Portela"
+    assert lppt["role"] == "train" and lppt["set"] == "pt_new"
+    assert lppt["region"] == "mainland" and lppt["source"] == "iem"
+    assert float(lppt["lat"]) == 38.781 and float(lppt["lon"]) == -9.136
+    assert float(lppt["elevation"]) == 123.0
+    # terrain columns filled by terrain.py
+    assert lppt["grid_elev"] and lppt["elev_diff"] and lppt["relief_5km"]
+    with open("artifacts_2a/stations_2a.json", encoding="utf-8") as f:
+        payload = json.load(f)
+    assert "IEMLPPT" in payload["kept"] and "IEMLPPT" in payload["iem"]
+    recovered = [e for e in payload["excluded"] if e["ghcn_id"] == "POU00008536"]
+    assert recovered and "recovered via IEM ASOS as IEMLPPT" in recovered[0]["reason"]
 
 
 def test_island_stations_are_the_five_with_full_history():
@@ -176,7 +196,7 @@ def test_island_stations_are_the_five_with_full_history():
 def test_no_trainable_row_is_forbidden():
     trainable = {r["ghcn_id"] for r in registry() if r["role"] == "train"}
     assert trainable & FORBIDDEN_STATIONS == set()
-    assert len(trainable) == 12
+    assert len(trainable) == 13
 
 
 def test_excluded_ids_never_reach_the_registry():
@@ -190,7 +210,7 @@ def test_excluded_ids_never_reach_the_registry():
 def test_artifact_lists_every_exclusion_with_a_reason():
     with open("artifacts_2a/stations_2a.json", encoding="utf-8") as f:
         payload = json.load(f)
-    assert len(payload["kept"]) == 24
+    assert len(payload["kept"]) == 25
     assert len(payload["excluded"]) == 52
     assert all(e["reason"] for e in payload["excluded"])
     failed = {e["name"] for e in payload["excluded"]
