@@ -1,8 +1,11 @@
 # SkyLab Forecast — Phase 3 (automation)
 
 25 December 2026. Status: live — first issue 2026-12-25 16:39 UTC (912 rows,
-302 fallbacks, `fc/latest.json`); the worker `/fc/*` routes still need a
-`wrangler deploy` (the landing falls back to the public bucket until then).
+302 fallbacks, `fc/latest.json`). The worker `/fc/*` routes were deployed on
+26 December 2026 and proxy the whole JSON body (the landing still falls back
+to the public bucket if the worker is unavailable). Phase 2c-A (26 Dec 2026)
+adds optional `intervals` objects to `latest.json` and `scores.json`; `v`
+stays 1 and the Phase 3 fields are unchanged.
 
 ## What Phase 3 is
 
@@ -74,6 +77,16 @@ metrics — the landing chart series) and `stations` (`id`, `name`, `lead`,
 valid JSON with empty `overall` / `daily` / `stations`, so the app can treat
 "not yet scored" as a normal state.
 
+**2c-A addendum (26 Dec 2026).** `latest.json` gains an optional top-level
+`intervals` array (`station_id`, `lead`, `date`, `mean`, `lo80`, `hi80`,
+`lo90`, `hi90`) and `scores.json` gains an optional `intervals` object keyed
+by `lead1` / `lead2` (`n`, `days`, `cov`, `width`, `is`, `cov_day_q10`,
+`cov_day_q90`, `oi`, `cr`, `longest_run`, `longest_run_null95`, `cov90`,
+`width90`, `is90`, `start`, `end`, `by_station`). Both are written by
+`ml/predict.py` and `ml/verify.py` through `ml/phase2c_intervals.py`; the
+Phase 3 fields and `v = 1` do not change. Details:
+`docs/model/forecast-phase2c-report.md`.
+
 ## Files
 
 | File | Change |
@@ -121,7 +134,8 @@ valid JSON with empty `overall` / `daily` / `stations`, so the app can treat
    (or wait for 23:30 UTC). Check the run log and
    `curl https://<worker>/fc/latest`.
 3. Deploy the worker (`wrangler deploy` in `cloudflare/`) so `/fc/latest` and
-   `/fc/scores` exist; no new variables needed.
+   `/fc/scores` exist; no new variables needed. **Done 26 December 2026**; the
+   worker proxies the whole JSON body (including the additive 2c-A `intervals`).
 4. After ~4 days `scores.json` has its first rows; after 30 days it covers the
    full window.
 
@@ -132,8 +146,11 @@ valid JSON with empty `overall` / `daily` / `stations`, so the app can treat
 - GHCNh has been running ~4 days behind at hour level (newest report 2026-12-21
   19:00 on 25 Dec), so the newest day of the window scores a day or two late;
   `verify.py` recomputes from scratch and picks it up automatically.
-- Phase 4 (landing section) is implemented (`docs/model/forecast-phase4.md`); the
-  worker `/fc/*` routes still need `wrangler deploy`.
+- Phase 4 (landing section) is implemented (`docs/model/forecast-phase4.md`);
+  the worker `/fc/*` routes were deployed on 26 December 2026.
+- Phase 2c-A (26 Dec 2026) adds optional `intervals` to `latest.json` and
+  `scores.json` through `ml/phase2c_intervals.py`; the confirm window and
+  gates are in `docs/model/forecast-phase2c-report.md`.
 
 ## Related automation (25 December 2026)
 

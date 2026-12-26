@@ -1,7 +1,9 @@
 # SkyLab Forecast — Phase 4 (landing section)
 
-25 December 2026. Status: implemented; worker `/fc` routes still need a
-`wrangler deploy` (the section falls back to the public bucket until then).
+25 December 2026. Status: implemented and live; the worker `/fc` routes were
+deployed on 26 December 2026 (the section still falls back to the public
+bucket if the worker is unavailable). The 2c-A `intervals` fields are additive
+and ignored by this section until 2c-C.
 
 ## What is on the landing
 

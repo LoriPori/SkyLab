@@ -1,0 +1,74 @@
+# Skylab Forecast · Phase 2b live confirmation shadow for C4.
+# C4 passed the H2 2025 historical gate (H1-H4) on 26 Dec 2026 and must be
+# shadowed daily for the 90-day live confirmation: valid local dates
+# 2026-12-26 -> 2027-03-25, scored at cutoff 2027-03-28 (L1-L4; one 180-day
+# extension to 2027-06-23 possible). Runs daily at 23:45 UTC, 15 min after the
+# daily forecast job, computes the frozen C4 recipe for the 19 PT stations of
+# stations_2a.csv for the issue day and publishes predictions to the Supabase
+# `gfs` bucket under ml/shadow_2b/ (history/<issue>.parquet, latest.json),
+# then scores the window so far and publishes ml/shadow_2b/live.json.
+# Default backfill_days=1 recomputes yesterday + today, so a missed or failed
+# run leaves no hole (previous-runs values are deterministic per lead and
+# identical when recomputed from the archive).
+permissions:
+  contents: read
+
+name: Forecast — Phase 2b C4 live shadow
+on:
+  schedule:
+    - cron: '45 23 * * *'
+  workflow_dispatch:
+    inputs:
+      issue_date:
+        description: 'Last issue day to compute (UTC YYYY-MM-DD; empty = today)'
+        type: string
+        default: ''
+      backfill_days:
+        description: 'Also compute this many preceding issue days (default 1: yesterday + today)'
+        type: string
+        default: '1'
+
+concurrency:
+  group: phase2b-shadow
+  cancel-in-progress: false
+
+jobs:
+  shadow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install
+        working-directory: ml
+        run: uv sync --frozen --no-dev
+
+      - name: Compute C4 shadow issues and publish
+        working-directory: ml
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          end="${{ inputs.issue_date }}"
+          if [ -z "$end" ]; then end="$(date -u +%F)"; fi
+          days="${{ inputs.backfill_days }}"
+          if [ -z "$days" ]; then days="1"; fi
+          for i in $(seq "$days" -1 0); do
+            d="$(date -u -d "$end - $i day" +%F)"
+            echo "=== shadow issue $d ==="
+            uv run --no-dev python phase2b_shadow.py issue --date "$d" --fetch --refresh --publish
+          done
+
+      - name: Score live window and publish progress
+        working-directory: ml
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          end="${{ inputs.issue_date }}"
+          if [ -z "$end" ]; then end="$(date -u +%F)"; fi
+          uv run --no-dev python phase2b_shadow.py score --cutoff "$end" --store --publish

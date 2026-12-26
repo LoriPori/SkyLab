@@ -1,0 +1,34 @@
+{
+ "file": "dataset_2b_c4.parquet",
+ "sha256": "d75fa89bc6fe92039b287c1b384f0735ed4630d9835ee54fe0bd2b0d12053e7e",
+ "rows": 98506,
+ "stations": 12,
+ "period": [
+  "2025-07-01 00:00:00",
+  "2025-12-31 23:00:00"
+ ],
+ "counts": [
+  {
+   "group": "island_unseen",
+   "lead": 1,
+   "rows": 21723
+  },
+  {
+   "group": "island_unseen",
+   "lead": 2,
+   "rows": 21723
+  },
+  {
+   "group": "pt_seen",
+   "lead": 1,
+   "rows": 27530
+  },
+  {
+   "group": "pt_seen",
+   "lead": 2,
+   "rows": 27530
+  }
+ ],
+ "days": 184,
+ "note": "H2 2025 rows built with the 2a code path. pt_seen = 7 PT train-role; island_unseen = 5 C4 train-role islands. ES-test and the 12 PT test-only stations have no scorable H2 2025 C4 rows."
+}

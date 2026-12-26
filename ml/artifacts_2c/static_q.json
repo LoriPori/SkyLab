@@ -1,0 +1,58 @@
+{
+ "frozen": "2026-12-26",
+ "protocol": "docs/model/forecast-phase2b-protocol.md Part II (2c.4, 2c.5)",
+ "target": "daily mean, station x lead x local day",
+ "min_obs_hours": 6,
+ "min_forecast_hours": 18,
+ "window": {
+  "start": "2026-07-01",
+  "end": "2026-12-21",
+  "stations": 19
+ },
+ "alpha": {
+  "lead1": {
+   "n": 2973,
+   "0.2": {
+    "q": 1.4667,
+    "coverage": 0.8005,
+    "width": 2.9335
+   },
+   "0.1": {
+    "q": 1.9366,
+    "coverage": 0.9004,
+    "width": 3.8732
+   }
+  },
+  "lead2": {
+   "n": 2973,
+   "0.2": {
+    "q": 1.6186,
+    "coverage": 0.8005,
+    "width": 3.2372
+   },
+   "0.1": {
+    "q": 2.0653,
+    "coverage": 0.9004,
+    "width": 4.1305
+   }
+  }
+ },
+ "rolling_30d": {
+  "lead1": {
+   "n": 2599,
+   "days": 151,
+   "cov": 0.8034,
+   "width": 2.9071,
+   "is": 4.1803,
+   "q_ref": 1.4535
+  },
+  "lead2": {
+   "n": 2592,
+   "days": 150,
+   "cov": 0.8113,
+   "width": 3.2361,
+   "is": 4.5431,
+   "q_ref": 1.6181
+  }
+ }
+}

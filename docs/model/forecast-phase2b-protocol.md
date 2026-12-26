@@ -312,6 +312,7 @@ attempt is made on H2 2026 or H2 2025.
 | 2026-12-25 | §3 Phase 2a addendum (C4 sources: 12 train-role stations incl. 5 islands, multi-model previous-runs, ERA5-Land/ERA5 normals, 90 m DEM terrain); §5 C4 added; §13 decision record line. Gates H1–H4 and L1–L4 unchanged. | Phase 2a frozen recipe (D1–D11 cleared); added before any Phase 2b computation. | 2a plan WP7 |
 | 2026-12-25 | 2a deviations recorded in `docs/model/forecast-phase2a-plan.md`: D8 train starts 2024-02-04; D9 one `icon_temp`; D10 3-value `region`; D11 issue-time anomaly lag; `relief_5km` on 90 m DEM (GFS 13 km grid collapses 5 km rings); global ERA5 normals fallback for Santa Maria (ERA5-Land cell sea-masked); anomaly-space target tested and rejected in favour of `gfs + bias` residual. | Measured in WP2/WP4/WP5/WP6. | 2a plan |
 | 2026-12-25 | Deviation log only (no change to C4, gates, windows or stations of this protocol): `ml/data/dataset_2a.parquet` rebuilt with a 25th train-role station `IEMLPPT` (Lisboa Portela, IEM ASOS; D12) after C4 was frozen. C4 recipe `recipe_sha256 2122af6c…` and its boosters are unchanged and were trained on the 24-station dataset `4de70fad…`; the rebuilt dataset is `00297ce7…`. The 25-station dataset is used only by the weekly candidate pipeline (D14/D15), which publishes candidates under `ml/` and never promotes them. | Owner cleared D12–D15 after WP9; recorded before the live window (2026-12-26 00:00 UTC) and before any Phase 2b computation. | 2a addendum |
+| 2026-12-26 | Interpretation only (no change to thresholds, windows or challengers): C4's H2 2025 test rows are its 12 registered train-role stations (7 PT `pt_seen` + 5 islands `island_unseen`). ES-test stations have no 2a features (no ECMWF/ICON archive, normals or terrain in its registry), and the 12 PT test-only stations have almost no hourly GHCNh data before 2026, so neither can be scored by C4 on H2 2025. C4's H3 uses the 5-island group. Decided before any C4 H2 2025 metric was computed. | Protocol §4/§5 define 2b-test as 7 PT + ES-test and add C4 on the 12 2a train-role stations without spelling out C4's test rows. | 2b run |
 
 ## 13. Decision record
 
@@ -322,6 +323,16 @@ attempt is made on H2 2026 or H2 2025.
   `IEMLPPT` added to the 2a registry/dataset (dataset `00297ce7…`), C4 and its
   boosters unchanged (`2122af6c…`); hourly IPMA archive (`ipma/`) and weekly
   candidate refit (`ml/`) added; no candidate is promoted automatically.
+- 2026-12-26: one-shot H2 2025 historical gate computed
+  (`docs/model/forecast-phase2b-report.md`, `ml/artifacts_2b/scores_2b.json`).
+  C1 fails H2 and H3; C2 fails H2 (9.31 % / 8.08 % vs the 10 % threshold);
+  C3 diagnostic only. **C4 passes H1–H4** (+24.72 % / +24.13 % pooled,
+  +29.17 % seen, +14.39 % islands, every station better than C0) and advances
+  to the 90-day live confirmation (valid 2026-12-26 → 2027-03-25, cutoff
+  2027-03-28). C1 and C2 are closed; no challenger is promoted yet. Because C2
+  failed H2 and C4 passed, §9 step 6's shadow scorer computes C4 (frozen
+  recipe, no refit) rather than refitting C2; `ml/phase2b_shadow.py` implements
+  it.
 
 ---
 
@@ -632,10 +643,21 @@ C0 residuals) and may be re-run only as a new protocol `2c-B'`.
 
 | Date | Change | Reason | By |
 |---|---|---|---|
-| — | — | — | — |
+| 2026-12-26 | Observed daily mean requires ≥ 6 valid hours (was ≥ 18); forecast daily mean stays ≥ 18 of 24 (`ml/phase2c_intervals.py`, `MIN_OBS_HOURS = 6`). | GHCNh 2026 reports 14 of the 19 stations only every 3 hours (≈ 8 h/day) in the confirm window; with ≥ 18 h only 5 stations qualify and the 30-day pooled n is 151 < 300, so no interval could be published. Logged before the first confirm issue; no confirm data scored. | developer (owner to confirm before commit) |
+| 2026-12-26 | Erratum: the §2c.2 exploratory table was computed on hourly station-hours (n = 53,481 per lead; lead 1, α = 0.2: q = 2.083 °C, width 4.17 °C, coverage 80.0 %), not on the daily-mean target of §2c.4. The confirm target stays the daily mean; the frozen 2c-dev static q is recomputed on the daily target under the ≥ 6 h rule: q80 = 1.467 / 1.619 °C, q90 = 1.937 / 2.065 °C (lead 1 / lead 2); rolling-30d 2c-dev `q_ref` = 1.454 / 1.618 °C. | The two targets are not interchangeable (daily-mean width 2.93–3.24 °C vs hourly 4.17–4.43 °C); A2 and the revert rule need a static q on the shipped target. 2c-dev only; no confirm data. | developer |
+| 2026-12-26 | Metric definitions fixed where §2c.8 was not explicit: `oi` uses `N` = mean scored stations per day; `cr` null shuffles coverage indicators across days within each station (1000 draws, seed 42); `longest_run` counts consecutive days with daily coverage < nominal 0.8, with the shuffled-day null 95th percentile reported alongside; `is` is the α = 0.2 interval score; 90 % coverage/width/IS reported alongside. | Reproducible definitions for `fc/scores.json`; no gate changed. | developer |
+| 2026-12-26 | 2c-A confirm window start: issue 2026-12-26 if the code is serving then, otherwise the first issue day whose stored `history/<day>.json` carries `intervals`; the end moves by the same number of days; at most 7 days may be lost, beyond that the protocol is re-frozen (§2c.5). | Code not yet serving at issue 2026-12-26 (uncommitted at freeze time); contingency §2c.5. | developer |
 
 ## 2c.15 Decision record
 
 - Protocol frozen: 2026-12-25, before any 2c computation.
 - 2c-A live from the first shipped issue (target 2026-12-26); 2c-B live target
   2027-01-15 after the 2c-0 freeze.
+- 2c-A implemented 2026-12-26: `ml/phase2c_intervals.py` (pure function of
+  verified history) adds optional top-level `intervals` to `fc/latest.json` and
+  optional `intervals` keyed by lead to `fc/scores.json`; `v` stays 1 and the
+  worker proxies the whole JSON unchanged. Static reference frozen in
+  `ml/artifacts_2c/static_q.json` (α = 0.2: q80 = 1.4667 / 1.6186 °C; α = 0.1:
+  q90 = 1.9366 / 2.0653 °C; rolling-30d 2c-dev q_ref = 1.4535 / 1.6181 °C;
+  lead 1 / lead 2). Tests: `ml/test_phase2c.py` (full suite 169 passed).
+  Confirm window follows the contingency in §2c.14.

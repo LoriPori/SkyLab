@@ -111,7 +111,7 @@ def issue_features(recipe, station, obs, forecast, normals_table, anom_neighbour
         index=obs.index)
     frame = build_station_2a(station, obs, forecast, normals=normals,
                              anom_neighbours=anom_neighbours, anom_mode="issue_cutoff",
-                             with_partition=False)
+                             with_partition=False, require_obs=False)
     if lead is not None:
         frame = frame[frame["lead"] == lead]
     if valid_times is not None:

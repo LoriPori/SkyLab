@@ -21,7 +21,9 @@ import pandas as pd
 from dataset import load_forecast, load_observations, recent_bias
 from fetch import (GHCNH, MODEL, OPEN_METEO, ROOT, VARIABLES, get,
                    load_stations, save)
-from publish import store_from_env
+from phase2c_intervals import (MIN_SCORES, build_intervals,
+                               calibration_from_store)
+from publish import StorageError, store_from_env
 
 LIVE = ROOT / "data" / "live"
 PAST_DAYS = 35
@@ -136,6 +138,7 @@ def main():
     refresh = "--refresh" in sys.argv
     day = utc_today()
     rows_by_station = {}
+    observed_by_station = {}
     failed = []
     with httpx.Client(timeout=120, follow_redirects=True) as client:
         for station in load_stations():
@@ -145,27 +148,52 @@ def main():
                 paths = fetch_obs(client, station, day, refresh)
                 forecast = load_forecast(
                     fetch_forecast(client, station, day, refresh))
+                observed = load_observations(paths)
+                observed_by_station[sid] = observed
                 rows_by_station[sid] = station_forecast(
-                    station, load_observations(paths), forecast, day)
+                    station, observed, forecast, day)
             except (httpx.HTTPError, RuntimeError, OSError, ValueError) as error:
                 print(f"  FAILED: {error}")
                 failed.append(station["name"])
     if failed:
         sys.exit(f"Incomplete: {', '.join(failed)}")
 
+    store = store_from_env()
     payload = build_payload(day, rows_by_station)
+    calibration = None
+    intervals = []
+    try:
+        calibration, _ = calibration_from_store(
+            store, day, observed_by_station)
+        intervals = build_intervals(payload["stations"], calibration)
+    except StorageError as error:
+        print(f"intervals skipped: {error}")
+    if intervals:
+        payload["intervals"] = intervals
     body = (json.dumps(payload, separators=(",", ":")) + "\n").encode()
     local = LIVE / f"forecast_{day.isoformat()}.json"
     local.parent.mkdir(parents=True, exist_ok=True)
     local.write_bytes(body)
 
-    store = store_from_env()
     key, created, size = publish(store, day, body)
     rows = payload["stations"]
     fallback = sum(1 for row in rows if row["fallback"])
     print(f"{'published' if created else 'kept'} {key}; latest.json {size} bytes, "
           f"{len(rows)} rows ({len({r['id'] for r in rows})} stations, "
           f"{fallback} raw fallbacks)")
+    if calibration:
+        parts = []
+        for lead in LEADS:
+            item = calibration.get(lead, {})
+            if item.get("q80") is not None:
+                parts.append(f"lead{lead} n={item['n']} q80={item['q80']:.2f} "
+                             f"q90={item['q90']:.2f}")
+            else:
+                parts.append(f"lead{lead} n={item.get('n', 0)} < {MIN_SCORES} "
+                             "(no interval)")
+        print(f"intervals: {len(intervals)} rows; " + "; ".join(parts))
+    else:
+        print("intervals: none (no verified history read)")
 
 
 if __name__ == "__main__":

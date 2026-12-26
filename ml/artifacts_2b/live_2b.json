@@ -1,0 +1,51 @@
+{
+ "phase": "2b_live",
+ "created": "2026-12-26T22:46:25+00:00",
+ "cutoff": "2027-03-28",
+ "status": "awaiting_observations",
+ "primary_90d": {
+  "window": [
+   "2026-12-26",
+   "2027-03-25"
+  ],
+  "l2_threshold": 0.15,
+  "leads": {
+   "1": {
+    "n": 0,
+    "mae_c4": null,
+    "mae_c0": null,
+    "skill": null
+   },
+   "2": {
+    "n": 0,
+    "mae_c4": null,
+    "mae_c0": null,
+    "skill": null
+   }
+  },
+  "groups": {
+   "pt_seen": {
+    "n": 0
+   },
+   "pt_unseen": {
+    "n": 0
+   }
+  },
+  "stations": {},
+  "days": 0,
+  "rows": 0,
+  "gate": {
+   "L1_pooled_mae_below_c0_both_leads": false,
+   "L2_ge_threshold_one_lead_and_ge_5pct_other": false,
+   "L3_unseen12_pooled_mae_le_c0": false,
+   "L4_no_station_worse_than_10pct": false,
+   "L4_worst_station_ratio_minus_1": null,
+   "lead_skill": {
+    "1": null,
+    "2": null
+   },
+   "passes_all": false
+  }
+ },
+ "promotion_ready": false
+}

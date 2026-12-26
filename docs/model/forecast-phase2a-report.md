@@ -254,8 +254,17 @@ sha256s, dataset sha (`4de70fad…`), dataset file sha (`b5c8026d…`), git head
   WP3–WP6 with IPMA normals primary (`combine_sources` already supports it).
 - **Phase 2b:** run C4 vs C0–C3 on the pre-registered historical test (H2 2025)
   and live confirmation window; `dev`/`dev2` were not used for selection and
-  are untouched. Protocol already amended.
-- **Phase 2c-B:** ensemble spread deferred (D5).
+  are untouched. Protocol already amended. **Done 26 Dec 2026:** C4 passed the
+  historical gate H1–H4 (+24.72 % / +24.13 %); C1/C2 failed; C4 advances to the
+  90-day live confirmation (cutoff 2027-03-28). See
+  `docs/model/forecast-phase2b-report.md`.
+- **Phase 2c-A:** implemented 26 Dec 2026 — rolling 30-day conformal intervals
+  for the daily mean in `fc/latest.json` / `fc/scores.json`
+  (`ml/phase2c_intervals.py`, `ml/artifacts_2c/static_q.json`; observed-hour
+  amendment logged in the protocol §2c.14). See
+  `docs/model/forecast-phase2c-report.md`.
+- **Phase 2c-0 / 2c-B:** ceiling and ex-ante risk pending (2c-0 target
+  2027-01-10); ensemble spread deferred (D5).
 - `dev`/`dev2` descriptive evaluation of C4 is not reported here to keep
   selection strictly on `train + select` LOSO.
 

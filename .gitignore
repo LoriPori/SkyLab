@@ -8,6 +8,7 @@ ml/.venv/
 ml/artifacts/*.txt
 ml/artifacts/predictions.parquet
 ml/artifacts_2a/*.txt
+ml/artifacts_2b/*.txt
 ml/artifacts_2a/candidate/
 .pytest_cache/
 *.part

@@ -1,0 +1,4802 @@
+[
+ {
+  "lead": 1,
+  "config": "nl15_md200_l20.0",
+  "station_id": "POI0000LPBJ",
+  "n": 4303,
+  "mae": 1.0173853184574904,
+  "best_iteration": 246
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l20.0",
+  "station_id": "POI0000LPCS",
+  "n": 2595,
+  "mae": 0.9183157903087296,
+  "best_iteration": 422
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l20.0",
+  "station_id": "POI0000LPMR",
+  "n": 4137,
+  "mae": 1.0362949331440436,
+  "best_iteration": 473
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l20.0",
+  "station_id": "POI0000LPMT",
+  "n": 4138,
+  "mae": 1.0205499219328311,
+  "best_iteration": 105
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l20.0",
+  "station_id": "POI0000LPOV",
+  "n": 2511,
+  "mae": 1.214842819127931,
+  "best_iteration": 349
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l20.0",
+  "station_id": "POMU0068545",
+  "n": 4305,
+  "mae": 1.0726532832865783,
+  "best_iteration": 341
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l20.0",
+  "station_id": "POMU0068554",
+  "n": 4298,
+  "mae": 1.1039889335618458,
+  "best_iteration": 165
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l20.0",
+  "station_id": "SPI0000LEBA",
+  "n": 4312,
+  "mae": 1.2308480451390489,
+  "best_iteration": 450
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l20.0",
+  "station_id": "SPI0000LEBG",
+  "n": 4295,
+  "mae": 1.3584123334022387,
+  "best_iteration": 61
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l20.0",
+  "station_id": "SPI0000LELN",
+  "n": 4311,
+  "mae": 1.1921316526770211,
+  "best_iteration": 51
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l20.0",
+  "station_id": "SPI0000LEMO",
+  "n": 4299,
+  "mae": 1.1079431973545921,
+  "best_iteration": 187
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l20.0",
+  "station_id": "SPI0000LESA",
+  "n": 4267,
+  "mae": 1.3649842613637813,
+  "best_iteration": 402
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l20.0",
+  "station_id": "SPI0000LEST",
+  "n": 4312,
+  "mae": 1.0661720630501812,
+  "best_iteration": 197
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l20.0",
+  "station_id": "SPI0000LEVD",
+  "n": 4293,
+  "mae": 1.1607609779168016,
+  "best_iteration": 231
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l20.0",
+  "station_id": "SPI0000LEVX",
+  "n": 4314,
+  "mae": 1.1177751260028141,
+  "best_iteration": 36
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l20.0",
+  "station_id": "SPM00008001",
+  "n": 4192,
+  "mae": 0.9061741797543986,
+  "best_iteration": 221
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l20.0",
+  "station_id": "SPM00008008",
+  "n": 4159,
+  "mae": 1.3589241827489276,
+  "best_iteration": 256
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l20.0",
+  "station_id": "SPM00008044",
+  "n": 4156,
+  "mae": 1.012611046158844,
+  "best_iteration": 324
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l20.0",
+  "station_id": "SPM00008048",
+  "n": 3764,
+  "mae": 1.4790190319378436,
+  "best_iteration": 330
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l20.0",
+  "station_id": "SPM00008053",
+  "n": 3956,
+  "mae": 1.448433579037798,
+  "best_iteration": 1503
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l20.0",
+  "station_id": "SPM00008141",
+  "n": 4200,
+  "mae": 1.1805420630348111,
+  "best_iteration": 352
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l20.0",
+  "station_id": "SPM00008215",
+  "n": 4056,
+  "mae": 1.2325872150828587,
+  "best_iteration": 1
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l20.0",
+  "station_id": "SPMU0098023",
+  "n": 4186,
+  "mae": 1.3347548327349776,
+  "best_iteration": 398
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l20.0",
+  "station_id": "SPMU0098391",
+  "n": 4313,
+  "mae": 1.1071582240334252,
+  "best_iteration": 196
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l20.0",
+  "station_id": "SPW00013025",
+  "n": 4296,
+  "mae": 1.0278918356977385,
+  "best_iteration": 74
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l21.0",
+  "station_id": "POI0000LPBJ",
+  "n": 4303,
+  "mae": 1.0191096852656119,
+  "best_iteration": 139
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l21.0",
+  "station_id": "POI0000LPCS",
+  "n": 2595,
+  "mae": 0.9234200239506696,
+  "best_iteration": 180
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l21.0",
+  "station_id": "POI0000LPMR",
+  "n": 4137,
+  "mae": 1.030414504804301,
+  "best_iteration": 749
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l21.0",
+  "station_id": "POI0000LPMT",
+  "n": 4138,
+  "mae": 1.0234988446369586,
+  "best_iteration": 75
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l21.0",
+  "station_id": "POI0000LPOV",
+  "n": 2511,
+  "mae": 1.2114166390592227,
+  "best_iteration": 339
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l21.0",
+  "station_id": "POMU0068545",
+  "n": 4305,
+  "mae": 1.0679763241079239,
+  "best_iteration": 243
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l21.0",
+  "station_id": "POMU0068554",
+  "n": 4298,
+  "mae": 1.1060577848645952,
+  "best_iteration": 203
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l21.0",
+  "station_id": "SPI0000LEBA",
+  "n": 4312,
+  "mae": 1.222413497027467,
+  "best_iteration": 974
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l21.0",
+  "station_id": "SPI0000LEBG",
+  "n": 4295,
+  "mae": 1.3624728353860187,
+  "best_iteration": 80
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l21.0",
+  "station_id": "SPI0000LELN",
+  "n": 4311,
+  "mae": 1.19323973336309,
+  "best_iteration": 36
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l21.0",
+  "station_id": "SPI0000LEMO",
+  "n": 4299,
+  "mae": 1.1056239705677309,
+  "best_iteration": 231
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l21.0",
+  "station_id": "SPI0000LESA",
+  "n": 4267,
+  "mae": 1.3538395964219911,
+  "best_iteration": 539
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l21.0",
+  "station_id": "SPI0000LEST",
+  "n": 4312,
+  "mae": 1.0724897081168923,
+  "best_iteration": 240
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l21.0",
+  "station_id": "SPI0000LEVD",
+  "n": 4293,
+  "mae": 1.159513072923353,
+  "best_iteration": 326
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l21.0",
+  "station_id": "SPI0000LEVX",
+  "n": 4314,
+  "mae": 1.1180871457242942,
+  "best_iteration": 36
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l21.0",
+  "station_id": "SPM00008001",
+  "n": 4192,
+  "mae": 0.8981025863398813,
+  "best_iteration": 224
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l21.0",
+  "station_id": "SPM00008008",
+  "n": 4159,
+  "mae": 1.3596620395532748,
+  "best_iteration": 168
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l21.0",
+  "station_id": "SPM00008044",
+  "n": 4156,
+  "mae": 1.0183885647918334,
+  "best_iteration": 405
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l21.0",
+  "station_id": "SPM00008048",
+  "n": 3764,
+  "mae": 1.4715424602744256,
+  "best_iteration": 861
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l21.0",
+  "station_id": "SPM00008053",
+  "n": 3956,
+  "mae": 1.445923524849492,
+  "best_iteration": 2056
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l21.0",
+  "station_id": "SPM00008141",
+  "n": 4200,
+  "mae": 1.1872370463351525,
+  "best_iteration": 207
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l21.0",
+  "station_id": "SPM00008215",
+  "n": 4056,
+  "mae": 1.2325872150828587,
+  "best_iteration": 1
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l21.0",
+  "station_id": "SPMU0098023",
+  "n": 4186,
+  "mae": 1.3414112060338417,
+  "best_iteration": 353
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l21.0",
+  "station_id": "SPMU0098391",
+  "n": 4313,
+  "mae": 1.1053744534724355,
+  "best_iteration": 174
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md200_l21.0",
+  "station_id": "SPW00013025",
+  "n": 4296,
+  "mae": 1.0293114226913902,
+  "best_iteration": 102
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l20.0",
+  "station_id": "POI0000LPBJ",
+  "n": 4303,
+  "mae": 1.0150842388826982,
+  "best_iteration": 709
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l20.0",
+  "station_id": "POI0000LPCS",
+  "n": 2595,
+  "mae": 0.9168252273231209,
+  "best_iteration": 468
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l20.0",
+  "station_id": "POI0000LPMR",
+  "n": 4137,
+  "mae": 1.0315679635119979,
+  "best_iteration": 516
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l20.0",
+  "station_id": "POI0000LPMT",
+  "n": 4138,
+  "mae": 1.0207008299634037,
+  "best_iteration": 94
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l20.0",
+  "station_id": "POI0000LPOV",
+  "n": 2511,
+  "mae": 1.2122914882286915,
+  "best_iteration": 265
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l20.0",
+  "station_id": "POMU0068545",
+  "n": 4305,
+  "mae": 1.0680557714295948,
+  "best_iteration": 303
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l20.0",
+  "station_id": "POMU0068554",
+  "n": 4298,
+  "mae": 1.1037500725980127,
+  "best_iteration": 135
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l20.0",
+  "station_id": "SPI0000LEBA",
+  "n": 4312,
+  "mae": 1.2209947827128136,
+  "best_iteration": 860
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l20.0",
+  "station_id": "SPI0000LEBG",
+  "n": 4295,
+  "mae": 1.362868691035898,
+  "best_iteration": 80
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l20.0",
+  "station_id": "SPI0000LELN",
+  "n": 4311,
+  "mae": 1.192730171919317,
+  "best_iteration": 47
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l20.0",
+  "station_id": "SPI0000LEMO",
+  "n": 4299,
+  "mae": 1.1010398332321967,
+  "best_iteration": 260
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l20.0",
+  "station_id": "SPI0000LESA",
+  "n": 4267,
+  "mae": 1.3557874666508445,
+  "best_iteration": 280
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l20.0",
+  "station_id": "SPI0000LEST",
+  "n": 4312,
+  "mae": 1.0663980652282492,
+  "best_iteration": 227
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l20.0",
+  "station_id": "SPI0000LEVD",
+  "n": 4293,
+  "mae": 1.1575457885722422,
+  "best_iteration": 339
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l20.0",
+  "station_id": "SPI0000LEVX",
+  "n": 4314,
+  "mae": 1.1177670845182994,
+  "best_iteration": 34
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l20.0",
+  "station_id": "SPM00008001",
+  "n": 4192,
+  "mae": 0.9063959684648558,
+  "best_iteration": 225
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l20.0",
+  "station_id": "SPM00008008",
+  "n": 4159,
+  "mae": 1.349444741872512,
+  "best_iteration": 254
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l20.0",
+  "station_id": "SPM00008044",
+  "n": 4156,
+  "mae": 1.0176493255221493,
+  "best_iteration": 306
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l20.0",
+  "station_id": "SPM00008048",
+  "n": 3764,
+  "mae": 1.4702434050785995,
+  "best_iteration": 436
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l20.0",
+  "station_id": "SPM00008053",
+  "n": 3956,
+  "mae": 1.443772399478164,
+  "best_iteration": 1768
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l20.0",
+  "station_id": "SPM00008141",
+  "n": 4200,
+  "mae": 1.1882035425700646,
+  "best_iteration": 295
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l20.0",
+  "station_id": "SPM00008215",
+  "n": 4056,
+  "mae": 1.2325872150828587,
+  "best_iteration": 1
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l20.0",
+  "station_id": "SPMU0098023",
+  "n": 4186,
+  "mae": 1.3327606068599833,
+  "best_iteration": 391
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l20.0",
+  "station_id": "SPMU0098391",
+  "n": 4313,
+  "mae": 1.1068293848341677,
+  "best_iteration": 108
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l20.0",
+  "station_id": "SPW00013025",
+  "n": 4296,
+  "mae": 1.0290149938450375,
+  "best_iteration": 83
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l21.0",
+  "station_id": "POI0000LPBJ",
+  "n": 4303,
+  "mae": 1.018474772651576,
+  "best_iteration": 125
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l21.0",
+  "station_id": "POI0000LPCS",
+  "n": 2595,
+  "mae": 0.9175867336637088,
+  "best_iteration": 435
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l21.0",
+  "station_id": "POI0000LPMR",
+  "n": 4137,
+  "mae": 1.0402146935728112,
+  "best_iteration": 380
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l21.0",
+  "station_id": "POI0000LPMT",
+  "n": 4138,
+  "mae": 1.0195558376054366,
+  "best_iteration": 93
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l21.0",
+  "station_id": "POI0000LPOV",
+  "n": 2511,
+  "mae": 1.2115209912023674,
+  "best_iteration": 423
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l21.0",
+  "station_id": "POMU0068545",
+  "n": 4305,
+  "mae": 1.0674948807566818,
+  "best_iteration": 424
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l21.0",
+  "station_id": "POMU0068554",
+  "n": 4298,
+  "mae": 1.1029963986744264,
+  "best_iteration": 173
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l21.0",
+  "station_id": "SPI0000LEBA",
+  "n": 4312,
+  "mae": 1.2304925954500767,
+  "best_iteration": 750
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l21.0",
+  "station_id": "SPI0000LEBG",
+  "n": 4295,
+  "mae": 1.3632320461600795,
+  "best_iteration": 68
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l21.0",
+  "station_id": "SPI0000LELN",
+  "n": 4311,
+  "mae": 1.1918612843435676,
+  "best_iteration": 48
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l21.0",
+  "station_id": "SPI0000LEMO",
+  "n": 4299,
+  "mae": 1.1031643881560071,
+  "best_iteration": 261
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l21.0",
+  "station_id": "SPI0000LESA",
+  "n": 4267,
+  "mae": 1.3496059052502916,
+  "best_iteration": 564
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l21.0",
+  "station_id": "SPI0000LEST",
+  "n": 4312,
+  "mae": 1.0669378020221227,
+  "best_iteration": 198
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l21.0",
+  "station_id": "SPI0000LEVD",
+  "n": 4293,
+  "mae": 1.1623204456116731,
+  "best_iteration": 353
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l21.0",
+  "station_id": "SPI0000LEVX",
+  "n": 4314,
+  "mae": 1.1177171834070212,
+  "best_iteration": 34
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l21.0",
+  "station_id": "SPM00008001",
+  "n": 4192,
+  "mae": 0.9022481117477539,
+  "best_iteration": 280
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l21.0",
+  "station_id": "SPM00008008",
+  "n": 4159,
+  "mae": 1.3558137920340312,
+  "best_iteration": 206
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l21.0",
+  "station_id": "SPM00008044",
+  "n": 4156,
+  "mae": 1.0193837164555106,
+  "best_iteration": 315
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l21.0",
+  "station_id": "SPM00008048",
+  "n": 3764,
+  "mae": 1.4714186583948297,
+  "best_iteration": 351
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l21.0",
+  "station_id": "SPM00008053",
+  "n": 3956,
+  "mae": 1.4368294432939601,
+  "best_iteration": 1514
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l21.0",
+  "station_id": "SPM00008141",
+  "n": 4200,
+  "mae": 1.1891955628294835,
+  "best_iteration": 239
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l21.0",
+  "station_id": "SPM00008215",
+  "n": 4056,
+  "mae": 1.2325872150828587,
+  "best_iteration": 1
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l21.0",
+  "station_id": "SPMU0098023",
+  "n": 4186,
+  "mae": 1.3357860536368993,
+  "best_iteration": 426
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l21.0",
+  "station_id": "SPMU0098391",
+  "n": 4313,
+  "mae": 1.1004779463394283,
+  "best_iteration": 189
+ },
+ {
+  "lead": 1,
+  "config": "nl15_md500_l21.0",
+  "station_id": "SPW00013025",
+  "n": 4296,
+  "mae": 1.0269503371250273,
+  "best_iteration": 87
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l20.0",
+  "station_id": "POI0000LPBJ",
+  "n": 4303,
+  "mae": 1.0158793886863617,
+  "best_iteration": 286
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l20.0",
+  "station_id": "POI0000LPCS",
+  "n": 2595,
+  "mae": 0.9262121458524607,
+  "best_iteration": 207
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l20.0",
+  "station_id": "POI0000LPMR",
+  "n": 4137,
+  "mae": 1.033391337006138,
+  "best_iteration": 589
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l20.0",
+  "station_id": "POI0000LPMT",
+  "n": 4138,
+  "mae": 1.0196945536617812,
+  "best_iteration": 87
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l20.0",
+  "station_id": "POI0000LPOV",
+  "n": 2511,
+  "mae": 1.2081911771415115,
+  "best_iteration": 344
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l20.0",
+  "station_id": "POMU0068545",
+  "n": 4305,
+  "mae": 1.0637692604430666,
+  "best_iteration": 181
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l20.0",
+  "station_id": "POMU0068554",
+  "n": 4298,
+  "mae": 1.1049743516607138,
+  "best_iteration": 221
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l20.0",
+  "station_id": "SPI0000LEBA",
+  "n": 4312,
+  "mae": 1.2295019969697083,
+  "best_iteration": 560
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l20.0",
+  "station_id": "SPI0000LEBG",
+  "n": 4295,
+  "mae": 1.3488613744913427,
+  "best_iteration": 104
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l20.0",
+  "station_id": "SPI0000LELN",
+  "n": 4311,
+  "mae": 1.1966490443389082,
+  "best_iteration": 35
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l20.0",
+  "station_id": "SPI0000LEMO",
+  "n": 4299,
+  "mae": 1.0919023284662994,
+  "best_iteration": 228
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l20.0",
+  "station_id": "SPI0000LESA",
+  "n": 4267,
+  "mae": 1.3350354770232262,
+  "best_iteration": 548
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l20.0",
+  "station_id": "SPI0000LEST",
+  "n": 4312,
+  "mae": 1.0777344374890483,
+  "best_iteration": 112
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l20.0",
+  "station_id": "SPI0000LEVD",
+  "n": 4293,
+  "mae": 1.152547836785845,
+  "best_iteration": 374
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l20.0",
+  "station_id": "SPI0000LEVX",
+  "n": 4314,
+  "mae": 1.1182236240922194,
+  "best_iteration": 29
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l20.0",
+  "station_id": "SPM00008001",
+  "n": 4192,
+  "mae": 0.903463173633788,
+  "best_iteration": 181
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l20.0",
+  "station_id": "SPM00008008",
+  "n": 4159,
+  "mae": 1.3401531059254315,
+  "best_iteration": 254
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l20.0",
+  "station_id": "SPM00008044",
+  "n": 4156,
+  "mae": 1.0148672317527327,
+  "best_iteration": 215
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l20.0",
+  "station_id": "SPM00008048",
+  "n": 3764,
+  "mae": 1.4710242693709172,
+  "best_iteration": 179
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l20.0",
+  "station_id": "SPM00008053",
+  "n": 3956,
+  "mae": 1.4427949560325344,
+  "best_iteration": 1288
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l20.0",
+  "station_id": "SPM00008141",
+  "n": 4200,
+  "mae": 1.1688512183039999,
+  "best_iteration": 190
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l20.0",
+  "station_id": "SPM00008215",
+  "n": 4056,
+  "mae": 1.2329119346881983,
+  "best_iteration": 1
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l20.0",
+  "station_id": "SPMU0098023",
+  "n": 4186,
+  "mae": 1.3217484525990033,
+  "best_iteration": 495
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l20.0",
+  "station_id": "SPMU0098391",
+  "n": 4313,
+  "mae": 1.1051939937647206,
+  "best_iteration": 94
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l20.0",
+  "station_id": "SPW00013025",
+  "n": 4296,
+  "mae": 1.0256044306743737,
+  "best_iteration": 70
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l21.0",
+  "station_id": "POI0000LPBJ",
+  "n": 4303,
+  "mae": 1.01858785819739,
+  "best_iteration": 127
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l21.0",
+  "station_id": "POI0000LPCS",
+  "n": 2595,
+  "mae": 0.9199973723134817,
+  "best_iteration": 175
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l21.0",
+  "station_id": "POI0000LPMR",
+  "n": 4137,
+  "mae": 1.0366325670307224,
+  "best_iteration": 200
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l21.0",
+  "station_id": "POI0000LPMT",
+  "n": 4138,
+  "mae": 1.0158939212834044,
+  "best_iteration": 92
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l21.0",
+  "station_id": "POI0000LPOV",
+  "n": 2511,
+  "mae": 1.210482031579942,
+  "best_iteration": 551
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l21.0",
+  "station_id": "POMU0068545",
+  "n": 4305,
+  "mae": 1.0675096607349448,
+  "best_iteration": 219
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l21.0",
+  "station_id": "POMU0068554",
+  "n": 4298,
+  "mae": 1.1014725212780594,
+  "best_iteration": 187
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l21.0",
+  "station_id": "SPI0000LEBA",
+  "n": 4312,
+  "mae": 1.2269488780286852,
+  "best_iteration": 336
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l21.0",
+  "station_id": "SPI0000LEBG",
+  "n": 4295,
+  "mae": 1.3490431954702393,
+  "best_iteration": 89
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l21.0",
+  "station_id": "SPI0000LELN",
+  "n": 4311,
+  "mae": 1.1972799353226946,
+  "best_iteration": 36
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l21.0",
+  "station_id": "SPI0000LEMO",
+  "n": 4299,
+  "mae": 1.0962743821256034,
+  "best_iteration": 203
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l21.0",
+  "station_id": "SPI0000LESA",
+  "n": 4267,
+  "mae": 1.3525426222946206,
+  "best_iteration": 448
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l21.0",
+  "station_id": "SPI0000LEST",
+  "n": 4312,
+  "mae": 1.0751962613417743,
+  "best_iteration": 139
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l21.0",
+  "station_id": "SPI0000LEVD",
+  "n": 4293,
+  "mae": 1.1597927483150232,
+  "best_iteration": 107
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l21.0",
+  "station_id": "SPI0000LEVX",
+  "n": 4314,
+  "mae": 1.1183686156106327,
+  "best_iteration": 29
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l21.0",
+  "station_id": "SPM00008001",
+  "n": 4192,
+  "mae": 0.9033065510814547,
+  "best_iteration": 188
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l21.0",
+  "station_id": "SPM00008008",
+  "n": 4159,
+  "mae": 1.3450434898313597,
+  "best_iteration": 273
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l21.0",
+  "station_id": "SPM00008044",
+  "n": 4156,
+  "mae": 1.0162990610425662,
+  "best_iteration": 184
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l21.0",
+  "station_id": "SPM00008048",
+  "n": 3764,
+  "mae": 1.4631751775177888,
+  "best_iteration": 175
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l21.0",
+  "station_id": "SPM00008053",
+  "n": 3956,
+  "mae": 1.4497425918147564,
+  "best_iteration": 1191
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l21.0",
+  "station_id": "SPM00008141",
+  "n": 4200,
+  "mae": 1.1735633391965965,
+  "best_iteration": 124
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l21.0",
+  "station_id": "SPM00008215",
+  "n": 4056,
+  "mae": 1.2329119346881983,
+  "best_iteration": 1
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l21.0",
+  "station_id": "SPMU0098023",
+  "n": 4186,
+  "mae": 1.3487271733728399,
+  "best_iteration": 143
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l21.0",
+  "station_id": "SPMU0098391",
+  "n": 4313,
+  "mae": 1.0986568837087247,
+  "best_iteration": 120
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md200_l21.0",
+  "station_id": "SPW00013025",
+  "n": 4296,
+  "mae": 1.0231240677680342,
+  "best_iteration": 73
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l20.0",
+  "station_id": "POI0000LPBJ",
+  "n": 4303,
+  "mae": 1.0189551878728553,
+  "best_iteration": 94
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l20.0",
+  "station_id": "POI0000LPCS",
+  "n": 2595,
+  "mae": 0.92134019578389,
+  "best_iteration": 456
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l20.0",
+  "station_id": "POI0000LPMR",
+  "n": 4137,
+  "mae": 1.033379457095968,
+  "best_iteration": 216
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l20.0",
+  "station_id": "POI0000LPMT",
+  "n": 4138,
+  "mae": 1.0220649644297606,
+  "best_iteration": 90
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l20.0",
+  "station_id": "POI0000LPOV",
+  "n": 2511,
+  "mae": 1.2111107894041357,
+  "best_iteration": 308
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l20.0",
+  "station_id": "POMU0068545",
+  "n": 4305,
+  "mae": 1.0655884166784226,
+  "best_iteration": 185
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l20.0",
+  "station_id": "POMU0068554",
+  "n": 4298,
+  "mae": 1.1018499740246062,
+  "best_iteration": 159
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l20.0",
+  "station_id": "SPI0000LEBA",
+  "n": 4312,
+  "mae": 1.2276571697923386,
+  "best_iteration": 275
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l20.0",
+  "station_id": "SPI0000LEBG",
+  "n": 4295,
+  "mae": 1.3618561152271837,
+  "best_iteration": 59
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l20.0",
+  "station_id": "SPI0000LELN",
+  "n": 4311,
+  "mae": 1.1955427788530044,
+  "best_iteration": 45
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l20.0",
+  "station_id": "SPI0000LEMO",
+  "n": 4299,
+  "mae": 1.099215482982431,
+  "best_iteration": 150
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l20.0",
+  "station_id": "SPI0000LESA",
+  "n": 4267,
+  "mae": 1.3423568374444217,
+  "best_iteration": 272
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l20.0",
+  "station_id": "SPI0000LEST",
+  "n": 4312,
+  "mae": 1.0782378452752925,
+  "best_iteration": 95
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l20.0",
+  "station_id": "SPI0000LEVD",
+  "n": 4293,
+  "mae": 1.154516078191337,
+  "best_iteration": 186
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l20.0",
+  "station_id": "SPI0000LEVX",
+  "n": 4314,
+  "mae": 1.1194622889900347,
+  "best_iteration": 28
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l20.0",
+  "station_id": "SPM00008001",
+  "n": 4192,
+  "mae": 0.9211531590910174,
+  "best_iteration": 202
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l20.0",
+  "station_id": "SPM00008008",
+  "n": 4159,
+  "mae": 1.350324700659207,
+  "best_iteration": 268
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l20.0",
+  "station_id": "SPM00008044",
+  "n": 4156,
+  "mae": 1.0143294861274308,
+  "best_iteration": 177
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l20.0",
+  "station_id": "SPM00008048",
+  "n": 3764,
+  "mae": 1.4533180717433871,
+  "best_iteration": 317
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l20.0",
+  "station_id": "SPM00008053",
+  "n": 3956,
+  "mae": 1.4372414221919627,
+  "best_iteration": 1600
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l20.0",
+  "station_id": "SPM00008141",
+  "n": 4200,
+  "mae": 1.171986095827041,
+  "best_iteration": 160
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l20.0",
+  "station_id": "SPM00008215",
+  "n": 4056,
+  "mae": 1.2329059816484695,
+  "best_iteration": 1
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l20.0",
+  "station_id": "SPMU0098023",
+  "n": 4186,
+  "mae": 1.3159206361686755,
+  "best_iteration": 352
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l20.0",
+  "station_id": "SPMU0098391",
+  "n": 4313,
+  "mae": 1.0948360105424797,
+  "best_iteration": 132
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l20.0",
+  "station_id": "SPW00013025",
+  "n": 4296,
+  "mae": 1.025159177857012,
+  "best_iteration": 62
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l21.0",
+  "station_id": "POI0000LPBJ",
+  "n": 4303,
+  "mae": 1.0126610014762163,
+  "best_iteration": 316
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l21.0",
+  "station_id": "POI0000LPCS",
+  "n": 2595,
+  "mae": 0.9246598423530384,
+  "best_iteration": 175
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l21.0",
+  "station_id": "POI0000LPMR",
+  "n": 4137,
+  "mae": 1.0345681436332221,
+  "best_iteration": 278
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l21.0",
+  "station_id": "POI0000LPMT",
+  "n": 4138,
+  "mae": 1.0209427703450409,
+  "best_iteration": 85
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l21.0",
+  "station_id": "POI0000LPOV",
+  "n": 2511,
+  "mae": 1.2104663423797595,
+  "best_iteration": 180
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l21.0",
+  "station_id": "POMU0068545",
+  "n": 4305,
+  "mae": 1.0661394106256177,
+  "best_iteration": 188
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l21.0",
+  "station_id": "POMU0068554",
+  "n": 4298,
+  "mae": 1.0965902294093486,
+  "best_iteration": 477
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l21.0",
+  "station_id": "SPI0000LEBA",
+  "n": 4312,
+  "mae": 1.219511543602917,
+  "best_iteration": 465
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l21.0",
+  "station_id": "SPI0000LEBG",
+  "n": 4295,
+  "mae": 1.355950030524674,
+  "best_iteration": 53
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l21.0",
+  "station_id": "SPI0000LELN",
+  "n": 4311,
+  "mae": 1.1968200265195754,
+  "best_iteration": 30
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l21.0",
+  "station_id": "SPI0000LEMO",
+  "n": 4299,
+  "mae": 1.099250229804727,
+  "best_iteration": 162
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l21.0",
+  "station_id": "SPI0000LESA",
+  "n": 4267,
+  "mae": 1.3484858262591004,
+  "best_iteration": 320
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l21.0",
+  "station_id": "SPI0000LEST",
+  "n": 4312,
+  "mae": 1.0735909214289237,
+  "best_iteration": 154
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l21.0",
+  "station_id": "SPI0000LEVD",
+  "n": 4293,
+  "mae": 1.1435358613728035,
+  "best_iteration": 339
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l21.0",
+  "station_id": "SPI0000LEVX",
+  "n": 4314,
+  "mae": 1.119387433959625,
+  "best_iteration": 29
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l21.0",
+  "station_id": "SPM00008001",
+  "n": 4192,
+  "mae": 0.9174927504248995,
+  "best_iteration": 142
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l21.0",
+  "station_id": "SPM00008008",
+  "n": 4159,
+  "mae": 1.3412118270160094,
+  "best_iteration": 201
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l21.0",
+  "station_id": "SPM00008044",
+  "n": 4156,
+  "mae": 1.0188622873707176,
+  "best_iteration": 216
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l21.0",
+  "station_id": "SPM00008048",
+  "n": 3764,
+  "mae": 1.4597830593804506,
+  "best_iteration": 252
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l21.0",
+  "station_id": "SPM00008053",
+  "n": 3956,
+  "mae": 1.4288503427854098,
+  "best_iteration": 1504
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l21.0",
+  "station_id": "SPM00008141",
+  "n": 4200,
+  "mae": 1.1706295697281706,
+  "best_iteration": 126
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l21.0",
+  "station_id": "SPM00008215",
+  "n": 4056,
+  "mae": 1.2329059816484695,
+  "best_iteration": 1
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l21.0",
+  "station_id": "SPMU0098023",
+  "n": 4186,
+  "mae": 1.3527745422000395,
+  "best_iteration": 141
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l21.0",
+  "station_id": "SPMU0098391",
+  "n": 4313,
+  "mae": 1.0953743144283328,
+  "best_iteration": 115
+ },
+ {
+  "lead": 1,
+  "config": "nl31_md500_l21.0",
+  "station_id": "SPW00013025",
+  "n": 4296,
+  "mae": 1.0223897700160716,
+  "best_iteration": 80
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l20.0",
+  "station_id": "POI0000LPBJ",
+  "n": 4303,
+  "mae": 1.0151265231361002,
+  "best_iteration": 154
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l20.0",
+  "station_id": "POI0000LPCS",
+  "n": 2595,
+  "mae": 0.9269137536545892,
+  "best_iteration": 213
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l20.0",
+  "station_id": "POI0000LPMR",
+  "n": 4137,
+  "mae": 1.0331087442664413,
+  "best_iteration": 152
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l20.0",
+  "station_id": "POI0000LPMT",
+  "n": 4138,
+  "mae": 1.018878447897353,
+  "best_iteration": 64
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l20.0",
+  "station_id": "POI0000LPOV",
+  "n": 2511,
+  "mae": 1.1957417354394617,
+  "best_iteration": 749
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l20.0",
+  "station_id": "POMU0068545",
+  "n": 4305,
+  "mae": 1.0560959030096335,
+  "best_iteration": 351
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l20.0",
+  "station_id": "POMU0068554",
+  "n": 4298,
+  "mae": 1.0886758726235752,
+  "best_iteration": 391
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l20.0",
+  "station_id": "SPI0000LEBA",
+  "n": 4312,
+  "mae": 1.237185393294704,
+  "best_iteration": 221
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l20.0",
+  "station_id": "SPI0000LEBG",
+  "n": 4295,
+  "mae": 1.3420373327518629,
+  "best_iteration": 53
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l20.0",
+  "station_id": "SPI0000LELN",
+  "n": 4311,
+  "mae": 1.1979276316259106,
+  "best_iteration": 35
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l20.0",
+  "station_id": "SPI0000LEMO",
+  "n": 4299,
+  "mae": 1.0968529263764553,
+  "best_iteration": 201
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l20.0",
+  "station_id": "SPI0000LESA",
+  "n": 4267,
+  "mae": 1.3403438312791307,
+  "best_iteration": 444
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l20.0",
+  "station_id": "SPI0000LEST",
+  "n": 4312,
+  "mae": 1.0760040270301412,
+  "best_iteration": 81
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l20.0",
+  "station_id": "SPI0000LEVD",
+  "n": 4293,
+  "mae": 1.1466292684056896,
+  "best_iteration": 240
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l20.0",
+  "station_id": "SPI0000LEVX",
+  "n": 4314,
+  "mae": 1.11710213114599,
+  "best_iteration": 30
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l20.0",
+  "station_id": "SPM00008001",
+  "n": 4192,
+  "mae": 0.899972918129816,
+  "best_iteration": 125
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l20.0",
+  "station_id": "SPM00008008",
+  "n": 4159,
+  "mae": 1.339800584729944,
+  "best_iteration": 81
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l20.0",
+  "station_id": "SPM00008044",
+  "n": 4156,
+  "mae": 1.009185788226382,
+  "best_iteration": 255
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l20.0",
+  "station_id": "SPM00008048",
+  "n": 3764,
+  "mae": 1.4440267188274785,
+  "best_iteration": 403
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l20.0",
+  "station_id": "SPM00008053",
+  "n": 3956,
+  "mae": 1.4524492144122099,
+  "best_iteration": 827
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l20.0",
+  "station_id": "SPM00008141",
+  "n": 4200,
+  "mae": 1.1672906453162495,
+  "best_iteration": 129
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l20.0",
+  "station_id": "SPM00008215",
+  "n": 4056,
+  "mae": 1.2327375774418001,
+  "best_iteration": 1
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l20.0",
+  "station_id": "SPMU0098023",
+  "n": 4186,
+  "mae": 1.3285203712068074,
+  "best_iteration": 399
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l20.0",
+  "station_id": "SPMU0098391",
+  "n": 4313,
+  "mae": 1.0956671943000011,
+  "best_iteration": 113
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l20.0",
+  "station_id": "SPW00013025",
+  "n": 4296,
+  "mae": 1.0271292374544085,
+  "best_iteration": 36
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l21.0",
+  "station_id": "POI0000LPBJ",
+  "n": 4303,
+  "mae": 1.018393839485937,
+  "best_iteration": 77
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l21.0",
+  "station_id": "POI0000LPCS",
+  "n": 2595,
+  "mae": 0.9123324180657144,
+  "best_iteration": 364
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l21.0",
+  "station_id": "POI0000LPMR",
+  "n": 4137,
+  "mae": 1.026392491669267,
+  "best_iteration": 195
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l21.0",
+  "station_id": "POI0000LPMT",
+  "n": 4138,
+  "mae": 1.0206083982306813,
+  "best_iteration": 54
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l21.0",
+  "station_id": "POI0000LPOV",
+  "n": 2511,
+  "mae": 1.197011134591757,
+  "best_iteration": 490
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l21.0",
+  "station_id": "POMU0068545",
+  "n": 4305,
+  "mae": 1.06260927563026,
+  "best_iteration": 306
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l21.0",
+  "station_id": "POMU0068554",
+  "n": 4298,
+  "mae": 1.0980014524190034,
+  "best_iteration": 162
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l21.0",
+  "station_id": "SPI0000LEBA",
+  "n": 4312,
+  "mae": 1.2275127746554868,
+  "best_iteration": 554
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l21.0",
+  "station_id": "SPI0000LEBG",
+  "n": 4295,
+  "mae": 1.351403846375067,
+  "best_iteration": 63
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l21.0",
+  "station_id": "SPI0000LELN",
+  "n": 4311,
+  "mae": 1.2002398847896885,
+  "best_iteration": 35
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l21.0",
+  "station_id": "SPI0000LEMO",
+  "n": 4299,
+  "mae": 1.1040613108938666,
+  "best_iteration": 133
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l21.0",
+  "station_id": "SPI0000LESA",
+  "n": 4267,
+  "mae": 1.3691050618914715,
+  "best_iteration": 111
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l21.0",
+  "station_id": "SPI0000LEST",
+  "n": 4312,
+  "mae": 1.0782984572343235,
+  "best_iteration": 94
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l21.0",
+  "station_id": "SPI0000LEVD",
+  "n": 4293,
+  "mae": 1.1566045281082205,
+  "best_iteration": 322
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l21.0",
+  "station_id": "SPI0000LEVX",
+  "n": 4314,
+  "mae": 1.1170654705936753,
+  "best_iteration": 30
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l21.0",
+  "station_id": "SPM00008001",
+  "n": 4192,
+  "mae": 0.9003113828368974,
+  "best_iteration": 117
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l21.0",
+  "station_id": "SPM00008008",
+  "n": 4159,
+  "mae": 1.3373927631629352,
+  "best_iteration": 81
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l21.0",
+  "station_id": "SPM00008044",
+  "n": 4156,
+  "mae": 1.0180910770078673,
+  "best_iteration": 116
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l21.0",
+  "station_id": "SPM00008048",
+  "n": 3764,
+  "mae": 1.4470984276227161,
+  "best_iteration": 257
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l21.0",
+  "station_id": "SPM00008053",
+  "n": 3956,
+  "mae": 1.453473225946734,
+  "best_iteration": 378
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l21.0",
+  "station_id": "SPM00008141",
+  "n": 4200,
+  "mae": 1.1693297821276307,
+  "best_iteration": 91
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l21.0",
+  "station_id": "SPM00008215",
+  "n": 4056,
+  "mae": 1.232522726897444,
+  "best_iteration": 1
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l21.0",
+  "station_id": "SPMU0098023",
+  "n": 4186,
+  "mae": 1.34982857937793,
+  "best_iteration": 212
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l21.0",
+  "station_id": "SPMU0098391",
+  "n": 4313,
+  "mae": 1.1034191167473693,
+  "best_iteration": 73
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md200_l21.0",
+  "station_id": "SPW00013025",
+  "n": 4296,
+  "mae": 1.027044874180358,
+  "best_iteration": 35
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l20.0",
+  "station_id": "POI0000LPBJ",
+  "n": 4303,
+  "mae": 1.0154529123016558,
+  "best_iteration": 69
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l20.0",
+  "station_id": "POI0000LPCS",
+  "n": 2595,
+  "mae": 0.9223431104515587,
+  "best_iteration": 123
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l20.0",
+  "station_id": "POI0000LPMR",
+  "n": 4137,
+  "mae": 1.0343855311232117,
+  "best_iteration": 283
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l20.0",
+  "station_id": "POI0000LPMT",
+  "n": 4138,
+  "mae": 1.0178964305539284,
+  "best_iteration": 70
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l20.0",
+  "station_id": "POI0000LPOV",
+  "n": 2511,
+  "mae": 1.2172756942909135,
+  "best_iteration": 164
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l20.0",
+  "station_id": "POMU0068545",
+  "n": 4305,
+  "mae": 1.0606204912207209,
+  "best_iteration": 195
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l20.0",
+  "station_id": "POMU0068554",
+  "n": 4298,
+  "mae": 1.1073932861402869,
+  "best_iteration": 145
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l20.0",
+  "station_id": "SPI0000LEBA",
+  "n": 4312,
+  "mae": 1.218364126585733,
+  "best_iteration": 207
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l20.0",
+  "station_id": "SPI0000LEBG",
+  "n": 4295,
+  "mae": 1.3492433645768593,
+  "best_iteration": 92
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l20.0",
+  "station_id": "SPI0000LELN",
+  "n": 4311,
+  "mae": 1.1985015675894215,
+  "best_iteration": 36
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l20.0",
+  "station_id": "SPI0000LEMO",
+  "n": 4299,
+  "mae": 1.105704638551707,
+  "best_iteration": 87
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l20.0",
+  "station_id": "SPI0000LESA",
+  "n": 4267,
+  "mae": 1.3308853647865297,
+  "best_iteration": 357
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l20.0",
+  "station_id": "SPI0000LEST",
+  "n": 4312,
+  "mae": 1.0795974190561126,
+  "best_iteration": 81
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l20.0",
+  "station_id": "SPI0000LEVD",
+  "n": 4293,
+  "mae": 1.146008908781366,
+  "best_iteration": 201
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l20.0",
+  "station_id": "SPI0000LEVX",
+  "n": 4314,
+  "mae": 1.1185832402758529,
+  "best_iteration": 27
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l20.0",
+  "station_id": "SPM00008001",
+  "n": 4192,
+  "mae": 0.9178014697168763,
+  "best_iteration": 117
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l20.0",
+  "station_id": "SPM00008008",
+  "n": 4159,
+  "mae": 1.3295859085461574,
+  "best_iteration": 132
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l20.0",
+  "station_id": "SPM00008044",
+  "n": 4156,
+  "mae": 1.0174520027984162,
+  "best_iteration": 145
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l20.0",
+  "station_id": "SPM00008048",
+  "n": 3764,
+  "mae": 1.4486240195588196,
+  "best_iteration": 189
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l20.0",
+  "station_id": "SPM00008053",
+  "n": 3956,
+  "mae": 1.433748655791806,
+  "best_iteration": 821
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l20.0",
+  "station_id": "SPM00008141",
+  "n": 4200,
+  "mae": 1.175285945605844,
+  "best_iteration": 66
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l20.0",
+  "station_id": "SPM00008215",
+  "n": 4056,
+  "mae": 1.2325661836895736,
+  "best_iteration": 1
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l20.0",
+  "station_id": "SPMU0098023",
+  "n": 4186,
+  "mae": 1.3348588482773889,
+  "best_iteration": 276
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l20.0",
+  "station_id": "SPMU0098391",
+  "n": 4313,
+  "mae": 1.1011183891752099,
+  "best_iteration": 70
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l20.0",
+  "station_id": "SPW00013025",
+  "n": 4296,
+  "mae": 1.027811113524038,
+  "best_iteration": 50
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l21.0",
+  "station_id": "POI0000LPBJ",
+  "n": 4303,
+  "mae": 1.0176941968675224,
+  "best_iteration": 54
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l21.0",
+  "station_id": "POI0000LPCS",
+  "n": 2595,
+  "mae": 0.9263241771627335,
+  "best_iteration": 182
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l21.0",
+  "station_id": "POI0000LPMR",
+  "n": 4137,
+  "mae": 1.0366063578971945,
+  "best_iteration": 213
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l21.0",
+  "station_id": "POI0000LPMT",
+  "n": 4138,
+  "mae": 1.0183489733895585,
+  "best_iteration": 61
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l21.0",
+  "station_id": "POI0000LPOV",
+  "n": 2511,
+  "mae": 1.208007489831512,
+  "best_iteration": 216
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l21.0",
+  "station_id": "POMU0068545",
+  "n": 4305,
+  "mae": 1.056871846906157,
+  "best_iteration": 270
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l21.0",
+  "station_id": "POMU0068554",
+  "n": 4298,
+  "mae": 1.108061116697206,
+  "best_iteration": 50
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l21.0",
+  "station_id": "SPI0000LEBA",
+  "n": 4312,
+  "mae": 1.2253361255181918,
+  "best_iteration": 327
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l21.0",
+  "station_id": "SPI0000LEBG",
+  "n": 4295,
+  "mae": 1.3482464263633527,
+  "best_iteration": 63
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l21.0",
+  "station_id": "SPI0000LELN",
+  "n": 4311,
+  "mae": 1.1946904664318578,
+  "best_iteration": 48
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l21.0",
+  "station_id": "SPI0000LEMO",
+  "n": 4299,
+  "mae": 1.1014606518202112,
+  "best_iteration": 104
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l21.0",
+  "station_id": "SPI0000LESA",
+  "n": 4267,
+  "mae": 1.3339014103226978,
+  "best_iteration": 322
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l21.0",
+  "station_id": "SPI0000LEST",
+  "n": 4312,
+  "mae": 1.0765793089583446,
+  "best_iteration": 61
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l21.0",
+  "station_id": "SPI0000LEVD",
+  "n": 4293,
+  "mae": 1.1479672475776763,
+  "best_iteration": 218
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l21.0",
+  "station_id": "SPI0000LEVX",
+  "n": 4314,
+  "mae": 1.1187231874618635,
+  "best_iteration": 27
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l21.0",
+  "station_id": "SPM00008001",
+  "n": 4192,
+  "mae": 0.9164914537509814,
+  "best_iteration": 115
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l21.0",
+  "station_id": "SPM00008008",
+  "n": 4159,
+  "mae": 1.3321231539566452,
+  "best_iteration": 100
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l21.0",
+  "station_id": "SPM00008044",
+  "n": 4156,
+  "mae": 1.0107316802794328,
+  "best_iteration": 128
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l21.0",
+  "station_id": "SPM00008048",
+  "n": 3764,
+  "mae": 1.4516803716863473,
+  "best_iteration": 147
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l21.0",
+  "station_id": "SPM00008053",
+  "n": 3956,
+  "mae": 1.4336962544011718,
+  "best_iteration": 985
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l21.0",
+  "station_id": "SPM00008141",
+  "n": 4200,
+  "mae": 1.1746524811167205,
+  "best_iteration": 62
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l21.0",
+  "station_id": "SPM00008215",
+  "n": 4056,
+  "mae": 1.2325661836895736,
+  "best_iteration": 1
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l21.0",
+  "station_id": "SPMU0098023",
+  "n": 4186,
+  "mae": 1.3396707283024476,
+  "best_iteration": 187
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l21.0",
+  "station_id": "SPMU0098391",
+  "n": 4313,
+  "mae": 1.0983591675521418,
+  "best_iteration": 80
+ },
+ {
+  "lead": 1,
+  "config": "nl63_md500_l21.0",
+  "station_id": "SPW00013025",
+  "n": 4296,
+  "mae": 1.0222812870878553,
+  "best_iteration": 63
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l20.0",
+  "station_id": "POI0000LPBJ",
+  "n": 4303,
+  "mae": 1.0984448471794561,
+  "best_iteration": 327
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l20.0",
+  "station_id": "POI0000LPCS",
+  "n": 2595,
+  "mae": 0.9796600184529829,
+  "best_iteration": 156
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l20.0",
+  "station_id": "POI0000LPMR",
+  "n": 4137,
+  "mae": 1.1100687265699614,
+  "best_iteration": 601
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l20.0",
+  "station_id": "POI0000LPMT",
+  "n": 4138,
+  "mae": 1.0941253450897341,
+  "best_iteration": 72
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l20.0",
+  "station_id": "POI0000LPOV",
+  "n": 2511,
+  "mae": 1.2907462246043864,
+  "best_iteration": 307
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l20.0",
+  "station_id": "POMU0068545",
+  "n": 4305,
+  "mae": 1.1691671692148997,
+  "best_iteration": 273
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l20.0",
+  "station_id": "POMU0068554",
+  "n": 4298,
+  "mae": 1.1970688589898015,
+  "best_iteration": 156
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l20.0",
+  "station_id": "SPI0000LEBA",
+  "n": 4312,
+  "mae": 1.3433134167584415,
+  "best_iteration": 183
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l20.0",
+  "station_id": "SPI0000LEBG",
+  "n": 4295,
+  "mae": 1.4811225833370218,
+  "best_iteration": 244
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l20.0",
+  "station_id": "SPI0000LELN",
+  "n": 4311,
+  "mae": 1.270451244954863,
+  "best_iteration": 103
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l20.0",
+  "station_id": "SPI0000LEMO",
+  "n": 4299,
+  "mae": 1.1798957694252665,
+  "best_iteration": 232
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l20.0",
+  "station_id": "SPI0000LESA",
+  "n": 4267,
+  "mae": 1.4393096939437875,
+  "best_iteration": 366
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l20.0",
+  "station_id": "SPI0000LEST",
+  "n": 4312,
+  "mae": 1.1308312638013136,
+  "best_iteration": 224
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l20.0",
+  "station_id": "SPI0000LEVD",
+  "n": 4293,
+  "mae": 1.2484737965229387,
+  "best_iteration": 342
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l20.0",
+  "station_id": "SPI0000LEVX",
+  "n": 4314,
+  "mae": 1.1985169245296672,
+  "best_iteration": 37
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l20.0",
+  "station_id": "SPM00008001",
+  "n": 4192,
+  "mae": 0.9240072348608284,
+  "best_iteration": 345
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l20.0",
+  "station_id": "SPM00008008",
+  "n": 4159,
+  "mae": 1.4427577178659579,
+  "best_iteration": 280
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l20.0",
+  "station_id": "SPM00008044",
+  "n": 4156,
+  "mae": 1.1443587571072806,
+  "best_iteration": 353
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l20.0",
+  "station_id": "SPM00008048",
+  "n": 3764,
+  "mae": 1.5556519056471465,
+  "best_iteration": 565
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l20.0",
+  "station_id": "SPM00008053",
+  "n": 3956,
+  "mae": 1.5161774448036984,
+  "best_iteration": 1014
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l20.0",
+  "station_id": "SPM00008141",
+  "n": 4200,
+  "mae": 1.274991407959569,
+  "best_iteration": 98
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l20.0",
+  "station_id": "SPM00008215",
+  "n": 4056,
+  "mae": 1.3019618730430245,
+  "best_iteration": 1
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l20.0",
+  "station_id": "SPMU0098023",
+  "n": 4186,
+  "mae": 1.4010651731287942,
+  "best_iteration": 172
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l20.0",
+  "station_id": "SPMU0098391",
+  "n": 4313,
+  "mae": 1.2595936673921018,
+  "best_iteration": 83
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l20.0",
+  "station_id": "SPW00013025",
+  "n": 4296,
+  "mae": 1.152536027558121,
+  "best_iteration": 81
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l21.0",
+  "station_id": "POI0000LPBJ",
+  "n": 4303,
+  "mae": 1.1018829576934999,
+  "best_iteration": 214
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l21.0",
+  "station_id": "POI0000LPCS",
+  "n": 2595,
+  "mae": 0.9733921411889344,
+  "best_iteration": 461
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l21.0",
+  "station_id": "POI0000LPMR",
+  "n": 4137,
+  "mae": 1.1096173639259899,
+  "best_iteration": 787
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l21.0",
+  "station_id": "POI0000LPMT",
+  "n": 4138,
+  "mae": 1.0930347091674346,
+  "best_iteration": 68
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l21.0",
+  "station_id": "POI0000LPOV",
+  "n": 2511,
+  "mae": 1.2918666431967383,
+  "best_iteration": 284
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l21.0",
+  "station_id": "POMU0068545",
+  "n": 4305,
+  "mae": 1.1720135315635447,
+  "best_iteration": 356
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l21.0",
+  "station_id": "POMU0068554",
+  "n": 4298,
+  "mae": 1.1964356589952299,
+  "best_iteration": 125
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l21.0",
+  "station_id": "SPI0000LEBA",
+  "n": 4312,
+  "mae": 1.3389915855237073,
+  "best_iteration": 354
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l21.0",
+  "station_id": "SPI0000LEBG",
+  "n": 4295,
+  "mae": 1.4903481727890975,
+  "best_iteration": 203
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l21.0",
+  "station_id": "SPI0000LELN",
+  "n": 4311,
+  "mae": 1.2700315875641082,
+  "best_iteration": 87
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l21.0",
+  "station_id": "SPI0000LEMO",
+  "n": 4299,
+  "mae": 1.1765335037909694,
+  "best_iteration": 325
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l21.0",
+  "station_id": "SPI0000LESA",
+  "n": 4267,
+  "mae": 1.431512609240624,
+  "best_iteration": 536
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l21.0",
+  "station_id": "SPI0000LEST",
+  "n": 4312,
+  "mae": 1.1326255335334094,
+  "best_iteration": 186
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l21.0",
+  "station_id": "SPI0000LEVD",
+  "n": 4293,
+  "mae": 1.2489762111103846,
+  "best_iteration": 328
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l21.0",
+  "station_id": "SPI0000LEVX",
+  "n": 4314,
+  "mae": 1.1985169245296672,
+  "best_iteration": 37
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l21.0",
+  "station_id": "SPM00008001",
+  "n": 4192,
+  "mae": 0.9236331417410159,
+  "best_iteration": 329
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l21.0",
+  "station_id": "SPM00008008",
+  "n": 4159,
+  "mae": 1.4466414882405965,
+  "best_iteration": 119
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l21.0",
+  "station_id": "SPM00008044",
+  "n": 4156,
+  "mae": 1.1454973734715201,
+  "best_iteration": 217
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l21.0",
+  "station_id": "SPM00008048",
+  "n": 3764,
+  "mae": 1.5657253010452332,
+  "best_iteration": 587
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l21.0",
+  "station_id": "SPM00008053",
+  "n": 3956,
+  "mae": 1.50757698540746,
+  "best_iteration": 1336
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l21.0",
+  "station_id": "SPM00008141",
+  "n": 4200,
+  "mae": 1.2789450758913867,
+  "best_iteration": 106
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l21.0",
+  "station_id": "SPM00008215",
+  "n": 4056,
+  "mae": 1.3019618730430245,
+  "best_iteration": 1
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l21.0",
+  "station_id": "SPMU0098023",
+  "n": 4186,
+  "mae": 1.384860190733443,
+  "best_iteration": 321
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l21.0",
+  "station_id": "SPMU0098391",
+  "n": 4313,
+  "mae": 1.2636892803459892,
+  "best_iteration": 74
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md200_l21.0",
+  "station_id": "SPW00013025",
+  "n": 4296,
+  "mae": 1.146339611881572,
+  "best_iteration": 109
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l20.0",
+  "station_id": "POI0000LPBJ",
+  "n": 4303,
+  "mae": 1.0961950691310973,
+  "best_iteration": 189
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l20.0",
+  "station_id": "POI0000LPCS",
+  "n": 2595,
+  "mae": 0.9744718430350954,
+  "best_iteration": 336
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l20.0",
+  "station_id": "POI0000LPMR",
+  "n": 4137,
+  "mae": 1.113424014122163,
+  "best_iteration": 621
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l20.0",
+  "station_id": "POI0000LPMT",
+  "n": 4138,
+  "mae": 1.0923889581499118,
+  "best_iteration": 65
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l20.0",
+  "station_id": "POI0000LPOV",
+  "n": 2511,
+  "mae": 1.2777443914549265,
+  "best_iteration": 619
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l20.0",
+  "station_id": "POMU0068545",
+  "n": 4305,
+  "mae": 1.1748886131280762,
+  "best_iteration": 136
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l20.0",
+  "station_id": "POMU0068554",
+  "n": 4298,
+  "mae": 1.195850704614464,
+  "best_iteration": 150
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l20.0",
+  "station_id": "SPI0000LEBA",
+  "n": 4312,
+  "mae": 1.3326709813533895,
+  "best_iteration": 408
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l20.0",
+  "station_id": "SPI0000LEBG",
+  "n": 4295,
+  "mae": 1.4894808021661967,
+  "best_iteration": 128
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l20.0",
+  "station_id": "SPI0000LELN",
+  "n": 4311,
+  "mae": 1.2741610033520983,
+  "best_iteration": 70
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l20.0",
+  "station_id": "SPI0000LEMO",
+  "n": 4299,
+  "mae": 1.179238844496884,
+  "best_iteration": 373
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l20.0",
+  "station_id": "SPI0000LESA",
+  "n": 4267,
+  "mae": 1.4574157900657285,
+  "best_iteration": 490
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l20.0",
+  "station_id": "SPI0000LEST",
+  "n": 4312,
+  "mae": 1.1320353468959867,
+  "best_iteration": 208
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l20.0",
+  "station_id": "SPI0000LEVD",
+  "n": 4293,
+  "mae": 1.2484760466790834,
+  "best_iteration": 191
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l20.0",
+  "station_id": "SPI0000LEVX",
+  "n": 4314,
+  "mae": 1.2016012105464928,
+  "best_iteration": 30
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l20.0",
+  "station_id": "SPM00008001",
+  "n": 4192,
+  "mae": 0.9241073487110564,
+  "best_iteration": 330
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l20.0",
+  "station_id": "SPM00008008",
+  "n": 4159,
+  "mae": 1.4304952397298236,
+  "best_iteration": 292
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l20.0",
+  "station_id": "SPM00008044",
+  "n": 4156,
+  "mae": 1.1434788940588692,
+  "best_iteration": 386
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l20.0",
+  "station_id": "SPM00008048",
+  "n": 3764,
+  "mae": 1.5642703136752156,
+  "best_iteration": 505
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l20.0",
+  "station_id": "SPM00008053",
+  "n": 3956,
+  "mae": 1.5242271037863113,
+  "best_iteration": 1372
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l20.0",
+  "station_id": "SPM00008141",
+  "n": 4200,
+  "mae": 1.2785459080794972,
+  "best_iteration": 102
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l20.0",
+  "station_id": "SPM00008215",
+  "n": 4056,
+  "mae": 1.3019618730430245,
+  "best_iteration": 1
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l20.0",
+  "station_id": "SPMU0098023",
+  "n": 4186,
+  "mae": 1.3766923481944395,
+  "best_iteration": 420
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l20.0",
+  "station_id": "SPMU0098391",
+  "n": 4313,
+  "mae": 1.2583898453683708,
+  "best_iteration": 83
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l20.0",
+  "station_id": "SPW00013025",
+  "n": 4296,
+  "mae": 1.1436598897378492,
+  "best_iteration": 81
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l21.0",
+  "station_id": "POI0000LPBJ",
+  "n": 4303,
+  "mae": 1.0997415715416514,
+  "best_iteration": 209
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l21.0",
+  "station_id": "POI0000LPCS",
+  "n": 2595,
+  "mae": 0.978575134593567,
+  "best_iteration": 193
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l21.0",
+  "station_id": "POI0000LPMR",
+  "n": 4137,
+  "mae": 1.1048253973425803,
+  "best_iteration": 921
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l21.0",
+  "station_id": "POI0000LPMT",
+  "n": 4138,
+  "mae": 1.0937773556407928,
+  "best_iteration": 94
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l21.0",
+  "station_id": "POI0000LPOV",
+  "n": 2511,
+  "mae": 1.286186755302496,
+  "best_iteration": 345
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l21.0",
+  "station_id": "POMU0068545",
+  "n": 4305,
+  "mae": 1.1710785732924354,
+  "best_iteration": 166
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l21.0",
+  "station_id": "POMU0068554",
+  "n": 4298,
+  "mae": 1.1987480393018282,
+  "best_iteration": 135
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l21.0",
+  "station_id": "SPI0000LEBA",
+  "n": 4312,
+  "mae": 1.3334726874220673,
+  "best_iteration": 518
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l21.0",
+  "station_id": "SPI0000LEBG",
+  "n": 4295,
+  "mae": 1.4913722269894212,
+  "best_iteration": 91
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l21.0",
+  "station_id": "SPI0000LELN",
+  "n": 4311,
+  "mae": 1.2741610033520983,
+  "best_iteration": 70
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l21.0",
+  "station_id": "SPI0000LEMO",
+  "n": 4299,
+  "mae": 1.1785329588846576,
+  "best_iteration": 403
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l21.0",
+  "station_id": "SPI0000LESA",
+  "n": 4267,
+  "mae": 1.4356237630464155,
+  "best_iteration": 680
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l21.0",
+  "station_id": "SPI0000LEST",
+  "n": 4312,
+  "mae": 1.1377757691902404,
+  "best_iteration": 130
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l21.0",
+  "station_id": "SPI0000LEVD",
+  "n": 4293,
+  "mae": 1.252022861737258,
+  "best_iteration": 182
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l21.0",
+  "station_id": "SPI0000LEVX",
+  "n": 4314,
+  "mae": 1.2016012105464928,
+  "best_iteration": 30
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l21.0",
+  "station_id": "SPM00008001",
+  "n": 4192,
+  "mae": 0.9240339545867746,
+  "best_iteration": 220
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l21.0",
+  "station_id": "SPM00008008",
+  "n": 4159,
+  "mae": 1.4396136593382118,
+  "best_iteration": 332
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l21.0",
+  "station_id": "SPM00008044",
+  "n": 4156,
+  "mae": 1.1413983596663655,
+  "best_iteration": 420
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l21.0",
+  "station_id": "SPM00008048",
+  "n": 3764,
+  "mae": 1.5669272804500771,
+  "best_iteration": 424
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l21.0",
+  "station_id": "SPM00008053",
+  "n": 3956,
+  "mae": 1.5367336042222022,
+  "best_iteration": 847
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l21.0",
+  "station_id": "SPM00008141",
+  "n": 4200,
+  "mae": 1.2733871966242332,
+  "best_iteration": 143
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l21.0",
+  "station_id": "SPM00008215",
+  "n": 4056,
+  "mae": 1.3019618730430245,
+  "best_iteration": 1
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l21.0",
+  "station_id": "SPMU0098023",
+  "n": 4186,
+  "mae": 1.3841649236514197,
+  "best_iteration": 353
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l21.0",
+  "station_id": "SPMU0098391",
+  "n": 4313,
+  "mae": 1.2583090295107033,
+  "best_iteration": 83
+ },
+ {
+  "lead": 2,
+  "config": "nl15_md500_l21.0",
+  "station_id": "SPW00013025",
+  "n": 4296,
+  "mae": 1.1402366941676956,
+  "best_iteration": 82
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l20.0",
+  "station_id": "POI0000LPBJ",
+  "n": 4303,
+  "mae": 1.103837927098411,
+  "best_iteration": 198
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l20.0",
+  "station_id": "POI0000LPCS",
+  "n": 2595,
+  "mae": 0.9732911942493003,
+  "best_iteration": 260
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l20.0",
+  "station_id": "POI0000LPMR",
+  "n": 4137,
+  "mae": 1.1099343103591288,
+  "best_iteration": 505
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l20.0",
+  "station_id": "POI0000LPMT",
+  "n": 4138,
+  "mae": 1.0922001596112407,
+  "best_iteration": 49
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l20.0",
+  "station_id": "POI0000LPOV",
+  "n": 2511,
+  "mae": 1.2872802060182875,
+  "best_iteration": 205
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l20.0",
+  "station_id": "POMU0068545",
+  "n": 4305,
+  "mae": 1.1762137415120366,
+  "best_iteration": 150
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l20.0",
+  "station_id": "POMU0068554",
+  "n": 4298,
+  "mae": 1.2001749111211608,
+  "best_iteration": 48
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l20.0",
+  "station_id": "SPI0000LEBA",
+  "n": 4312,
+  "mae": 1.320200990167799,
+  "best_iteration": 471
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l20.0",
+  "station_id": "SPI0000LEBG",
+  "n": 4295,
+  "mae": 1.4816345851540877,
+  "best_iteration": 121
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l20.0",
+  "station_id": "SPI0000LELN",
+  "n": 4311,
+  "mae": 1.2725095815370053,
+  "best_iteration": 53
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l20.0",
+  "station_id": "SPI0000LEMO",
+  "n": 4299,
+  "mae": 1.1814394740504517,
+  "best_iteration": 157
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l20.0",
+  "station_id": "SPI0000LESA",
+  "n": 4267,
+  "mae": 1.4426987989858633,
+  "best_iteration": 459
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l20.0",
+  "station_id": "SPI0000LEST",
+  "n": 4312,
+  "mae": 1.1354298862265797,
+  "best_iteration": 75
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l20.0",
+  "station_id": "SPI0000LEVD",
+  "n": 4293,
+  "mae": 1.2409087295137153,
+  "best_iteration": 180
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l20.0",
+  "station_id": "SPI0000LEVX",
+  "n": 4314,
+  "mae": 1.2015708947630854,
+  "best_iteration": 28
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l20.0",
+  "station_id": "SPM00008001",
+  "n": 4192,
+  "mae": 0.9335845358370982,
+  "best_iteration": 205
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l20.0",
+  "station_id": "SPM00008008",
+  "n": 4159,
+  "mae": 1.4323921181363317,
+  "best_iteration": 132
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l20.0",
+  "station_id": "SPM00008044",
+  "n": 4156,
+  "mae": 1.1384335084293358,
+  "best_iteration": 290
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l20.0",
+  "station_id": "SPM00008048",
+  "n": 3764,
+  "mae": 1.5503291075554044,
+  "best_iteration": 366
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l20.0",
+  "station_id": "SPM00008053",
+  "n": 3956,
+  "mae": 1.5131280220699919,
+  "best_iteration": 945
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l20.0",
+  "station_id": "SPM00008141",
+  "n": 4200,
+  "mae": 1.2782572837794783,
+  "best_iteration": 61
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l20.0",
+  "station_id": "SPM00008215",
+  "n": 4056,
+  "mae": 1.3020399891658279,
+  "best_iteration": 1
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l20.0",
+  "station_id": "SPMU0098023",
+  "n": 4186,
+  "mae": 1.3560082833176783,
+  "best_iteration": 419
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l20.0",
+  "station_id": "SPMU0098391",
+  "n": 4313,
+  "mae": 1.2577049944691359,
+  "best_iteration": 82
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l20.0",
+  "station_id": "SPW00013025",
+  "n": 4296,
+  "mae": 1.1420319090770181,
+  "best_iteration": 54
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l21.0",
+  "station_id": "POI0000LPBJ",
+  "n": 4303,
+  "mae": 1.1008402649220799,
+  "best_iteration": 214
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l21.0",
+  "station_id": "POI0000LPCS",
+  "n": 2595,
+  "mae": 0.9677206729834912,
+  "best_iteration": 267
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l21.0",
+  "station_id": "POI0000LPMR",
+  "n": 4137,
+  "mae": 1.1118936544958553,
+  "best_iteration": 270
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l21.0",
+  "station_id": "POI0000LPMT",
+  "n": 4138,
+  "mae": 1.0946419075076868,
+  "best_iteration": 56
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l21.0",
+  "station_id": "POI0000LPOV",
+  "n": 2511,
+  "mae": 1.2931496602491999,
+  "best_iteration": 257
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l21.0",
+  "station_id": "POMU0068545",
+  "n": 4305,
+  "mae": 1.1727864632992877,
+  "best_iteration": 191
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l21.0",
+  "station_id": "POMU0068554",
+  "n": 4298,
+  "mae": 1.1985336243863212,
+  "best_iteration": 41
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l21.0",
+  "station_id": "SPI0000LEBA",
+  "n": 4312,
+  "mae": 1.3266638205716217,
+  "best_iteration": 257
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l21.0",
+  "station_id": "SPI0000LEBG",
+  "n": 4295,
+  "mae": 1.4734945971506626,
+  "best_iteration": 99
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l21.0",
+  "station_id": "SPI0000LELN",
+  "n": 4311,
+  "mae": 1.2725538100773022,
+  "best_iteration": 33
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l21.0",
+  "station_id": "SPI0000LEMO",
+  "n": 4299,
+  "mae": 1.179255675028588,
+  "best_iteration": 132
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l21.0",
+  "station_id": "SPI0000LESA",
+  "n": 4267,
+  "mae": 1.4363573791696471,
+  "best_iteration": 291
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l21.0",
+  "station_id": "SPI0000LEST",
+  "n": 4312,
+  "mae": 1.1347408635560192,
+  "best_iteration": 111
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l21.0",
+  "station_id": "SPI0000LEVD",
+  "n": 4293,
+  "mae": 1.2346487887805784,
+  "best_iteration": 263
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l21.0",
+  "station_id": "SPI0000LEVX",
+  "n": 4314,
+  "mae": 1.1996228028695346,
+  "best_iteration": 30
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l21.0",
+  "station_id": "SPM00008001",
+  "n": 4192,
+  "mae": 0.9376414973499534,
+  "best_iteration": 204
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l21.0",
+  "station_id": "SPM00008008",
+  "n": 4159,
+  "mae": 1.435949989365194,
+  "best_iteration": 102
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l21.0",
+  "station_id": "SPM00008044",
+  "n": 4156,
+  "mae": 1.1438046085715876,
+  "best_iteration": 296
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l21.0",
+  "station_id": "SPM00008048",
+  "n": 3764,
+  "mae": 1.5507362072305781,
+  "best_iteration": 188
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l21.0",
+  "station_id": "SPM00008053",
+  "n": 3956,
+  "mae": 1.533627780543043,
+  "best_iteration": 549
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l21.0",
+  "station_id": "SPM00008141",
+  "n": 4200,
+  "mae": 1.2662708941695382,
+  "best_iteration": 79
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l21.0",
+  "station_id": "SPM00008215",
+  "n": 4056,
+  "mae": 1.3020399891658279,
+  "best_iteration": 1
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l21.0",
+  "station_id": "SPMU0098023",
+  "n": 4186,
+  "mae": 1.3481617832208788,
+  "best_iteration": 442
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l21.0",
+  "station_id": "SPMU0098391",
+  "n": 4313,
+  "mae": 1.257675563801666,
+  "best_iteration": 103
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md200_l21.0",
+  "station_id": "SPW00013025",
+  "n": 4296,
+  "mae": 1.1461648874010584,
+  "best_iteration": 48
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l20.0",
+  "station_id": "POI0000LPBJ",
+  "n": 4303,
+  "mae": 1.0973787221154085,
+  "best_iteration": 314
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l20.0",
+  "station_id": "POI0000LPCS",
+  "n": 2595,
+  "mae": 0.9783714036750925,
+  "best_iteration": 200
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l20.0",
+  "station_id": "POI0000LPMR",
+  "n": 4137,
+  "mae": 1.1109033187634672,
+  "best_iteration": 337
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l20.0",
+  "station_id": "POI0000LPMT",
+  "n": 4138,
+  "mae": 1.090839600092694,
+  "best_iteration": 74
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l20.0",
+  "station_id": "POI0000LPOV",
+  "n": 2511,
+  "mae": 1.2828747984328557,
+  "best_iteration": 236
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l20.0",
+  "station_id": "POMU0068545",
+  "n": 4305,
+  "mae": 1.1702481042192807,
+  "best_iteration": 166
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l20.0",
+  "station_id": "POMU0068554",
+  "n": 4298,
+  "mae": 1.1936679161714663,
+  "best_iteration": 84
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l20.0",
+  "station_id": "SPI0000LEBA",
+  "n": 4312,
+  "mae": 1.3185145363562154,
+  "best_iteration": 211
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l20.0",
+  "station_id": "SPI0000LEBG",
+  "n": 4295,
+  "mae": 1.4895937671778914,
+  "best_iteration": 91
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l20.0",
+  "station_id": "SPI0000LELN",
+  "n": 4311,
+  "mae": 1.2737924455864007,
+  "best_iteration": 48
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l20.0",
+  "station_id": "SPI0000LEMO",
+  "n": 4299,
+  "mae": 1.1747498579371012,
+  "best_iteration": 182
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l20.0",
+  "station_id": "SPI0000LESA",
+  "n": 4267,
+  "mae": 1.427913180455045,
+  "best_iteration": 313
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l20.0",
+  "station_id": "SPI0000LEST",
+  "n": 4312,
+  "mae": 1.1336317326535026,
+  "best_iteration": 149
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l20.0",
+  "station_id": "SPI0000LEVD",
+  "n": 4293,
+  "mae": 1.2504067766977354,
+  "best_iteration": 383
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l20.0",
+  "station_id": "SPI0000LEVX",
+  "n": 4314,
+  "mae": 1.199633703482196,
+  "best_iteration": 29
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l20.0",
+  "station_id": "SPM00008001",
+  "n": 4192,
+  "mae": 0.9307517231494904,
+  "best_iteration": 224
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l20.0",
+  "station_id": "SPM00008008",
+  "n": 4159,
+  "mae": 1.42625397148226,
+  "best_iteration": 88
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l20.0",
+  "station_id": "SPM00008044",
+  "n": 4156,
+  "mae": 1.1395123744405689,
+  "best_iteration": 217
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l20.0",
+  "station_id": "SPM00008048",
+  "n": 3764,
+  "mae": 1.5492312814532536,
+  "best_iteration": 308
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l20.0",
+  "station_id": "SPM00008053",
+  "n": 3956,
+  "mae": 1.5190268926952555,
+  "best_iteration": 1035
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l20.0",
+  "station_id": "SPM00008141",
+  "n": 4200,
+  "mae": 1.2719447748189243,
+  "best_iteration": 70
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l20.0",
+  "station_id": "SPM00008215",
+  "n": 4056,
+  "mae": 1.3020399891658279,
+  "best_iteration": 1
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l20.0",
+  "station_id": "SPMU0098023",
+  "n": 4186,
+  "mae": 1.3312011349222443,
+  "best_iteration": 527
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l20.0",
+  "station_id": "SPMU0098391",
+  "n": 4313,
+  "mae": 1.2575543688107291,
+  "best_iteration": 71
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l20.0",
+  "station_id": "SPW00013025",
+  "n": 4296,
+  "mae": 1.1467333252217708,
+  "best_iteration": 47
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l21.0",
+  "station_id": "POI0000LPBJ",
+  "n": 4303,
+  "mae": 1.0980571681028397,
+  "best_iteration": 213
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l21.0",
+  "station_id": "POI0000LPCS",
+  "n": 2595,
+  "mae": 0.9659151722044356,
+  "best_iteration": 371
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l21.0",
+  "station_id": "POI0000LPMR",
+  "n": 4137,
+  "mae": 1.116478139692676,
+  "best_iteration": 325
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l21.0",
+  "station_id": "POI0000LPMT",
+  "n": 4138,
+  "mae": 1.0961895884156045,
+  "best_iteration": 52
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l21.0",
+  "station_id": "POI0000LPOV",
+  "n": 2511,
+  "mae": 1.2788824690517377,
+  "best_iteration": 323
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l21.0",
+  "station_id": "POMU0068545",
+  "n": 4305,
+  "mae": 1.1718741735108933,
+  "best_iteration": 140
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l21.0",
+  "station_id": "POMU0068554",
+  "n": 4298,
+  "mae": 1.1959334556718757,
+  "best_iteration": 110
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l21.0",
+  "station_id": "SPI0000LEBA",
+  "n": 4312,
+  "mae": 1.3286683565083275,
+  "best_iteration": 218
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l21.0",
+  "station_id": "SPI0000LEBG",
+  "n": 4295,
+  "mae": 1.488119649566343,
+  "best_iteration": 109
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l21.0",
+  "station_id": "SPI0000LELN",
+  "n": 4311,
+  "mae": 1.2709287265084583,
+  "best_iteration": 42
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l21.0",
+  "station_id": "SPI0000LEMO",
+  "n": 4299,
+  "mae": 1.1937442156198612,
+  "best_iteration": 272
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l21.0",
+  "station_id": "SPI0000LESA",
+  "n": 4267,
+  "mae": 1.4376341702335627,
+  "best_iteration": 324
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l21.0",
+  "station_id": "SPI0000LEST",
+  "n": 4312,
+  "mae": 1.1360360142355928,
+  "best_iteration": 88
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l21.0",
+  "station_id": "SPI0000LEVD",
+  "n": 4293,
+  "mae": 1.251559803574072,
+  "best_iteration": 180
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l21.0",
+  "station_id": "SPI0000LEVX",
+  "n": 4314,
+  "mae": 1.200387076514431,
+  "best_iteration": 29
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l21.0",
+  "station_id": "SPM00008001",
+  "n": 4192,
+  "mae": 0.9289598078564506,
+  "best_iteration": 187
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l21.0",
+  "station_id": "SPM00008008",
+  "n": 4159,
+  "mae": 1.4293106467584487,
+  "best_iteration": 111
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l21.0",
+  "station_id": "SPM00008044",
+  "n": 4156,
+  "mae": 1.139336065337252,
+  "best_iteration": 248
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l21.0",
+  "station_id": "SPM00008048",
+  "n": 3764,
+  "mae": 1.5521658035654529,
+  "best_iteration": 284
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l21.0",
+  "station_id": "SPM00008053",
+  "n": 3956,
+  "mae": 1.5100435620464356,
+  "best_iteration": 697
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l21.0",
+  "station_id": "SPM00008141",
+  "n": 4200,
+  "mae": 1.2710754162431441,
+  "best_iteration": 79
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l21.0",
+  "station_id": "SPM00008215",
+  "n": 4056,
+  "mae": 1.3020399891658279,
+  "best_iteration": 1
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l21.0",
+  "station_id": "SPMU0098023",
+  "n": 4186,
+  "mae": 1.3557501747853704,
+  "best_iteration": 527
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l21.0",
+  "station_id": "SPMU0098391",
+  "n": 4313,
+  "mae": 1.2588223962084883,
+  "best_iteration": 71
+ },
+ {
+  "lead": 2,
+  "config": "nl31_md500_l21.0",
+  "station_id": "SPW00013025",
+  "n": 4296,
+  "mae": 1.1380356769405888,
+  "best_iteration": 58
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l20.0",
+  "station_id": "POI0000LPBJ",
+  "n": 4303,
+  "mae": 1.105621565403002,
+  "best_iteration": 75
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l20.0",
+  "station_id": "POI0000LPCS",
+  "n": 2595,
+  "mae": 0.9784926666859127,
+  "best_iteration": 187
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l20.0",
+  "station_id": "POI0000LPMR",
+  "n": 4137,
+  "mae": 1.1128922107140422,
+  "best_iteration": 210
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l20.0",
+  "station_id": "POI0000LPMT",
+  "n": 4138,
+  "mae": 1.0940344947560905,
+  "best_iteration": 51
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l20.0",
+  "station_id": "POI0000LPOV",
+  "n": 2511,
+  "mae": 1.2820968785549245,
+  "best_iteration": 263
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l20.0",
+  "station_id": "POMU0068545",
+  "n": 4305,
+  "mae": 1.160741424004982,
+  "best_iteration": 186
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l20.0",
+  "station_id": "POMU0068554",
+  "n": 4298,
+  "mae": 1.1841817497828053,
+  "best_iteration": 398
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l20.0",
+  "station_id": "SPI0000LEBA",
+  "n": 4312,
+  "mae": 1.321085903670561,
+  "best_iteration": 219
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l20.0",
+  "station_id": "SPI0000LEBG",
+  "n": 4295,
+  "mae": 1.4722135544330264,
+  "best_iteration": 76
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l20.0",
+  "station_id": "SPI0000LELN",
+  "n": 4311,
+  "mae": 1.2760805590322513,
+  "best_iteration": 33
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l20.0",
+  "station_id": "SPI0000LEMO",
+  "n": 4299,
+  "mae": 1.1910474369898414,
+  "best_iteration": 87
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l20.0",
+  "station_id": "SPI0000LESA",
+  "n": 4267,
+  "mae": 1.416125755721143,
+  "best_iteration": 274
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l20.0",
+  "station_id": "SPI0000LEST",
+  "n": 4312,
+  "mae": 1.1389084995353793,
+  "best_iteration": 70
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l20.0",
+  "station_id": "SPI0000LEVD",
+  "n": 4293,
+  "mae": 1.2356197429993578,
+  "best_iteration": 116
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l20.0",
+  "station_id": "SPI0000LEVX",
+  "n": 4314,
+  "mae": 1.1997354399877014,
+  "best_iteration": 18
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l20.0",
+  "station_id": "SPM00008001",
+  "n": 4192,
+  "mae": 0.9403350992751426,
+  "best_iteration": 137
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l20.0",
+  "station_id": "SPM00008008",
+  "n": 4159,
+  "mae": 1.4310583168140407,
+  "best_iteration": 64
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l20.0",
+  "station_id": "SPM00008044",
+  "n": 4156,
+  "mae": 1.1446774172882923,
+  "best_iteration": 127
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l20.0",
+  "station_id": "SPM00008048",
+  "n": 3764,
+  "mae": 1.5425002698244379,
+  "best_iteration": 229
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l20.0",
+  "station_id": "SPM00008053",
+  "n": 3956,
+  "mae": 1.4995290630148481,
+  "best_iteration": 844
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l20.0",
+  "station_id": "SPM00008141",
+  "n": 4200,
+  "mae": 1.2607114727809685,
+  "best_iteration": 69
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l20.0",
+  "station_id": "SPM00008215",
+  "n": 4056,
+  "mae": 1.3012569191318,
+  "best_iteration": 1
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l20.0",
+  "station_id": "SPMU0098023",
+  "n": 4186,
+  "mae": 1.3375203803648636,
+  "best_iteration": 330
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l20.0",
+  "station_id": "SPMU0098391",
+  "n": 4313,
+  "mae": 1.2620690783930761,
+  "best_iteration": 76
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l20.0",
+  "station_id": "SPW00013025",
+  "n": 4296,
+  "mae": 1.1446051936848636,
+  "best_iteration": 36
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l21.0",
+  "station_id": "POI0000LPBJ",
+  "n": 4303,
+  "mae": 1.1008803956517874,
+  "best_iteration": 103
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l21.0",
+  "station_id": "POI0000LPCS",
+  "n": 2595,
+  "mae": 0.9757220665765144,
+  "best_iteration": 243
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l21.0",
+  "station_id": "POI0000LPMR",
+  "n": 4137,
+  "mae": 1.1106288719606554,
+  "best_iteration": 387
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l21.0",
+  "station_id": "POI0000LPMT",
+  "n": 4138,
+  "mae": 1.0950902416502144,
+  "best_iteration": 51
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l21.0",
+  "station_id": "POI0000LPOV",
+  "n": 2511,
+  "mae": 1.2870739181892175,
+  "best_iteration": 263
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l21.0",
+  "station_id": "POMU0068545",
+  "n": 4305,
+  "mae": 1.167412390381791,
+  "best_iteration": 142
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l21.0",
+  "station_id": "POMU0068554",
+  "n": 4298,
+  "mae": 1.197456169740602,
+  "best_iteration": 47
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l21.0",
+  "station_id": "SPI0000LEBA",
+  "n": 4312,
+  "mae": 1.3338633117356409,
+  "best_iteration": 219
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l21.0",
+  "station_id": "SPI0000LEBG",
+  "n": 4295,
+  "mae": 1.4760627323281281,
+  "best_iteration": 114
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l21.0",
+  "station_id": "SPI0000LELN",
+  "n": 4311,
+  "mae": 1.2763518601037633,
+  "best_iteration": 33
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l21.0",
+  "station_id": "SPI0000LEMO",
+  "n": 4299,
+  "mae": 1.1946966819053109,
+  "best_iteration": 113
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l21.0",
+  "station_id": "SPI0000LESA",
+  "n": 4267,
+  "mae": 1.3968199938794228,
+  "best_iteration": 321
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l21.0",
+  "station_id": "SPI0000LEST",
+  "n": 4312,
+  "mae": 1.139435038223175,
+  "best_iteration": 57
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l21.0",
+  "station_id": "SPI0000LEVD",
+  "n": 4293,
+  "mae": 1.2401625235547473,
+  "best_iteration": 233
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l21.0",
+  "station_id": "SPI0000LEVX",
+  "n": 4314,
+  "mae": 1.1987598302938967,
+  "best_iteration": 25
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l21.0",
+  "station_id": "SPM00008001",
+  "n": 4192,
+  "mae": 0.934675814210874,
+  "best_iteration": 152
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l21.0",
+  "station_id": "SPM00008008",
+  "n": 4159,
+  "mae": 1.429418747935093,
+  "best_iteration": 113
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l21.0",
+  "station_id": "SPM00008044",
+  "n": 4156,
+  "mae": 1.1452602572107173,
+  "best_iteration": 180
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l21.0",
+  "station_id": "SPM00008048",
+  "n": 3764,
+  "mae": 1.5371650385384352,
+  "best_iteration": 259
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l21.0",
+  "station_id": "SPM00008053",
+  "n": 3956,
+  "mae": 1.5206637847992281,
+  "best_iteration": 567
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l21.0",
+  "station_id": "SPM00008141",
+  "n": 4200,
+  "mae": 1.2595834426247197,
+  "best_iteration": 54
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l21.0",
+  "station_id": "SPM00008215",
+  "n": 4056,
+  "mae": 1.3012783768450662,
+  "best_iteration": 1
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l21.0",
+  "station_id": "SPMU0098023",
+  "n": 4186,
+  "mae": 1.3353798763643514,
+  "best_iteration": 387
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l21.0",
+  "station_id": "SPMU0098391",
+  "n": 4313,
+  "mae": 1.2551417777030873,
+  "best_iteration": 109
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md200_l21.0",
+  "station_id": "SPW00013025",
+  "n": 4296,
+  "mae": 1.1446865539381461,
+  "best_iteration": 35
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l20.0",
+  "station_id": "POI0000LPBJ",
+  "n": 4303,
+  "mae": 1.1058506737923948,
+  "best_iteration": 185
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l20.0",
+  "station_id": "POI0000LPCS",
+  "n": 2595,
+  "mae": 0.9739124618077816,
+  "best_iteration": 198
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l20.0",
+  "station_id": "POI0000LPMR",
+  "n": 4137,
+  "mae": 1.111270844737391,
+  "best_iteration": 348
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l20.0",
+  "station_id": "POI0000LPMT",
+  "n": 4138,
+  "mae": 1.0911941430521037,
+  "best_iteration": 52
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l20.0",
+  "station_id": "POI0000LPOV",
+  "n": 2511,
+  "mae": 1.277607952165034,
+  "best_iteration": 258
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l20.0",
+  "station_id": "POMU0068545",
+  "n": 4305,
+  "mae": 1.174787507339751,
+  "best_iteration": 109
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l20.0",
+  "station_id": "POMU0068554",
+  "n": 4298,
+  "mae": 1.184135641926878,
+  "best_iteration": 173
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l20.0",
+  "station_id": "SPI0000LEBA",
+  "n": 4312,
+  "mae": 1.3251340844348305,
+  "best_iteration": 208
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l20.0",
+  "station_id": "SPI0000LEBG",
+  "n": 4295,
+  "mae": 1.4784783539219863,
+  "best_iteration": 98
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l20.0",
+  "station_id": "SPI0000LELN",
+  "n": 4311,
+  "mae": 1.2706345869599414,
+  "best_iteration": 33
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l20.0",
+  "station_id": "SPI0000LEMO",
+  "n": 4299,
+  "mae": 1.1818964294665544,
+  "best_iteration": 104
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l20.0",
+  "station_id": "SPI0000LESA",
+  "n": 4267,
+  "mae": 1.4079033249923922,
+  "best_iteration": 236
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l20.0",
+  "station_id": "SPI0000LEST",
+  "n": 4312,
+  "mae": 1.1427034176904711,
+  "best_iteration": 65
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l20.0",
+  "station_id": "SPI0000LEVD",
+  "n": 4293,
+  "mae": 1.2421448497841805,
+  "best_iteration": 108
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l20.0",
+  "station_id": "SPI0000LEVX",
+  "n": 4314,
+  "mae": 1.1979623881684816,
+  "best_iteration": 24
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l20.0",
+  "station_id": "SPM00008001",
+  "n": 4192,
+  "mae": 0.9404313507693717,
+  "best_iteration": 119
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l20.0",
+  "station_id": "SPM00008008",
+  "n": 4159,
+  "mae": 1.4219464830368849,
+  "best_iteration": 66
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l20.0",
+  "station_id": "SPM00008044",
+  "n": 4156,
+  "mae": 1.1396192895396995,
+  "best_iteration": 126
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l20.0",
+  "station_id": "SPM00008048",
+  "n": 3764,
+  "mae": 1.53377301109778,
+  "best_iteration": 128
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l20.0",
+  "station_id": "SPM00008053",
+  "n": 3956,
+  "mae": 1.5170163017097955,
+  "best_iteration": 840
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l20.0",
+  "station_id": "SPM00008141",
+  "n": 4200,
+  "mae": 1.2594766285564438,
+  "best_iteration": 75
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l20.0",
+  "station_id": "SPM00008215",
+  "n": 4056,
+  "mae": 1.3012326101965603,
+  "best_iteration": 1
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l20.0",
+  "station_id": "SPMU0098023",
+  "n": 4186,
+  "mae": 1.3620621081854085,
+  "best_iteration": 290
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l20.0",
+  "station_id": "SPMU0098391",
+  "n": 4313,
+  "mae": 1.2550103585835308,
+  "best_iteration": 126
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l20.0",
+  "station_id": "SPW00013025",
+  "n": 4296,
+  "mae": 1.14460795368235,
+  "best_iteration": 47
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l21.0",
+  "station_id": "POI0000LPBJ",
+  "n": 4303,
+  "mae": 1.0913969388967995,
+  "best_iteration": 162
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l21.0",
+  "station_id": "POI0000LPCS",
+  "n": 2595,
+  "mae": 0.977401125353653,
+  "best_iteration": 140
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l21.0",
+  "station_id": "POI0000LPMR",
+  "n": 4137,
+  "mae": 1.110335822013929,
+  "best_iteration": 262
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l21.0",
+  "station_id": "POI0000LPMT",
+  "n": 4138,
+  "mae": 1.093359579279176,
+  "best_iteration": 50
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l21.0",
+  "station_id": "POI0000LPOV",
+  "n": 2511,
+  "mae": 1.2867927564972763,
+  "best_iteration": 255
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l21.0",
+  "station_id": "POMU0068545",
+  "n": 4305,
+  "mae": 1.172424860801698,
+  "best_iteration": 110
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l21.0",
+  "station_id": "POMU0068554",
+  "n": 4298,
+  "mae": 1.195938747818082,
+  "best_iteration": 174
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l21.0",
+  "station_id": "SPI0000LEBA",
+  "n": 4312,
+  "mae": 1.3094240596220794,
+  "best_iteration": 228
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l21.0",
+  "station_id": "SPI0000LEBG",
+  "n": 4295,
+  "mae": 1.4641330678642286,
+  "best_iteration": 106
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l21.0",
+  "station_id": "SPI0000LELN",
+  "n": 4311,
+  "mae": 1.2743888174981772,
+  "best_iteration": 35
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l21.0",
+  "station_id": "SPI0000LEMO",
+  "n": 4299,
+  "mae": 1.1873602899294053,
+  "best_iteration": 153
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l21.0",
+  "station_id": "SPI0000LESA",
+  "n": 4267,
+  "mae": 1.4018952640854894,
+  "best_iteration": 319
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l21.0",
+  "station_id": "SPI0000LEST",
+  "n": 4312,
+  "mae": 1.1415152246201212,
+  "best_iteration": 53
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l21.0",
+  "station_id": "SPI0000LEVD",
+  "n": 4293,
+  "mae": 1.2340293268302605,
+  "best_iteration": 187
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l21.0",
+  "station_id": "SPI0000LEVX",
+  "n": 4314,
+  "mae": 1.198900894350975,
+  "best_iteration": 31
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l21.0",
+  "station_id": "SPM00008001",
+  "n": 4192,
+  "mae": 0.9387027942858441,
+  "best_iteration": 162
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l21.0",
+  "station_id": "SPM00008008",
+  "n": 4159,
+  "mae": 1.424389808014838,
+  "best_iteration": 65
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l21.0",
+  "station_id": "SPM00008044",
+  "n": 4156,
+  "mae": 1.1428765703541606,
+  "best_iteration": 128
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l21.0",
+  "station_id": "SPM00008048",
+  "n": 3764,
+  "mae": 1.5393133031255812,
+  "best_iteration": 137
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l21.0",
+  "station_id": "SPM00008053",
+  "n": 3956,
+  "mae": 1.5200891563749626,
+  "best_iteration": 766
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l21.0",
+  "station_id": "SPM00008141",
+  "n": 4200,
+  "mae": 1.2524103092307979,
+  "best_iteration": 79
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l21.0",
+  "station_id": "SPM00008215",
+  "n": 4056,
+  "mae": 1.3012465975236456,
+  "best_iteration": 1
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l21.0",
+  "station_id": "SPMU0098023",
+  "n": 4186,
+  "mae": 1.3252812233217812,
+  "best_iteration": 372
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l21.0",
+  "station_id": "SPMU0098391",
+  "n": 4313,
+  "mae": 1.260283127247665,
+  "best_iteration": 57
+ },
+ {
+  "lead": 2,
+  "config": "nl63_md500_l21.0",
+  "station_id": "SPW00013025",
+  "n": 4296,
+  "mae": 1.1442909374564825,
+  "best_iteration": 32
+ }
+]

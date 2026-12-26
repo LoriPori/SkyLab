@@ -285,13 +285,15 @@ flowchart LR
 
 `predict.py` writes each issue day once (`fc/history/<date>.json`, never rewritten) and mirrors it to `fc/latest.json`; `verify.py` scores stored forecasts once observations are at least 3 days old and rebuilds `fc/scores.json`. The landing section (`js/forecast.js`) reads the worker endpoints and falls back to the public bucket.
 
-**What comes next — C4 (frozen for Phase 2b).** Phase 2a (25 Dec 2026) produced **C4**: LightGBM on top of the v1 rule, 41 features (ECMWF IFS + ICON + GFS fields, station-anchored bias, normals, terrain, region), 12 train-role stations (7 live + 5 islands), frozen in `ml/artifacts_2a/recipe.json` (`recipe_sha256 2122af6c…`). On leave-one-station-out dev it scores **+15.26 % / +15.14 %** vs v1 (lead 1 / lead 2) — but it is a challenger for the pre-registered Phase 2b gate, **not** the shipped model. Two workflows run beside the daily job and never touch `fc/`: an hourly archive of IPMA's open observations (`.github/workflows/ipma-archive.yml`, `ipma/`) and a weekly candidate refit with C4's frozen hyperparameters (`.github/workflows/train-weekly.yml`, `ml/`; candidates only, never promoted).
+**What comes next — C4 live confirmation and 2c-A intervals.** Phase 2a (25 Dec 2026) produced **C4**: LightGBM on top of the v1 rule, 41 features (ECMWF IFS + ICON + GFS fields, station-anchored bias, normals, terrain, region), 12 train-role stations (7 live + 5 islands), frozen in `ml/artifacts_2a/recipe.json` (`recipe_sha256 2122af6c…`). On 26 Dec 2026 the pre-registered **Phase 2b historical gate** on H2 2025 was scored once: **C4 passed H1–H4** with **+24.72 % / +24.13 %** pooled skill vs v1 (lead 1 / lead 2; seen +29.17 %, islands +14.39 %, every station better than C0), while C1 and C2 failed. C4 is **not** promoted yet — a daily shadow workflow (`.github/workflows/phase2b-shadow.yml`, `ml/shadow_2b/`) now runs the 90-day live confirmation (2026-12-26 → 2027-03-25, scored 2027-03-28), so baseline 2 stays shipped. **Phase 2c-A** (26 Dec 2026) adds optional rolling 30-day conformal intervals for the daily mean to `fc/latest.json` and `fc/scores.json` (`ml/phase2c_intervals.py`, α = 0.2 / 0.1, pooled over the 19 stations, no interval when `n < 300`); additive, `v` stays 1, no worker change; the 90-day interval gates A1–A3 are read at cutoff 2027-03-28 alongside 2b. Other workflows beside the daily job never touch `fc/`: an hourly archive of IPMA's open observations (`.github/workflows/ipma-archive.yml`, `ipma/`) and a weekly candidate refit with C4's frozen hyperparameters (`.github/workflows/train-weekly.yml`, `ml/`; candidates only, never promoted).
 
 | Read more | |
 |---|---|
 | [Model card](docs/model/skycast-v1.md) | estimator, data lineage, evaluation, failure modes, change control |
 | [Phase 2 report](docs/model/forecast-phase2-report.md) | baselines, LightGBM, the single-shot test that selected v1 |
 | [Phase 2a report](docs/model/forecast-phase2a-report.md) | C4 recipe, experiments, hashes, post-2a addendum |
+| [Phase 2b report](docs/model/forecast-phase2b-report.md) | H2 2025 historical gate: C4 passes H1–H4; daily live shadow |
+| [Phase 2c report](docs/model/forecast-phase2c-report.md) | 2c-A intervals: rule, contract, deviations, 2c-0/2c-B status |
 | [Phase 2b + 2c protocol](docs/model/forecast-phase2b-protocol.md) | pre-registered gates for promotion |
 | [Phase 3](docs/model/forecast-phase3.md) · [Phase 4](docs/model/forecast-phase4.md) | daily job · landing section |
 | [`ml/README.md`](ml/README.md) | pipeline commands, artifacts, weekly automation |
@@ -305,7 +307,7 @@ SkyLab/
 ├── js/ # classic-script front-end modules (load order in js/load-order.txt)
 ├── sw.js # service worker (push notifications, offline shell)
 ├── cloudflare/worker.js # Cloudflare Worker (API, auth, proxies)
-├── ml/ # forecast pipeline (Phase 1–3, SkyCAST v1, Phase 2a C4)
+├── ml/ # forecast pipeline (Phase 1–3, SkyCAST v1, Phase 2a C4, 2b shadow, 2c-A intervals)
 ├── docs/model/ # model card, protocols, phase reports
 ├── photoday/ # Photo of the Day pages
 ├── terms.html # Terms of Service (EN / PT)

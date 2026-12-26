@@ -17,6 +17,7 @@ import pandas as pd
 from dataset import load_observations
 from fetch import LAG_DAYS, load_stations
 from metrics import local_dates
+from phase2c_intervals import intervals_from_history, score_intervals
 from predict import LIVE, fetch_obs, utc_today
 from publish import store_from_env
 
@@ -25,9 +26,9 @@ COLUMNS = ["id", "name", "lead", "valid_time", "gfs", "bias", "temp",
            "fallback", "issue"]
 
 
-def rows_from_history(store, day):
+def rows_from_history(store, day, extra=0):
     """All stored forecast rows from the issue days that can still score."""
-    earliest = (day - timedelta(days=WINDOW_DAYS + LAG_DAYS + 1)).isoformat()
+    earliest = (day - timedelta(days=WINDOW_DAYS + LAG_DAYS + 1 + extra)).isoformat()
     frames = []
     for name in store.ls("history"):
         if not name.endswith(".json"):
@@ -84,7 +85,7 @@ def daily_for(block):
     return out
 
 
-def score_history(rows, observed, day, now=None):
+def score_history(rows, observed, day, intervals=None, now=None):
     """Build the scores.json body from history rows and observations."""
     end = day - timedelta(days=LAG_DAYS)
     start = end - timedelta(days=WINDOW_DAYS - 1)
@@ -118,6 +119,10 @@ def score_history(rows, observed, day, now=None):
     for (sid, name, lead), block in part.groupby(["id", "name", "lead"], sort=True):
         payload["stations"].append({"id": sid, "name": name, "lead": int(lead),
                                     **metrics_for(block)})
+    if intervals is not None and len(intervals):
+        scored_intervals = score_intervals(intervals, observed, start, end)
+        if scored_intervals:
+            payload["intervals"] = scored_intervals
     return payload
 
 
@@ -126,16 +131,20 @@ def main():
     day = utc_today()
     store = store_from_env()
     rows = rows_from_history(store, day)
+    intervals = intervals_from_history(store, day)
     observed = {}
-    if not rows.empty:
-        needed = set(rows["id"])
+    needed = set(rows["id"]) if not rows.empty else set()
+    if not intervals.empty:
+        needed |= set(intervals["station_id"])
+    if needed:
         with httpx.Client(timeout=120, follow_redirects=True) as client:
             for station in load_stations():
                 sid = station["ghcn_id"]
                 if sid in needed:
                     observed[sid] = load_observations(
                         fetch_obs(client, station, day, refresh))
-    payload = score_history(rows, observed, day)
+    payload = score_history(rows, observed, day,
+                            intervals if not intervals.empty else None)
     body = (json.dumps(payload, separators=(",", ":")) + "\n").encode()
     local = LIVE / "scores.json"
     local.parent.mkdir(parents=True, exist_ok=True)
@@ -150,6 +159,10 @@ def main():
         print(f"{lead}: n={item['n']} days={item['days']} "
               f"mae_gfs={item['mae_gfs']} mae_skylab={item['mae_skylab']} "
               f"skill={item['skill']} losing_days={item['losing_days']}")
+    for lead, item in payload.get("intervals", {}).items():
+        print(f"{lead} intervals: n={item['n']} cov={item['cov']} "
+              f"width={item['width']} is={item['is']} "
+              f"cov90={item.get('cov90')} longest_run={item['longest_run']}")
     print(f"scored_until {payload['scored_until']} from "
           f"{payload['issues']} issue days")
 

@@ -3,14 +3,17 @@
 Everything the forecast model does, in one folder: Phase 1–2 research
 (baselines, LightGBM, single-shot test on H2 2026), Phase 3 daily publishing
 (the 30-day same-hour correction that ships), Phase 2a (C4 — the frozen
-candidate for Phase 2b) and the post-2a automation (hourly IPMA observations
-archive, weekly candidate refit).
+candidate for Phase 2b), the post-2a automation (hourly IPMA observations
+archive, weekly candidate refit), Phase 2b (historical gate and live shadow)
+and Phase 2c-A (rolling conformal intervals).
 
 Docs: `docs/model/forecast-phase2-report.md` (Phase 2), `docs/model/forecast-phase3.md`
 (daily job), `docs/model/forecast-phase2a.md` (2a charter),
 `docs/model/forecast-phase2a-plan.md` (2a plan, decisions D1–D15),
 `docs/model/forecast-phase2a-report.md` (2a results, incl. §13 addendum),
 `docs/model/forecast-phase2b-protocol.md` (2b/2c gates; C4 entry in §5),
+`docs/model/forecast-phase2b-report.md` (2b historical gate and live shadow),
+`docs/model/forecast-phase2c-report.md` (2c-A intervals and 2c-0/2c-B status),
 `docs/model/skycast-v1.md` (model card for the shipping v1 rule).
 
 ## Phases 1–2 — research (shipping model is v1, baseline 2)
@@ -244,6 +247,88 @@ Local end-to-end check on the 25-station dataset: 66 s, gate pass, LOSO skill
 **+15.78 % / +15.37 %** vs C0 (L1/L2), LPPT held out +19.7 % / +19.8 %,
 candidate sha `7324df77…`. With C4 frozen the shipped model does not change
 until Phase 2b promotes a challenger.
+
+## Phase 2b — historical gate and live confirmation (26 Dec 2026)
+
+Executed the pre-registered protocol `docs/model/forecast-phase2b-protocol.md`
+Part I. Full report: `docs/model/forecast-phase2b-report.md`; machine-readable
+results: `artifacts_2b/scores_2b.json`.
+
+**Outcome (H2 2025, scored once):** **C4 passes H1–H4** and advances to the
+90-day live confirmation (valid 2026-12-26 → 2027-03-25, cutoff 2027-03-28).
+C1 fails H2/H3; C2 fails H2 (9.31 % / 8.08 % vs 10 %); C3 is diagnostic only.
+**Nothing changes in production**: baseline 2 (C0) stays shipped; `predict.py`
+and `fc/` are untouched.
+
+Files and commands:
+
+```bash
+uv run python stations_es.py          # 419 ES candidates -> 26 (18 es_train / 8 es_test)
+uv run python fetch_2b.py --wait      # GFS previous-runs 2024-2025 for the 26 ES stations
+uv run python dataset_2b.py           # data/dataset_2b.parquet (717,724 rows, 33 stations)
+uv run python train_2b.py --threads 8 # C2 LOSO on H1 2025 -> artifacts_2b/config.json
+uv run python dataset_2b_c4.py        # C4 H2 2025 rows (12 registered 2a stations)
+uv run python phase2b_eval.py         # one-shot H2 2025 scoring -> scores_2b.json
+uv run python phase2b_shadow.py issue --date 2026-12-25 --fetch
+uv run python phase2b_shadow.py issue --date 2026-12-25 --fetch --publish
+uv run python phase2b_shadow.py score --cutoff 2027-03-28 --store --publish
+```
+
+- `artifacts_2b/dataset_2b.json` (sha `a8d980fb…`), `config.json`
+  (`c2_lead{1,2}.txt` shas `0a25c0d3…` / `4c00ae76…`), `loso_2b.json`,
+  `scores_2b.json`, `daily_2b.parquet`, `dataset_2b_c4.json` (sha `d75fa89b…`),
+  `stations_es.json`.
+- C4 test rows: 7 PT `pt_seen` + 5 islands `island_unseen`; ES-test has no 2a
+  features and the 12 PT test-only stations have almost no hourly GHCNh data
+  before 2026, so neither can be scored by C4 on H2 2025 (interpretation logged
+  in the protocol deviation log).
+- `phase2b_shadow.py` computes C4/C0 for the 19 PT stations per issue day
+  (parity exact: max diff 0.0 on the 2025-12-30 check day) and scores L1–L4.
+  `.github/workflows/phase2b-shadow.yml` runs it daily at 23:45 UTC and
+  publishes `ml/shadow_2b/{history/<date>.parquet,latest.json,live.json}`
+  (`--publish`/`--store` for local runs with `FC_LOCAL_DIR`); it never touches
+  `fc/`. The remaining 2b step is the 90-day read (cutoff 2027-03-28; one
+  180-day extension possible under the protocol).
+
+## Phase 2c-A — rolling conformal intervals (26 Dec 2026)
+
+`ml/phase2c_intervals.py` implements the §2c.5 rule as a pure function of
+verified history: daily mean `y` (≥ 6 observed hours, amendment logged in the
+protocol §2c.14) and `ŷ` (24 C0 hours, ≥ 18 valid), `s = |y − ŷ|`, pooled
+`q = ⌈(n+1)(1−α)⌉`-th smallest score of the 30 most recent verified days over
+the 19 stations (`n ≤ 570`), interval `[ŷ − q, ŷ + q]`, no interval when
+`n < 300`; α = 0.2 primary, 0.1 secondary. `predict.py` attaches an optional
+top-level `intervals` array to `fc/latest.json`; `verify.py` scores published
+intervals into an optional `intervals` block keyed by lead in
+`fc/scores.json` (`n, cov, width, is, cov_day_q10, cov_day_q90, oi, cr,
+longest_run, by_station`, plus 90 % metrics). `v` stays 1 and the worker needs
+no change. Full report: `docs/model/forecast-phase2c-report.md`.
+
+```bash
+uv run python phase2c_intervals.py freeze-static   # artifacts_2c/static_q.json
+uv run pytest test_phase2c.py -q                   # 12 tests
+uv run python predict.py                           # latest/history gain intervals
+uv run python verify.py                            # scores.json gains intervals
+```
+
+- `artifacts_2c/static_q.json` (frozen 2026-12-26, 2c-dev 2026-07-01 →
+  2026-12-21, 19 stations, daily mean): α = 0.2 q80 = 1.4667 / 1.6186 °C and
+  α = 0.1 q90 = 1.9366 / 2.0653 °C (lead 1 / lead 2); rolling-30d 2c-dev
+  `q_ref` = 1.4535 / 1.6181 °C. This is the A2 width reference and the revert
+  fallback.
+- Deviation (2026-12-26, before any confirm issue): GHCNh 2026 reports 14 of
+  the 19 stations only every 3 hours (≈ 8 h/day), so the protocol's ≥ 18 valid
+  observed hours left 5 stations and `n = 151 < 300`; the observed daily mean
+  now requires ≥ 6 valid hours. The §2c.2 exploratory table (width 4.17 °C)
+  was computed on hourly station-hours, not the daily mean; the static
+  reference above is recomputed on the daily target. Both logged in protocol
+  §2c.14.
+- Confirm window: 2026-12-26 → 2027-03-25 (cutoff 2027-03-28), or shifted to
+  the first shipped issue by the §2c.5 contingency (≤ 7 days). Gates A1–A3
+  (coverage bands, width ≤ 1.05 × static q, no station < 0.65 with ≥ 30 days);
+  A4 IS vs static/rolling/ACI/PID reported at the 90-day read. Tripwire: two
+  consecutive 30-day blocks outside [0.72, 0.88] → report/review; revert to
+  the 2c-dev static q.
 
 ## Rules built in
 

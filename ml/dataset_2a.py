@@ -210,12 +210,15 @@ def anomaly_obs_time(valid_time, lead, anom_mode="issue_cutoff"):
 
 def build_station_2a(station, observed, forecast, normals=None, anom_neighbours=None,
                      model_columns=("gfs_temp",), anom_mode="issue_cutoff",
-                     train_start=TRAIN_START_2A, with_partition=True):
+                     train_start=TRAIN_START_2A, with_partition=True, require_obs=True):
     """Assemble one station's rows. forecast: merged (valid_time, lead) frame.
 
     normals: hourly Series of THIS station's climatological temperature
     indexed by UTC timestamp (may be None -> anomaly features are NaN).
     anom_neighbours: {station_id: hourly anomaly Series} for the neighbours.
+    require_obs=False keeps rows whose valid-time observation is not published
+    yet (issue-time prediction); all features use observations at or before the
+    issue cutoff only, so future obs are not needed.
     """
     forecast = combine_models(forecast)
     rows = []
@@ -247,7 +250,10 @@ def build_station_2a(station, observed, forecast, normals=None, anom_neighbours=
                 vals = pd.DataFrame({k: lag_at.map(v) for k, v in anom_neighbours.items()})
                 part["nbr_anom"] = vals.mean(axis=1, skipna=True)
         part["lead"] = lead
-        rows.append(part.dropna(subset=["obs_temp", "gfs_temp"]))
+        if require_obs:
+            rows.append(part.dropna(subset=["obs_temp", "gfs_temp"]))
+        else:
+            rows.append(part.dropna(subset=["gfs_temp"]))
     out = pd.concat(rows, ignore_index=True)
     hour = 2 * math.pi * out["valid_time"].dt.hour / 24
     doy = 2 * math.pi * out["valid_time"].dt.day_of_year / 365.25
