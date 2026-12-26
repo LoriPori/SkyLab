@@ -126,12 +126,11 @@ jobs:
         working-directory: ml
         run: uv run python weekly_retrain.py rebuild
 
-      # The frozen C4 boosters (artifacts_2a/c4_lead*.txt) are git-ignored and
-      # not in the repo checkout, so the frozen-artifact test is deselected in
-      # CI; it runs locally where the binaries exist.
+      # The frozen C4 boosters (artifacts_2a/c4_lead{1,2}.txt) are tracked in
+      # git and verified against recipe.json sha256 by the test suite.
       - name: Tests
         working-directory: ml
-        run: uv run pytest -q --deselect test_c4_2a.py::test_frozen_recipe_real_artifact_c4_predictions
+        run: uv run pytest -q
 
       - name: Refit candidate with frozen hyperparameters and publish
         working-directory: ml

@@ -163,7 +163,7 @@ from T/Td; provenance and coverage go to `artifacts_2a/iem_lppt.json`.
 | `dataset_2a.json`, `config.json` | row counts, dataset hash, anom mode |
 | `experiments.json` | WP5 blocks E0–E6 (LOSO, CIs, per-set, gate flags) |
 | `recipe.json` | **frozen C4**: features, params, rounds, hashes, audit tables |
-| `c4_lead1.txt`, `c4_lead2.txt` | frozen boosters (git-ignored; sha in recipe) |
+| `c4_lead1.txt`, `c4_lead2.txt` | frozen boosters (tracked in git; sha in recipe) |
 
 `phase2a_c4.py` is the issue-time predictor: it rebuilds features with the
 same code path as training (`build_station_2a(..., with_partition=False)`),
@@ -211,8 +211,8 @@ and one-off `seed_cache` / `seed_and_retrain` inputs (`seed_cache` only seeds an
 intentionally skips the retrain job; `seed_and_retrain` seeds then immediately
 publishes a candidate). Flow: pull `ml/cache/inputs.tar.gz` → refresh
 train-role observations → rebuild `dataset_2a.parquet` → run the test suite
-(deselecting `test_c4_2a.py::test_frozen_recipe_real_artifact_c4_predictions`,
-whose booster files are git-ignored) → refit both leads with the frozen C4
+(including `test_c4_2a.py::test_frozen_recipe_real_artifact_c4_predictions`,
+which verifies the tracked frozen boosters against the recipe sha256) → refit both leads with the frozen C4
 hyperparameters (`train_2a.refit_recipe`) → publish.
 
 ```

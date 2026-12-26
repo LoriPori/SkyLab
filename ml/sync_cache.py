@@ -8,8 +8,9 @@ normals table are kept in the `gfs` bucket under `ml/cache/inputs.tar.gz`
   data/raw_2a/openmeteo      previous-runs archive (75 files, 25 stations x 3)
   data/raw_2a/iem            IEM ASOS LPPT parquet
   data/normals.parquet       hourly normals (25 stations)
-  artifacts_2a/c4_lead1.txt  frozen C4 boosters (git-ignored)
-  artifacts_2a/c4_lead2.txt
+
+The frozen C4 boosters (artifacts_2a/c4_lead{1,2}.txt) are tracked in git and
+sha256-pinned in artifacts_2a/recipe.json, so they are not part of this cache.
 
 The bulky raw downloads (including the 78 ERA5-Land span JSONs, ~110 MB) are
 kept in a SEPARATE seed-resume tarball `ml/cache/seed_inputs.tar.gz` so weekly
@@ -39,8 +40,6 @@ ITEMS = [
     "data/raw_2a/openmeteo",
     "data/raw_2a/iem",
     "data/normals.parquet",
-    "artifacts_2a/c4_lead1.txt",
-    "artifacts_2a/c4_lead2.txt",
 ]
 SEED_ITEMS = [
     "data/raw/ghcnh",

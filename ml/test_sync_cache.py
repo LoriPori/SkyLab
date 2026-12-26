@@ -22,12 +22,14 @@ def test_pack_unpack_roundtrip(tmp_path):
     (src / "artifacts_2a" / "c4_lead1.txt").write_text("model")
     (src / "data" / "other.bin").write_bytes(b"ignored")
     data, count = sync_cache.pack(src)
-    assert count == 3
+    assert count == 2
     names = sync_cache.unpack(data, dst)
-    assert sorted(names) == ["artifacts_2a/c4_lead1.txt", "data/normals.parquet",
+    assert sorted(names) == ["data/normals.parquet",
                              "data/raw_2a/iem/IEMLPPT_2024.parquet"]
     assert (dst / "data" / "normals.parquet").read_bytes() == b"norm"
     assert not (dst / "data" / "other.bin").exists()
+    # frozen boosters are tracked in git, not in the cache tarball
+    assert not (dst / "artifacts_2a" / "c4_lead1.txt").exists()
 
 
 def test_seed_cache_roundtrip_includes_era5_spans(tmp_path):

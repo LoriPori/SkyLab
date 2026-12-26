@@ -858,16 +858,19 @@ gate result and cutover issue day.
   builds normals (~1–2 h; stores `ml/cache/inputs.tar.gz`). Raw downloads are
   checkpointed in `ml/cache/seed_inputs.tar.gz` even on failure, and
   `normals.download_era5` retries transient TLS/timeouts, so a failed seed
-  resumes instead of repeating the quota wait. CI deselects
-  `test_c4_2a.py::test_frozen_recipe_real_artifact_c4_predictions` because the
-  frozen boosters are git-ignored; it runs locally.
+  resumes instead of repeating the quota wait. The frozen C4 boosters
+  `ml/artifacts_2a/c4_lead{1,2}.txt` are tracked in git and sha256-pinned in
+  `recipe.json` (previously git-ignored, which made CI seed overwrite the cache
+  without them); `test_c4_2a.py::test_frozen_recipe_real_artifact_c4_predictions`
+  now runs in CI too.
 - The IPMA hourly archive begins 2026-12-25; earlier hours cannot be
   recovered (the open endpoint keeps only 24 h) and the courtesy email to
   `webmaster@ipma.pt` was not sent (owner constraint; WP8 remains blocked).
 - Phase 2b live confirmation for C4: C4 passed the H2 2025 historical gate on
   26 Dec 2026 and is shadowed daily by `.github/workflows/phase2b-shadow.yml`
-  (23:45 UTC; first pulls `ml/cache/inputs.tar.gz` for the git-ignored normals,
-  frozen boosters and raw inputs, then `phase2b_shadow.py issue --date <day>
+  (23:45 UTC; first pulls `ml/cache/inputs.tar.gz` for the git-ignored normals
+  and raw inputs while the frozen boosters come from git, then
+  `phase2b_shadow.py issue --date <day>
   --fetch --refresh --publish`, then `score --cutoff <day> --store --publish`)
   for issue days 2026-12-25 →
   2027-03-24, scored at cutoff 2027-03-28 (or the single 180-day extension to
