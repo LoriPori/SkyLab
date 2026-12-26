@@ -30,6 +30,7 @@ from fetch_2a import (ARTIFACTS, CORE_VARIABLE, PRIMARY_MODEL, RAW_2A, ROOT,
 from normals import normal_for_timestamps
 from phase2a_experiments import feature_matrix, make_target, predict_temp
 from guards_2a import assert_trainable
+from model_guard import validate_text_model
 
 # 90-day bias window (90) + lag (3) + lead (2) + buffer
 PAST_DAYS_C4 = 100
@@ -50,10 +51,9 @@ def load_models(recipe, directory=ARTIFACTS):
     for lead in LEADS:
         entry = recipe["leads"][str(lead)]
         model_path = Path(directory) / entry["model_file"]
-        if entry.get("model_sha256"):
-            import hashlib
-            if hashlib.sha256(model_path.read_bytes()).hexdigest() != entry["model_sha256"]:
-                raise ValueError(f"model hash mismatch for {model_path.name}")
+        # CVE-2026-92786: LightGBM <= 4.7.0 does not validate child/split
+        # indices in text models. Verify integrity and topology before loading.
+        validate_text_model(model_path, entry.get("model_sha256"))
         models[lead] = lgb.Booster(model_file=str(model_path))
     return models
 

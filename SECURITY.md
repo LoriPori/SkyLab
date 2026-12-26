@@ -69,6 +69,7 @@ A summary of the main protections, so you know what has already been considered:
 - **Input validation** and size limits apply to all request bodies.
 - **Account deletion** removes the user, sessions, preferences and push subscriptions.
 - **Forecast storage** is public-read only: the Supabase `gfs` bucket serves forecast payloads (`fc/`), the open IPMA observations archive (`ipma/`) and training candidates (`ml/`). Writes need the service key, which exists only as a GitHub Actions secret; no user data is stored there.
+- **ML model integrity** (`ml/model_guard.py`): LightGBM ≤ 4.7.0 has an unpatched text-model parser vulnerability (CVE-2026-92786 / GHSA-fhjh-xqqj-cjf5, CVSS 8.5: crafted `left_child`/`right_child`/`split_feature` values can cause out-of-bounds writes during SHAP prediction or out-of-bounds reads during ordinary prediction). No patched LightGBM release exists as of 26 Dec 2026. SkyLab mitigates this by (a) loading only models produced by its own training code, (b) pinning the frozen C4 boosters with SHA-256 in `ml/artifacts_2a/recipe.json`, (c) validating every text model's hash, array lengths, node/leaf indices and tree topology before `lgb.Booster(model_file=...)` in `ml/phase2a_c4.py` and `ml/evaluate.py`, and (d) never calling SHAP / `pred_contrib=True`. LightGBM is a CI/research dependency only; it is not shipped to browsers or the worker. This advisory should be reviewed again when a patched LightGBM version is released.
 
 ## Safe harbour
 

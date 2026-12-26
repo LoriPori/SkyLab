@@ -266,6 +266,10 @@ until Phase 2b promotes a challenger.
   8 GFS fields, 2 m T from ECMWF IFS 0.025° and ICON (EU on mainland/Madeira,
   global on Azores). 850 hPa, low/mid/high cloud and soil moisture are not
   features.
+- Model-file integrity (`model_guard.py`): before `lgb.Booster(model_file=...)`,
+  verify the pinned SHA-256 when present and validate all tree child/split
+  arrays and topology (CVE-2026-92786 has no patched LightGBM release; SHAP /
+  `pred_contrib=True` is never used). See `SECURITY.md`.
 
 ## Data and licences
 

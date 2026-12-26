@@ -21,6 +21,7 @@ import pandas as pd
 from features import BIAS, blank_bias, load_test, matrix
 from fetch import ROOT, load_stations
 from metrics import beats, label, losing_days, score_all
+from model_guard import validate_text_model
 
 DATASET = ROOT / "data" / "dataset.parquet"
 ARTIFACTS = ROOT / "artifacts"
@@ -38,11 +39,15 @@ def load_models(lead, config):
     models = {}
     for name in ("M1", "M0"):
         entry = config["models"][name][f"lead{lead}"]
-        booster = lgb.Booster(model_file=str(ARTIFACTS / f"{name}_lead{lead}.txt"))
+        path = ARTIFACTS / f"{name}_lead{lead}.txt"
+        validate_text_model(path)
+        booster = lgb.Booster(model_file=str(path))
         models[name] = (booster, entry["features"], entry["best_iteration"])
     refit = config["models"]["M1"][f"lead{lead}"]
+    path = ARTIFACTS / f"M1_refit_lead{lead}.txt"
+    validate_text_model(path)
     models["M1_refit"] = (
-        lgb.Booster(model_file=str(ARTIFACTS / f"M1_refit_lead{lead}.txt")),
+        lgb.Booster(model_file=str(path)),
         refit["features"], None)
     return models
 

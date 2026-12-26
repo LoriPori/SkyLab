@@ -831,6 +831,12 @@ gate result and cutover issue day.
 - The IPMA hourly archive begins 2026-12-25; earlier hours cannot be
   recovered (the open endpoint keeps only 24 h) and the courtesy email to
   `webmaster@ipma.pt` was not sent (owner constraint; WP8 remains blocked).
+- Dependabot flags `lightgbm 4.7.0` (CVE-2026-92786 / GHSA-fhjh-xqqj-cjf5,
+  CVSS 8.5, no patched version as of 26 Dec 2026): crafted text models can
+  cause out-of-bounds writes during SHAP prediction. SkyLab loads only its own
+  SHA-256-pinned boosters, validates text-model topology in `ml/model_guard.py`
+  before `lgb.Booster`, never uses SHAP, and does not ship LightGBM to the
+  web app or worker. See `SECURITY.md`; re-evaluate when a patch is released.
 
 ---
 
