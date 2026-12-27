@@ -824,7 +824,7 @@ gate result and cutover issue day.
 | 30-day skill | `scores.json.overall` | reported daily, no gate | progress report only |
 | Interval coverage / width | `scores.json.intervals` | rolling 30-day; tripwire: two consecutive blocks outside `[0.72, 0.88]` | report/review; revert to 2c-dev static q if after shipping |
 | 90-day live gate | 2b | L1–L4 | promotion or stop |
-| 90-day interval gate | 2c-A | A1–A3 at cutoff 2027-03-28 | ship/revert intervals; A4 IS vs comparators reported |
+| 90-day interval gate | 2c-A, `ml/phase2c_live.py --store --write-report` | A1–A3 at cutoff 2027-03-30 on confirm dates only; daily tripwire | ship/revert intervals; A4 IS vs comparators reported |
 | Phase 2b shadow workflow | `.github/workflows/phase2b-shadow.yml`, `ml/shadow_2b/live.json` | must run daily; status `window_open` → `awaiting_observations` → `readout` | investigate a failure; `promotion_ready` only when L1–L4 pass |
 | Worker routes | `/fc/latest`, `/fc/scores` | 200 | bucket fallback covers the landing |
 | Scheduled workflow | GitHub | re-enable after 60 days without repo activity | commit or manual run |

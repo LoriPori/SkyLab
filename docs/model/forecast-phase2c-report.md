@@ -221,11 +221,15 @@ uv run python -m pytest test_phase2c.py test_phase2c_ceiling.py -q
 uv run python seed_2c_history.py --check-parity     # dry run; add --publish with SUPABASE_* env
 uv run python predict.py                           # adds intervals to latest/history
 uv run python verify.py                            # scores intervals into scores.json
+uv run python phase2c_live.py --store --write-report # confirm-window A1-A4 + tripwire + 2b status
+uv run python cutover_c4.py                        # dormant C4 cutover plan (needs --execute)
 ```
 
 Static reference: `ml/artifacts_2c/static_q.json`. Ceiling:
 `ml/artifacts_2c/ceiling.json`. Code: `ml/phase2c_intervals.py` (rule,
 scoring, static freeze), `ml/phase2c_ceiling.py` (oracle ceilings, B1–B3 LOSO,
 power), `ml/seed_2c_history.py` (deterministic §2c.4 history seed),
+`ml/phase2c_live.py` (confirm-window A1–A4, tripwire, 2b status, report),
+`ml/cutover_c4.py` (dormant C4 promotion cutover and revert check),
 `ml/predict.py` (attach intervals), `ml/verify.py` (score intervals),
-`ml/test_phase2c.py`, `ml/test_phase2c_ceiling.py`.
+`ml/test_phase2c.py`, `ml/test_phase2c_ceiling.py`, `ml/test_phase2c_live.py`.

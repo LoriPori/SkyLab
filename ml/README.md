@@ -333,6 +333,12 @@ uv run python verify.py                            # scores.json gains intervals
   A4 IS vs static/rolling/ACI/PID reported at the 90-day read. Tripwire: two
   consecutive 30-day blocks outside [0.72, 0.88] → report/review; revert to
   the 2c-dev static q.
+- Readout tooling: `phase2c_live.py --store --write-report` evaluates A1–A4
+  strictly on confirm-window dates (never on seeded warm-up days), runs the
+  tripwire block check, prints 2b L1–L4 status and writes
+  `docs/model/forecast-phase2c-live.md`; `cutover_c4.py` is a dormant C4
+  promotion script (inert until `promotion_ready: true` **and** `--execute`),
+  tagging the first C4 issue `C2@D` with a 30-day interval warm-up (§2c.9).
 
 ## Rules built in
 

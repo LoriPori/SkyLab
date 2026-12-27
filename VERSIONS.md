@@ -10,6 +10,58 @@ Branches: `main` (production), `bugfix` (fixes), `features` (new work).
 
 ---
 
+## v1.2.1 — 2026-12-26 — "Forecast" release
+
+Official GitHub release tag `v1.2.1` (`4762f5f`), covering **144 commits since
+`v1.0.0`** (310 files, +78,841 / −1,485). Adds SkyLab Forecast to the shell and
+a large weather-data, content and platform pass on top of the Horizon landing.
+
+### Highlights
+- **SkyLab Forecast goes live** — daily 24 h / 48 h GFS temperature forecasts at
+  19 Portuguese stations with a 30-day same-hour bias correction, immutable
+  history, public verification and a landing section (`/fc/latest`, `/fc/scores`).
+- **Phase 2a / 2b** — C4 (LightGBM, 41 features, 12 train-role stations) passed
+  the pre-registered H2 2025 historical gate (+24.72 % / +24.13 % vs v1) and
+  advances to a 90-day live shadow; v1 remains the shipped point forecast.
+- **GEFS ensemble & next-gen radar** — 31-member point tiles, Z500 spaghetti,
+  chance of rain, wind colour tiles, GFS clouds, Rust RGBA→dBZ decoding and
+  atmosphere-engine synoptic analysis.
+- **Photo of the Day** — automated daily selection from Wikimedia with cleanup,
+  moderation handling, client-side resizing and a contained card layout.
+- **Trust & security** — bilingual Terms of Service, redesigned accessible terms
+  index, least-privilege workflow permissions, and `model_guard.py` mitigating
+  CVE-2026-92786.
+
+### Forecast pipeline
+- `ml/predict.py` + `ml/verify.py` + `ml/publish.py` run daily at 23:30 UTC
+  (`.github/workflows/forecast.yml`), publishing `fc/history/<day>.json`
+  (immutable), `fc/latest.json` and `fc/scores.json` to the Supabase `gfs`
+  bucket; Cloudflare worker routes `/fc/latest` and `/fc/scores` proxy them.
+- Landing `#lxForecast` station picker, 24 h/48 h cards, 30-day skill vs GFS,
+  daily MAE chart, worker-first loading with public-bucket fallback.
+- Phase 2a C4 frozen in `ml/artifacts_2a/recipe.json` (`recipe_sha256 2122af6c…`);
+  Lisboa Portela (`IEMLPPT`) added via IEM ASOS as the 25th train-role station.
+- Daily C4 shadow workflow (`.github/workflows/phase2b-shadow.yml`, 23:45 UTC),
+  hourly IPMA open-observations archive (`.github/workflows/ipma-archive.yml`)
+  and weekly candidate refit (`.github/workflows/train-weekly.yml`) never touch
+  `fc/`.
+
+### Platform
+- `.gitattributes -text` preserves byte-exact frozen LightGBM boosters in git
+  (SHA-256 pinned in the recipe); `model_guard.py` validates hash and topology
+  before loading (CVE-2026-92786, no upstream patch).
+- Service worker cache bumps, `wrangler.toml` logging/tracing restructure,
+  worker auth origin header, PhotoDay cleanup least-privilege permissions.
+
+### Model status
+- SkyCAST v1.0.0 remains shipped; C4 is in live confirmation (cutoff
+  2027-03-28), not promoted. 2c-A adds optional rolling 30-day conformal
+  intervals additively (`v` stays 1); the offline 2c-0 ceiling stopped 2c-B.
+- Full model lineage: `docs/model/skycast-v1.md`, `docs/model/forecast-phase2b-report.md`,
+  `docs/model/forecast-phase2c-report.md`.
+
+---
+
 ## v2.0.0 — 2026-12-06 — "Horizon" release
 
 The landing page rebuilt as a printed field almanac, anchored by two photographs of the
@@ -97,4 +149,10 @@ surface plus a large reliability pass across data, radar and sync.
 ---
 
 ## Unreleased
+- Post-`v1.2.1` model work (merged in PR #12): 2c-0 ceiling study
+  (`ml/phase2c_ceiling.py` → `artifacts_2c/ceiling.json`; G5 flag lift 1.15× /
+  1.16× stops 2c-B), 2c-A calibration-history seed (`ml/seed_2c_history.py`,
+  29 immutable `fc/history` files, exact parity), confirm-window readout and
+  tripwire (`ml/phase2c_live.py`), dormant C4 cutover tooling
+  (`ml/cutover_c4.py`), and a closed CPU-only LightGBM decision.
 - See `docs/fixme.md` and `docs/todo.md`.
