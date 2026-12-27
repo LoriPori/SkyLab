@@ -893,6 +893,12 @@ gate result and cutover issue day.
   SHA-256-pinned boosters, validates text-model topology in `ml/model_guard.py`
   before `lgb.Booster`, never uses SHAP, and does not ship LightGBM to the
   web app or worker. See `SECURITY.md`; re-evaluate when a patch is released.
+- **CPU-only training is a closed decision (27 Dec 2026).** GPU LightGBM was
+  evaluated and checked off: LightGBM 4.7.0's CUDA build (`device_type=cuda`)
+  is Linux/WSL-only, the Windows wheel here is CPU-only, GitHub Actions runners
+  have no GPU, weekly CPU refits take ~6 min (data download dominates), and
+  GPU-trained boosters would have different hashes from the frozen C4 recipe.
+  No `device_type` change to any pipeline; revisit only under a new protocol.
 
 ---
 
