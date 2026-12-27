@@ -1,14 +1,15 @@
 # SkyLab Forecast — Phase 2c report (intervals and ex-ante risk)
 
 Protocol: `docs/model/forecast-phase2b-protocol.md`, Part II (pre-registered
-2026-12-25). This report is updated as each 2c step completes; 2c-A is done and
-serving, 2c-0 is next.
+2026-12-25). This report is updated as each 2c step completes; 2c-A is
+implemented with its calibration history seeded (first live interval issue
+2026-12-28), and 2c-0 is done.
 
 | Step | Status | Gate |
 |---|---|---|
-| 2c-A intervals | **implemented 2026-12-26**, serving from the first shipped issue | A1–A3 on 90 days (cutoff 2027-03-28) |
-| 2c-0 ceiling | pending (target freeze 2027-01-10) | G1–G5 on 2c-dev |
-| 2c-B ex-ante risk | pending 2c-0 | G1–G5, B1–B4 |
+| 2c-A intervals | **implemented 2026-12-26**, calibration seeded 2026-12-27; first live issue 2026-12-28 | A1–A3 on 90 days (cutoff 2027-03-30) |
+| 2c-0 ceiling | **done 2026-12-26** — null result; 2c-B stops | G1–G5 on 2c-dev; G5 fails |
+| 2c-B ex-ante risk | **stopped** by the pre-registered 2c-0 decision | — |
 | 2c-C display | optional, after 2c-A passes | — |
 
 ## 1. What 2c-A ships
@@ -143,27 +144,88 @@ logged. The tripwire is read from `scores.json.intervals` (30-day window).
   A1–A4; a 2b promotion mid-window restarts calibration under model key `C2@D`
   with a 30-day warm-up (§2c.9).
 
-## 6. Next steps
+## 6. 2c-0 ceiling — null result (done 2026-12-26)
 
-1. **2c-0 ceiling** (`ml/phase2c_ceiling.py` → `ml/artifacts_2c/ceiling.json`,
-   target 2027-01-10) on 2c-dev: oracle ceilings, B1–B3 LOSO blocks, block
-   bootstrap MDE; if G1–G5 clear, freeze `scorecaster.json` and implement
-   `ml/phase2c_risk.py` (first live issue 2027-01-15); otherwise only 2c-A
-   ships and the null is written up here.
-2. **2c-A confirm read** after 2027-03-28.
-3. **2c-C** (optional): display the 80 % interval and flag in the landing
-   Forecast section, after A1–A3 pass.
+`ml/phase2c_ceiling.py` → `ml/artifacts_2c/ceiling.json` (offline on 2c-dev,
+19 stations, daily mean, ≥ 6 observed hours, ≥ 18 forecast hours; verified
+history seeded from 2026-04-01 for the 30-day warm-up; `q_ref` = 1.4535 /
+1.6181 °C, lead 1 / lead 2; 7-day moving-block bootstrap, 4000 resamples,
+seed 42). Implementation definitions logged in protocol §2c.14: B2 daily
+features aggregated from `dataset_2a.parquet` `dev2`; LightGBM quantile
+α = 0.8 targets `s / q_ref` with early stopping on one internal training
+station; ridge on `log(s/q_ref + 0.05)` gets a single scalar 0.8-quantile
+calibration factor fitted on the training stations only; `q̂` clipped to
+`[0, 3] q_ref`.
 
-## 7. Reproduction
+**Oracle ceilings** (IS gain vs rolling-30d on identical rows):
+
+| Lead | Rolling IS | Per-station-day oracle `q* = s` | Day-factor oracle `q*` = day mean `s` |
+|---|---|---|---|
+| 1 | 4.269 | 1.816 (**+57.47 %**) | 4.489 (−5.14 %) |
+| 2 | 4.633 | 1.995 (**+56.94 %**) | 4.854 (−4.78 %) |
+
+Knowing the day's shared error level is *worse* than rolling-30d; only perfect
+per-station-day foresight gives a large gain, which is unreachable ex ante.
+
+**B1–B3 cumulative LOSO** (19 folds, per lead; best model per block set chosen
+by IS with ridge preferred if within 1 % of LightGBM):
+
+| Block set | Chosen model | Pinball gain L1 / L2 | IS gain L1 / L2 | G1 | G2 | G3 | G4 | G5 |
+|---|---|---|---|---|---|---|---|---|
+| B1 (6) | ridge | +3.03 % / +2.93 % | +1.74 % / +1.67 % | ✓ | ✓ | ✗ | ✓ | ✗ |
+| B1+B2 (15) | lgbm | +5.94 % / +5.60 % | +3.41 % / +3.19 % | ✓ | ✓ | ✓ | ✓ | ✗ |
+| B1+B2+B3 (17) | lgbm | +5.94 % / +5.45 % | +3.41 % / +3.10 % | ✓ | ✓ | ✓ | ✓ | ✗ |
+
+- G1: paired daily pinball difference CI excludes 0 for both leads (e.g.
+  B1+B2: `[−0.0255, −0.0086]` L1, `[−0.0215, −0.0080]` L2).
+- G4: 19/19 folds keep the pinball improvement > 0 when any one station is
+  dropped from the evaluation.
+- **G5 fails:** no regression on easy days (IS gain +3.32 % / +3.33 %), but
+  flag lift is **1.15× / 1.16×** vs the required ≥ 1.5× (τ = 90th percentile
+  of `q̂`, 1.205 / 1.141 in `q_ref` units). Coverage by predicted-risk decile
+  is flat (0.74–0.84 across all deciles), so `q̂` carries no usable conditional
+  width signal. MDE at 80 % power, α = 0.05: **2.71 % / 2.07 %** of baseline IS.
+
+**Decision (pre-registered §2c.6):** no block set clears G1–G5, so **2c-B
+stops**, `ml/artifacts_2c/scorecaster.json` and `ml/phase2c_risk.py` are not
+created, no live risk issues are published, and **only 2c-A ships**. Revisiting
+ex-ante risk needs a new protocol (e.g. 2d with ensemble spread, B4, which was
+already excluded from 2c).
+
+## 7. Next steps
+
+1. **2c-A confirm read** after 2027-03-30 (A1–A4, `docs/model/forecast-phase2c-live.md`), alongside the 2b live readout L1–L4 on 2027-03-28. Evaluate only valid dates in the confirm window 2026-12-28 → 2027-03-27; seeded warm-up days are monitoring only.
+2. **2c-C** (optional): display the 80 % interval in the landing Forecast section, after A1–A3 pass.
+3. **2d** (separate terms/cost decision): ensemble spread (GEFS / ECMWF ENS) is the only input with a physical reason to predict error before it happens; deferred from 2c (B4).
+
+### Calibration-history seed (2026-12-27)
+
+`predict.py` began publishing `fc/history` on 2026-12-25, so the 30 verified
+H2 2026 days required by §2c.4 were absent and `calibration_from_store`
+returned `n < 300` (zero intervals on 12-25/12-26/12-27). `ml/seed_2c_history.py`
+replays the exact shipping path `predict.station_forecast` over archived
+Open-Meteo previous-runs and GHCNh observations and uploads 29 immutable
+`history/<day>.json` files (2026-11-21 → 2026-12-19, 38 interval rows each,
+`upsert=false`). Parity against the published `2026-12-25.json` is exact
+(912 rows, max |temp diff| = 0.0000 °C). Existing files are untouched; the
+first live issue carrying `intervals` is 2026-12-28, so the confirm window is
+2026-12-28 → 2027-03-27, cutoff 2027-03-30 (2-day shift under §2c.5).
+
+## 8. Reproduction
 
 ```bash
 cd ml
 uv run python phase2c_intervals.py freeze-static   # rewrite artifacts_2c/static_q.json
-uv run python -m pytest test_phase2c.py -q         # 12 tests
+uv run python phase2c_ceiling.py                   # artifacts_2c/ceiling.json
+uv run python -m pytest test_phase2c.py test_phase2c_ceiling.py -q
+uv run python seed_2c_history.py --check-parity     # dry run; add --publish with SUPABASE_* env
 uv run python predict.py                           # adds intervals to latest/history
 uv run python verify.py                            # scores intervals into scores.json
 ```
 
-Static reference: `ml/artifacts_2c/static_q.json`. Code:
-`ml/phase2c_intervals.py` (rule, scoring, static freeze), `ml/predict.py`
-(attach intervals), `ml/verify.py` (score intervals), `ml/test_phase2c.py`.
+Static reference: `ml/artifacts_2c/static_q.json`. Ceiling:
+`ml/artifacts_2c/ceiling.json`. Code: `ml/phase2c_intervals.py` (rule,
+scoring, static freeze), `ml/phase2c_ceiling.py` (oracle ceilings, B1–B3 LOSO,
+power), `ml/seed_2c_history.py` (deterministic §2c.4 history seed),
+`ml/predict.py` (attach intervals), `ml/verify.py` (score intervals),
+`ml/test_phase2c.py`, `ml/test_phase2c_ceiling.py`.

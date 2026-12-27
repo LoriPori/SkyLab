@@ -323,8 +323,12 @@ uv run python verify.py                            # scores.json gains intervals
   was computed on hourly station-hours, not the daily mean; the static
   reference above is recomputed on the daily target. Both logged in protocol
   §2c.14.
-- Confirm window: 2026-12-26 → 2027-03-25 (cutoff 2027-03-28), or shifted to
-  the first shipped issue by the §2c.5 contingency (≤ 7 days). Gates A1–A3
+- Calibration history seeded 2026-12-27 (`seed_2c_history.py --check-parity
+  --publish`): 29 deterministic replay issues 2026-11-21 → 12-19 uploaded with
+  `upsert=false`, exact parity on 12-25 (912 rows, 0.0000 °C). First live issue
+  with `intervals` is 2026-12-28; confirm window 2026-12-28 → 2027-03-27,
+  cutoff 2027-03-30 (2-day shift under §2c.5).
+- Confirm window: 2026-12-28 → 2027-03-27 (cutoff 2027-03-30). Gates A1–A3
   (coverage bands, width ≤ 1.05 × static q, no station < 0.65 with ≥ 30 days);
   A4 IS vs static/rolling/ACI/PID reported at the 90-day read. Tripwire: two
   consecutive 30-day blocks outside [0.72, 0.88] → report/review; revert to

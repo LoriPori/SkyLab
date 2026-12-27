@@ -263,8 +263,9 @@ sha256s, dataset sha (`4de70fad…`), dataset file sha (`b5c8026d…`), git head
   (`ml/phase2c_intervals.py`, `ml/artifacts_2c/static_q.json`; observed-hour
   amendment logged in the protocol §2c.14). See
   `docs/model/forecast-phase2c-report.md`.
-- **Phase 2c-0 / 2c-B:** ceiling and ex-ante risk pending (2c-0 target
-  2027-01-10); ensemble spread deferred (D5).
+- **Phase 2c-0 / 2c-B:** 2c-0 completed 26 Dec 2026 with a null result (G5
+  flag lift 1.15× / 1.16× < 1.5×), so **2c-B stops**; ensemble spread deferred
+  (D5) to a separate 2d decision. See `docs/model/forecast-phase2c-report.md` §6.
 - `dev`/`dev2` descriptive evaluation of C4 is not reported here to keep
   selection strictly on `train + select` LOSO.
 

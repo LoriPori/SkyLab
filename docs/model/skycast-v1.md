@@ -4,7 +4,7 @@
 |---|---|
 | **Model** | SkyCAST v1.0.0 — 30-day same-hour bias correction of GFS 2 m temperature |
 | **Task** | 24 h and 48 h point forecast of hourly 2 m air temperature at 19 Portuguese stations |
-| **Status** | released; serving daily since 2026-12-25 16:39 UTC. Phase 2b historical gate (H2 2025, 26 Dec 2026): C4 passes H1–H4 (+24.72 % / +24.13 %); C4 advances to the 90-day live confirmation (2026-12-26 → 2027-03-25, cutoff 2027-03-28; daily shadow workflow); v1 remains shipped. Phase 2c-A (26 Dec 2026): optional rolling 30-day conformal intervals added to `fc/latest.json` and `fc/scores.json` (daily mean, α = 0.2 / 0.1); point forecast unchanged |
+| **Status** | released; serving daily since 2026-12-25 16:39 UTC. Phase 2b historical gate (H2 2025, 26 Dec 2026): C4 passes H1–H4 (+24.72 % / +24.13 %); C4 advances to the 90-day live confirmation (2026-12-26 → 2027-03-25, cutoff 2027-03-28; daily shadow workflow); v1 remains shipped. Phase 2c-A (26 Dec 2026): optional rolling 30-day conformal intervals added to `fc/latest.json` and `fc/scores.json` (daily mean, α = 0.2 / 0.1); point forecast unchanged. Phase 2c-0 (26 Dec 2026): G5 fails, 2c-B stopped; only 2c-A ships |
 | **Owner** | SkyLab (personal project, non-commercial) |
 | **Card** | version 1.4 (technical revision), 26 December 2026 |
 | **Source of truth** | this file, `docs/model/forecast-phase2a.md`, `docs/model/forecast-phase2a-plan.md`, `docs/model/forecast-phase2a-report.md`, `docs/model/forecast-phase2b-protocol.md`, `docs/model/forecast-phase2b-report.md`, `docs/model/forecast-phase2c-report.md`, `docs/model/forecast-phase2-report.md`, `docs/model/forecast-phase3.md`, `docs/model/forecast-phase4.md`, and the `ml/` code |
@@ -776,6 +776,7 @@ gate result and cutover issue day.
 | 2026-12-26 | — | Phase 2b historical gate on H2 2025 (one-shot): C1 and C2 fail H2/H3; **C4 passes H1–H4** (+24.72 % / +24.13 %, 12 stations, every station better than C0); C4 advances to the 90-day live confirmation (cutoff 2027-03-28) | `docs/model/forecast-phase2b-report.md`, `ml/artifacts_2b/scores_2b.json` |
 | 2026-12-26 | — | Phase 2b live confirmation automated: daily shadow workflow `.github/workflows/phase2b-shadow.yml` → `ml/shadow_2b/{history,latest.json,live.json}` | `docs/model/forecast-phase2b-report.md` §5 |
 | 2026-12-26 | v1.1 (additive) | Phase 2c-A: optional rolling 30-day conformal intervals for the daily mean in `fc/latest.json` and `fc/scores.json` (`v` stays 1, point model unchanged); frozen 2c-dev static q in `ml/artifacts_2c/static_q.json`; deviation ≥ 6 observed hours logged before the first confirm issue | `docs/model/forecast-phase2c-report.md`, `ml/phase2c_intervals.py`, `ml/test_phase2c.py` |
+| 2026-12-26 | — | Phase 2c-0 ceiling on 2c-dev (`ml/phase2c_ceiling.py` → `artifacts_2c/ceiling.json`): G1–G4 pass for B1+B2 LightGBM but G5 fails (flag lift 1.15× / 1.16×); **2c-B stopped**, only 2c-A ships | `docs/model/forecast-phase2c-report.md` §6, `ml/test_phase2c_ceiling.py` |
 | 2026-12-26 | — | `wrangler deploy` for `/fc/*` done (worker proxies the full JSON; no change needed for intervals) | — |
 
 ### 6.3 Runtime configuration
@@ -879,12 +880,13 @@ gate result and cutover issue day.
 - Phase 2c-A intervals: GHCNh 2026 reports 14 of the 19 stations only every
   three hours (≈ 8 h/day) in the confirm window, so the observed daily mean
   requires ≥ 6 valid hours (protocol §2c.14 amendment; the literal ≥ 18 h gave
-  `n = 151 < 300` and no interval). The confirm window starts at the first
-  issue whose stored `history/<day>.json` contains `intervals` (2026-12-26 if
-  serving then, otherwise the first shipped issue; end shifts by the same
-  days, at most 7 lost before re-freezing). Static reference
-  `ml/artifacts_2c/static_q.json`; tripwire and revert use
-  `scores.json.intervals`.
+  `n = 151 < 300` and no interval). The §2c.4 calibration history was seeded
+  on 2026-12-27 by deterministic replay (`ml/seed_2c_history.py`, 29 immutable
+  `fc/history` files 2026-11-21 → 12-19, exact parity on 12-25), so the first
+  live issue carrying `intervals` is 2026-12-28 and the confirm window is
+  2026-12-28 → 2027-03-27, cutoff 2027-03-30 (2-day shift, inside the 7-day
+  allowance). Static reference `ml/artifacts_2c/static_q.json`; tripwire and
+  revert use `scores.json.intervals`.
 - Dependabot flags `lightgbm 4.7.0` (CVE-2026-92786 / GHSA-fhjh-xqqj-cjf5,
   CVSS 8.5, no patched version as of 26 Dec 2026): crafted text models can
   cause out-of-bounds writes during SHAP prediction. SkyLab loads only its own
@@ -935,26 +937,30 @@ Part II; results `docs/model/forecast-phase2c-report.md`). **2c-A implemented
 daily mean, order statistic `⌈(n+1)(1−α)⌉`, `n ≤ 570`, α = 0.2 primary / 0.1
 secondary, no interval if `n < 300`; additive `intervals` in `fc/latest.json`
 and `fc/scores.json` (`v` stays 1); gates A1–A3 on the 90-day confirm window
-(start = first shipped issue, cutoff 2027-03-28). Two deviations logged before
+(2026-12-28 → 2027-03-27, cutoff 2027-03-30). Two deviations logged before
 the first confirm issue: observed daily mean requires ≥ 6 valid hours (GHCNh
 2026 three-hourly reporting for 14 of 19 stations; literal ≥ 18 h gave
 `n = 151 < 300`), and the §2c.2 exploratory table was hourly station-hours,
 not the daily mean; frozen 2c-dev static q (daily mean) = 1.4667 / 1.6186 °C
 (α = 0.2) and 1.9366 / 2.0653 °C (α = 0.1), rolling `q_ref` = 1.4535 / 1.6181
-°C (`ml/artifacts_2c/static_q.json`). 2c-0: oracle ceiling and feature-block
-power analysis on 2c-dev (pending, target 2027-01-10). 2c-B: scorecaster `q̂`
-from feature blocks B1–B3 plus trailing-window integrator
-`q_t = q̂_t + clip(η · Σ(err_i − α), ±0.6)`, gates G1–G5 and B1–B4. 2c-C:
-display, after 2c-A passes.
+°C (`ml/artifacts_2c/static_q.json`). 2c-0: **done 26 Dec 2026** (`ml/phase2c_ceiling.py`,
+`ml/artifacts_2c/ceiling.json`) — station-day oracle IS gain +57.47 % / +56.94 %,
+day-factor oracle −5.14 % / −4.78 %; best B1+B2 LightGBM quantile pinball
++5.94 % / +5.60 % and IS +3.41 % / +3.19 % (G1–G4 pass), but flag lift
+1.15× / 1.16× < 1.5× fails G5, so **2c-B stops** and only 2c-A ships. 2c-B:
+scorecaster `q̂` from feature blocks B1–B3 plus trailing-window integrator
+`q_t = q̂_t + clip(η · Σ(err_i − α), ±0.6)`, gates G1–G5 and B1–B4 — not
+pursued. 2c-C: display, after 2c-A passes.
 
 ## Annex B — Roadmap to v2
 
 | Step | What | Gate | Version if it passes |
 |---|---|---|---|
-| 2c-A — **implemented 26 Dec 2026** | rolling 30-day conformal interval around v1 (daily mean; ≥ 6 observed hours amendment) | A1–A3 on 90 days (cutoff 2027-03-28; window from first shipped issue) | v1.1 (additive) |
+| 2c-A — **implemented 26 Dec 2026, calibration seeded 27 Dec** | rolling 30-day conformal interval around v1 (daily mean; ≥ 6 observed hours amendment) | A1–A3 on 90 days (2026-12-28 → 2027-03-27, cutoff 2027-03-30) | v1.1 (additive) |
 | 2a — **done 25 Dec 2026** | ECMWF IFS + ICON-EU, 5 islands (+ LPPT via IEM ASOS), new features, training changes; 4 mainland sites failed coverage, IPMA blocked | none (development) | recipe C4 frozen (`2122af6c…`); weekly candidate refits since 25 Dec |
 | 2b — **H1–H4 passed by C4, 26 Dec 2026** | C4 vs v1; C1/C2 failed H | H1–H4 ✓ (+24.72 % / +24.13 %); live L1–L4 pending (2026-12-26 → 2027-03-25, cutoff 2027-03-28) | v2.0 |
-| 2c-B | ex-ante risk score and flag | G1–G5, B1–B4 | v2.1 |
+| 2c-0 — **done 26 Dec 2026** | oracle ceilings, B1–B3 LOSO and block-bootstrap power on 2c-dev | G5 fails (flag lift 1.15× / 1.16× vs ≥ 1.5×); **2c-B stopped**, only 2c-A ships | — |
+| 2c-B — **stopped** | ex-ante risk score and flag | pre-registered 2c-0 gate failed | none |
 | 2c-C | display interval and flag | after 2c-A passes | UI change |
 
 ## Annex C — Data contract
