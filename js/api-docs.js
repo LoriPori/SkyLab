@@ -4,95 +4,311 @@ const AUTH = 'https://aged-mountain-a883.lourencoalvesfonseca2011.workers.dev/ap
 const $ = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 document.getElementById('base').textContent = API + '/public/v1';
 
-async function load() {
-  const box = document.getElementById('endpoints');
+/* ---------- documentation pages ---------- */
+const PAGES = [
+  ['introduction', 'Introduction'],
+  ['authentication', 'Authentication & keys'],
+  ['calculations', 'Calculations'],
+  ['forecasts', 'SkyCAST forecasts'],
+  ['scores', 'Verification scores'],
+  ['errors', 'Errors, limits & caching'],
+  ['endpoints', 'Endpoint explorer']
+];
+const PAGE_IDS = PAGES.map(p => p[0]);
+
+function currentPage() {
+  const m = location.hash.match(/^#\/([\w-]+)/);
+  return m && PAGE_IDS.includes(m[1]) ? m[1] : 'introduction';
+}
+
+function copyBtn(getText, className = 'copy-btn') {
+  const b = $('button', { type: 'button', className, textContent: 'Copy' });
+  b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(getText()); b.textContent = 'Copied'; }
+    catch { b.textContent = 'Copy failed'; }
+    setTimeout(() => { b.textContent = 'Copy'; }, 1500);
+  });
+  return b;
+}
+
+function enhanceCode(root) {
+  root.querySelectorAll('pre').forEach(pre => {
+    if (pre.closest('#endpoints') || pre.closest('.code-wrap')) return;
+    const wrap = $('div', { className: 'code-wrap' });
+    pre.parentNode.insertBefore(wrap, pre);
+    wrap.append(pre, copyBtn(() => pre.textContent));
+  });
+}
+
+function renderPager(idx) {
+  const pager = document.getElementById('pager');
+  if (!pager) return;
+  const prev = PAGES[idx - 1], next = PAGES[idx + 1];
+  pager.replaceChildren();
+  if (prev) pager.append($('a', { className: 'pager-link prev', href: '#/' + prev[0] },
+    $('span', { textContent: '← Previous' }), $('b', { textContent: prev[1] })));
+  else pager.append($('span'));
+  if (next) pager.append($('a', { className: 'pager-link next', href: '#/' + next[0] },
+    $('span', { textContent: 'Next →' }), $('b', { textContent: next[1] })));
+  pager.hidden = !prev && !next;
+}
+
+function showPage(id, opts = {}) {
+  const page = PAGE_IDS.includes(id) ? id : 'introduction';
+  document.querySelectorAll('.doc-page').forEach(el => { el.hidden = el.dataset.page !== page; });
+  document.querySelectorAll('#nav a').forEach(a => {
+    const on = a.dataset.page === page;
+    a.classList.toggle('active', on);
+    if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+  const sel = document.getElementById('pageSelect');
+  if (sel) sel.value = page;
+  const idx = PAGE_IDS.indexOf(page);
+  document.title = PAGES[idx][1] + ' · SkyLab API docs';
+  renderPager(idx);
+  if (page === 'authentication') authEnter();
+  if (page === 'endpoints') endpointsEnter();
+  if (opts.scroll !== false) window.scrollTo(0, 0);
+}
+
+/* ---------- API keys (session created by the SkyLab app; same site, same storage) ---------- */
+const msg = document.getElementById('keymsg'), newKey = document.getElementById('newkey'), list = document.getElementById('keylist');
+const newKeyBox = document.getElementById('newkeybox'), newKeyVal = document.getElementById('newkeyval');
+const keyInput = document.getElementById('apikey');
+let token = null;
+try { token = localStorage.getItem('skylab_auth_token'); } catch { /* storage blocked: treated as signed out */ }
+if (token && token.startsWith('dcy.')) token = null;   // decoy token: treat as signed out
+
+try {
+  const saved = sessionStorage.getItem('skylab_api_demo_key');
+  if (saved && keyInput) keyInput.value = saved;
+} catch { /* storage blocked */ }
+if (keyInput) keyInput.addEventListener('input', () => {
+  try { sessionStorage.setItem('skylab_api_demo_key', keyInput.value.trim()); } catch { /* ignore */ }
+});
+
+function signedOut() {
+  token = null;
+  newKey.hidden = true; newKeyBox.hidden = true; list.replaceChildren();
+  msg.className = 'status signed-out';
+  msg.replaceChildren('To create a key, ', $('a', { href: './', textContent: 'sign in on SkyLab' }), ', then come back to this page.');
+}
+
+async function api(method, query = '', body) {
+  let r;
   try {
-    const r = await fetch(API + '/public/v1/openapi.json');
+    r = await fetch(AUTH + query, {
+      method,
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: body && JSON.stringify(body),
+      signal: AbortSignal.timeout(15000)
+    });
+  } catch {
+    const e = new Error('Could not reach the key service. Check your connection and try again.');
+    e.status = 0; throw e;
+  }
+  let data = {};
+  try { data = await r.json(); } catch { /* empty or non-JSON */ }
+  if (r.status === 401) { signedOut(); const e = new Error('Your session has ended. Sign in on SkyLab again.'); e.status = 401; throw e; }
+  if (!r.ok) {
+    const fallback = {
+      403: 'This page must be opened from the SkyLab site (origin not allowed).',
+      404: 'Key service not found — the SkyLab worker with /api/keys has not been deployed yet.',
+      429: 'Too many key requests. Wait a minute and try again.'
+    }[r.status];
+    const detail = typeof data.error === 'string' ? data.error : data.error && data.error.message;
+    const e = new Error(detail || fallback || 'Request failed (HTTP ' + r.status + ').');
+    e.status = r.status; throw e;
+  }
+  return data;
+}
+
+function revokeBtn(k) {
+  const b = $('button', { type: 'button', className: 'revoke', textContent: 'Revoke' });
+  b.onclick = async () => {
+    if (b.textContent === 'Revoke') { b.textContent = 'Confirm revoke'; b.classList.add('confirm'); return; }
+    b.disabled = true; b.textContent = 'Revoking…';
+    try {
+      await api('DELETE', '?id=' + encodeURIComponent(k.id));
+      await refresh();
+      msg.className = 'status ok'; msg.textContent = 'Key revoked.';
+    } catch (err) {
+      if (err.status !== 401) { msg.className = 'status err'; msg.textContent = err.message; }
+      b.disabled = false; b.textContent = 'Revoke'; b.classList.remove('confirm');
+    }
+  };
+  return b;
+}
+
+async function refresh() {
+  const { keys } = await api('GET');
+  const ks = Array.isArray(keys) ? keys : [];
+  newKey.hidden = false;
+  list.replaceChildren(...ks.map(k => $('li', {},
+    $('span', { className: 'key-meta' },
+      $('b', { textContent: k.name }),
+      $('small', { textContent: `ends in ${k.hint}` + (k.created_at ? ' · created ' + String(k.created_at).slice(0, 10) : '') })),
+    revokeBtn(k)
+  )));
+  msg.className = 'status ok';
+  msg.textContent = ks.length
+    ? `Signed in. ${ks.length} of 3 keys in use — revoke one to free a slot.`
+    : 'Signed in. No keys yet — create your first key below.';
+}
+
+let authBusy = false;
+async function authEnter() {
+  if (!token) { signedOut(); return; }
+  if (authBusy) return;
+  authBusy = true;
+  msg.className = 'status'; msg.textContent = 'Checking your sign-in…';
+  try { await refresh(); }
+  catch (err) {
+    if (err.status !== 401) { msg.className = 'status err'; msg.textContent = `Couldn’t load your keys: ${err.message}`; }
+  } finally { authBusy = false; }
+}
+
+newKey.onsubmit = async e => {
+  e.preventDefault();
+  const button = newKey.querySelector('button');
+  button.disabled = true; button.textContent = 'Creating…';
+  try {
+    const { key } = await api('POST', '', { name: newKey.elements.label.value.trim() });
+    newKeyBox.hidden = false; newKeyVal.textContent = key;
+    if (keyInput) {
+      keyInput.value = key;
+      try { sessionStorage.setItem('skylab_api_demo_key', key); } catch { /* ignore */ }
+    }
+    newKey.reset();
+    await refresh();
+    msg.className = 'status ok'; msg.textContent = 'Key created. Copy it now — it is shown only once.';
+  } catch (err) {
+    if (err.status !== 401) { msg.className = 'status err'; msg.textContent = err.message; }
+  }
+  button.disabled = false; button.textContent = 'Create key';
+};
+
+const copyNew = document.getElementById('copynewkey');
+if (copyNew) copyNew.onclick = async () => {
+  try { await navigator.clipboard.writeText(newKeyVal.textContent); copyNew.textContent = 'Copied'; }
+  catch { copyNew.textContent = 'Copy failed'; }
+  setTimeout(() => { copyNew.textContent = 'Copy'; }, 1500);
+};
+
+/* ---------- endpoint explorer (OpenAPI-driven) ---------- */
+let endpointsLoaded = false;
+function endpointsEnter() { if (!endpointsLoaded) { endpointsLoaded = true; loadEndpoints(); } }
+
+async function loadEndpoints() {
+  const box = document.getElementById('endpoints');
+  box.replaceChildren($('p', { role: 'status', className: 'loading', textContent: 'Loading the endpoint list…' }));
+  try {
+    const r = await fetch(API + '/public/v1/openapi.json', { signal: AbortSignal.timeout(10000) });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const { paths } = await r.json();
-    box.replaceChildren();
-    for (const [path, { get }] of Object.entries(paths)) card(box, path, get);
+    const groups = [
+      ['Calculations', 'Thermodynamic helpers evaluated from your inputs', []],
+      ['SkyCAST forecasts', 'Station list and hourly corrected temperatures', []],
+      ['Verification', 'Rolling 30-day scores against raw GFS', []]
+    ];
+    for (const [path, { get }] of Object.entries(paths)) {
+      const g = path.includes('/calc/') ? groups[0] : path.includes('/forecast/') ? groups[1] : groups[2];
+      g[2].push([path, get]);
+    }
+    const out = document.createDocumentFragment();
+    for (const [title, sub, items] of groups) {
+      if (!items.length) continue;
+      out.append($('h3', { className: 'endpoint-group', textContent: title }), $('p', { className: 'group-sub', textContent: sub }));
+      for (const [path, op] of items) out.append(endpointCard(path, op));
+    }
+    box.replaceChildren(out);
   } catch (e) {
-    box.replaceChildren($('p', { textContent: `The endpoint list didn’t load (${e.message}). ` }),
-      $('button', { textContent: 'Try again', onclick: load }));
+    box.replaceChildren(
+      $('p', { className: 'status err', textContent: `The endpoint list didn’t load (${e.message}).` }),
+      $('button', { type: 'button', className: 'retry', textContent: 'Try again', onclick: () => loadEndpoints() })
+    );
   }
 }
 
-function card(box, path, op) {
-  const short = path.replace('/public/v1', ''), id = short.replace(/\W+/g, '-').slice(1);
-  document.getElementById('nav').append($('a', { href: '#' + id, textContent: short }));
-  const out = $('pre', { hidden: true, tabIndex: 0 }), curl = $('code'), button = $('button', { textContent: 'Send request' });
-  const form = $('form');
-  const fields = op.parameters.map(p => {
-    const s = p.schema;
+function endpointCard(path, op) {
+  const short = path.replace('/public/v1', '');
+  const out = $('pre', { className: 'response', hidden: true, tabIndex: 0 });
+  const curl = $('code');
+  const button = $('button', { type: 'submit', className: 'send', textContent: 'Send request' });
+  const form = $('form', { className: 'endpoint-form' });
+  const fields = (op.parameters || []).map(p => {
+    const s = p.schema || {};
     const input = s.enum
-      ? $('select', {}, $('option', { value: '', textContent: 'both' }), ...s.enum.map(v => $('option', { textContent: v })))
-      : $('input', { type: s.type === 'number' ? 'number' : 'text', step: 'any', required: p.required, value: s.example ?? '' });
-    if (s.type === 'number') Object.assign(input, { min: s.minimum, max: s.maximum });
-    form.append($('label', {}, `${p.name}${p.required ? '' : ' (optional)'}: ${p.description}`, input));
+      ? $('select', {}, $('option', { value: '', textContent: 'both' }), ...s.enum.map(v => $('option', { value: String(v), textContent: String(v) })))
+      : $('input', {
+        type: s.type === 'number' ? 'number' : 'text', step: 'any', required: !!p.required,
+        value: s.example ?? (p.in === 'path' ? 'POI0000LPMT' : ''),
+        placeholder: s.type === 'number' ? `${s.minimum ?? ''}–${s.maximum ?? ''}` : ''
+      });
+    if (s.type === 'number') {
+      if (s.minimum != null) input.min = s.minimum;
+      if (s.maximum != null) input.max = s.maximum;
+    }
+    form.append($('label', {},
+      $('span', { textContent: p.name + (p.required ? '' : ' (optional)') }),
+      $('small', { textContent: p.description || '' }),
+      input));
     return [p, input];
   });
   const address = () => {
     let url = path; const q = new URLSearchParams();
     for (const [p, i] of fields) {
       if (p.in === 'path') url = url.replace(`{${p.name}}`, encodeURIComponent(i.value) || `{${p.name}}`);
-      else if (i.value) q.set(p.name, i.value);
+      else if (i.value !== '') q.set(p.name, i.value);
     }
     return API + url + (q.size ? '?' + q : '');
   };
-  const update = () => curl.textContent = `curl -H "X-API-Key: $SKYLAB_KEY" "${address()}"`;
+  const update = () => { curl.textContent = `curl -H "X-API-Key: $SKYLAB_KEY" "${address()}"`; };
   form.oninput = update;
   form.onsubmit = async e => {
-    e.preventDefault(); button.disabled = true; out.classList.remove('in');
+    e.preventDefault();
+    button.disabled = true; out.classList.remove('in');
     try {
-      const r = await fetch(address(), { headers: { 'X-API-Key': document.getElementById('apikey').value.trim() } }), body = await r.json();
-      out.textContent = `HTTP ${r.status}\n${JSON.stringify(body, null, 2)}`;
-    } catch { out.textContent = 'Request failed. Check your connection and try again.'; }
+      const r = await fetch(address(), { headers: { 'X-API-Key': (keyInput && keyInput.value.trim()) || '' } });
+      let body;
+      try { body = await r.json(); } catch { body = await r.text(); }
+      out.textContent = `HTTP ${r.status}\n${typeof body === 'string' ? body : JSON.stringify(body, null, 2)}`;
+      out.dataset.status = String(r.status);
+    } catch {
+      out.textContent = 'Request failed. Check your connection and try again.';
+      delete out.dataset.status;
+    }
     out.hidden = false; button.disabled = false; void out.offsetWidth; out.classList.add('in');
   };
-  form.append(button); update();
-  box.append($('section', { id }, $('h3', { textContent: 'GET ' + short }), $('p', { textContent: op.summary }), form, $('p', {}, curl), out));
+  form.append(button);
+  update();
+  const curlBox = $('div', { className: 'endpoint-curl' },
+    $('span', { className: 'curl-label', textContent: 'curl' }), curl, copyBtn(() => curl.textContent));
+  return $('article', { className: 'endpoint', id: short.replace(/\W+/g, '-').slice(1) },
+    $('header', { className: 'endpoint-head' },
+      $('span', { className: 'method', textContent: 'GET' }),
+      $('code', { className: 'endpoint-path', textContent: short })),
+    $('p', { className: 'endpoint-summary', textContent: op.summary }),
+    form, curlBox, out);
 }
 
-// Keys: uses the session the SkyLab app stored when you signed in (same site, same storage).
-const msg = document.getElementById('keymsg'), newKey = document.getElementById('newkey'), list = document.getElementById('keylist');
-let token = null;
-try { token = localStorage.getItem('skylab_auth_token'); } catch { /* storage blocked: treated as signed out */ }
+/* ---------- routing bootstrap ---------- */
+document.querySelectorAll('.doc-page').forEach(enhanceCode);
+const pageSelect = document.getElementById('pageSelect');
+if (pageSelect) pageSelect.addEventListener('change', () => { location.hash = '#/' + pageSelect.value; });
+window.addEventListener('hashchange', () => showPage(currentPage()));
 
-function signedOut() {
-  newKey.hidden = true; list.replaceChildren();
-  msg.replaceChildren('To create a key, ', $('a', { href: './', textContent: 'sign in on SkyLab' }), ', then come back to this page.');
+const legacy = location.hash.match(/^#(calc-[a-z_]+)$/);
+if (legacy) {
+  history.replaceState(null, '', '#/calculations');
+  showPage('calculations', { scroll: false });
+  const target = document.getElementById(legacy[1]);
+  if (target) requestAnimationFrame(() => target.scrollIntoView({ block: 'start' }));
+} else {
+  showPage(currentPage(), { scroll: false });
 }
-async function api(method, query = '', body) {
-  const r = await fetch(AUTH + query, { method, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
-  if (r.status === 401) { signedOut(); throw new Error('Your session has ended.'); }
-  const data = await r.json();
-  if (!r.ok) throw new Error(data.error || 'HTTP ' + r.status);
-  return data;
-}
-async function refresh() {
-  const { keys } = await api('GET');
-  newKey.hidden = false;
-  list.replaceChildren(...keys.map(k => $('li', {}, `${k.name} (ends in ${k.hint})`, $('button', { textContent: 'Revoke', onclick: async e => {
-    const b = e.target;
-    if (b.textContent === 'Revoke') { b.textContent = 'Confirm revoke'; return; }
-    try { await api('DELETE', '?id=' + encodeURIComponent(k.id)); await refresh(); msg.textContent = 'Key revoked.'; } catch (err) { msg.textContent = err.message; }
-  } }))));
-}
-newKey.onsubmit = async e => {
-  e.preventDefault(); const button = newKey.querySelector('button'); button.disabled = true;
-  try {
-    const { key } = await api('POST', '', { name: newKey.elements.label.value });
-    document.getElementById('apikey').value = key;
-    msg.textContent = `Key created. Copy it now, it is shown only once: ${key}`;
-    await refresh();
-  } catch (err) { msg.textContent = err.message; }
-  button.disabled = false;
-};
-if (token && !token.startsWith('dcy.')) refresh().then(() => msg.textContent = 'You can have up to three keys.').catch(e => { if (token) msg.textContent = `Couldn’t load your keys: ${e.message}`; });
-else signedOut();
 
-// Drifting isobars behind the title; drawn once if reduced motion is requested.
+/* Drifting isobars behind the title; drawn once if reduced motion is requested. */
 const cv = document.getElementById('isobars'), cx = cv.getContext('2d');
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function draw(ms) {
@@ -110,7 +326,6 @@ function draw(ms) {
   if (!still) requestAnimationFrame(draw);
 }
 requestAnimationFrame(draw);
-load();
 
 // "If you can look into the seeds of time, / And say which grain will grow and which will not, / Speak then to me"
 // — William Shakespeare, Macbeth, Act 1, Scene 3
