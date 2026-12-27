@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 from datetime import date
+from urllib.parse import parse_qs, urlsplit
 
 import numpy as np
 import pandas as pd
@@ -13,10 +14,14 @@ from fetch import load_stations
 
 def test_fetch_url_contains_model_and_coordinates():
     station = load_stations()[0]
-    url = p2d.fetch_url(station)
-    assert "ensemble-api.open-meteo.com" in url
-    assert p2d.MODEL in url
-    assert f"latitude={station['lat']}" in url
+    parsed = urlsplit(p2d.fetch_url(station))
+    assert parsed.scheme == "https"
+    assert parsed.hostname == "ensemble-api.open-meteo.com"
+    assert parsed.path == "/v1/ensemble"
+    query = parse_qs(parsed.query)
+    assert query["models"] == [p2d.MODEL]
+    assert query["latitude"] == [str(station["lat"])]
+    assert query["longitude"] == [str(station["lon"])]
 
 
 def _payload():
