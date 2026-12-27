@@ -1,0 +1,86 @@
+# Skylab · Phase 2d — one-off NOAA GEFS S3 spread backfill (development only)
+# Uses the validated .idx + HTTP Range + eccodes path from PYTHON/gefs_tiles.py.
+# Never touches fc/, the shipped forecast, or any 2b/2c gate.
+# Pilot: 45 days, 00Z, 31 members x 8 steps = 11,160 Range requests ~5.3 GB.
+# Full:  174 days, 00Z, 31 members x 8 steps = 43,152 Range requests ~20.6 GB.
+permissions:
+  contents: read
+
+name: Forecast — Phase 2d GEFS spread backfill
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'pilot = 45 days (5.3 GB) · full = 174 days (20.6 GB)'
+        required: true
+        default: 'pilot'
+        type: choice
+        options:
+          - pilot
+          - full
+      threads:
+        description: 'Parallel Range downloads'
+        required: true
+        default: '16'
+      dry_run:
+        description: 'Only print the deterministic work plan (no downloads)'
+        required: true
+        default: false
+        type: boolean
+      publish:
+        description: 'Upload compact results to Supabase ml/artifacts_2d/'
+        required: true
+        default: true
+        type: boolean
+
+concurrency:
+  group: phase2d-backfill
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install
+        working-directory: ml
+        run: |
+          uv sync --frozen --no-dev
+          uv pip install --python .venv/bin/python -r ../PYTHON/requirements-gefs.txt
+
+      - name: Preflight — verify NOAA S3 Range span
+        working-directory: ml
+        run: uv run --no-dev python backfill_2d_gefs.py --check-source
+
+      - name: Print work plan
+        working-directory: ml
+        run: uv run --no-dev python backfill_2d_gefs.py --mode ${{ inputs.mode }} --dry-run
+
+      - name: Backfill GEFS spread (development only)
+        if: ${{ inputs.dry_run != true }}
+        working-directory: ml
+        run: >-
+          uv run --no-dev python backfill_2d_gefs.py
+          --mode ${{ inputs.mode }} --threads ${{ inputs.threads }}
+          ${{ inputs.publish && '--publish' || '' }}
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+
+      - name: Upload run artifact
+        if: ${{ inputs.dry_run != true }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase2d-${{ inputs.mode }}
+          if-no-files-found: warn
+          path: |
+            ml/data/2d/spread_scores.parquet
+            ml/artifacts_2d/spread.json
+            ml/artifacts_2d/plots/*.svg

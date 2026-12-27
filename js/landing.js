@@ -19,6 +19,36 @@ function lxFactHTML(){
  try{if(typeof dailyFact==='function'){const f=dailyFact(),pt=LANG==='pt',title=pt&&f[3]?f[3][0]:f[1],body=pt&&f[3]?f[3][1]:f[2];return`<article class="lx-fact-copy"><p class="lx-fact-tag">${escH(tr(f[0]))} · ${new Date().toLocaleDateString(LOC(),{day:'numeric',month:'long'})}</p><h3>${escH(title)}</h3><p>${escH(body)}</p></article>`}}catch(e){console.warn('[landing] daily fact',e.message)}
  return`<article class="lx-fact-copy"><p class="lx-fact-tag">${T2('Atmospheric science · Daily','Ciência atmosférica · Diário')}</p><h3>${T2('Look closer at the clouds.','Olha com atenção para as nuvens.')}</h3><p>${T2('The daily science note could not be loaded. Your forecast is still ready to explore.','Não foi possível carregar a nota científica de hoje. A tua previsão continua disponível.')}</p></article>`;
 }
+function lxApiSection(){
+ return `<section class="lx-api lx-section" id="lxApi" aria-labelledby="lxApiTitle"><div class="lx-api-inner">
+  <div class="lx-api-copy">
+   <p class="lx-overline">${T2('FOR DEVELOPERS · PUBLIC API','PARA PROGRAMADORES · API PÚBLICA')}</p>
+   <h2 id="lxApiTitle">${T2('The sky, as JSON.','O céu, em JSON.')}</h2>
+   <p>${T2('Atmospheric calculations and SkyCAST station forecasts, served as plain JSON. Every endpoint is one GET request with your key in the X-API-Key header — free with a SkyLab account, 60 requests a minute.','Cálculos atmosféricos e previsões das estações SkyCAST, servidos em JSON simples. Cada endpoint é um pedido GET com a tua chave no cabeçalho X-API-Key — gratuito com uma conta SkyLab, 60 pedidos por minuto.')}</p>
+   <ul class="lx-api-list">
+    <li>${T2('Dew point, wet bulb, LCL, air density and potential temperature','Ponto de orvalho, bolbo húmido, LCL, densidade do ar e temperatura potencial')}</li>
+    <li>${T2('24 h and 48 h SkyCAST temperatures for 19 Portuguese stations','Temperaturas SkyCAST a 24 h e 48 h para 19 estações portuguesas')}</li>
+    <li>${T2('30-day verification scores and a live OpenAPI description','Pontuações de verificação de 30 dias e uma descrição OpenAPI em direto')}</li>
+   </ul>
+   <a class="lx-api-cta" href="api.html">${T2('Read the API docs','Ler a documentação da API')} ${LX_ARROW}</a>
+  </div>
+  <div class="lx-api-card" role="group" aria-label="${T2('Example API request and JSON response','Exemplo de pedido à API e resposta JSON')}">
+   <div class="lx-term-top"><span><i></i><i></i><i></i></span><b>GET /public/v1/calc/dew_point</b><small>200 OK</small></div>
+   <pre class="lx-api-code" translate="no"><span class="c"># request</span>
+<span class="k">curl</span> -H <span class="s">"X-API-Key: sky_…"</span> \\
+  $SKYLAB_API/public/v1/calc/dew_point?t=<span class="n">21</span>&amp;rh=<span class="n">65</span>
+
+<span class="c"># response</span>
+{
+  <span class="k">"metric"</span>: <span class="s">"dew_point"</span>,
+  <span class="k">"value"</span>: <span class="n">14.1702</span>,
+  <span class="k">"unit"</span>: <span class="s">"°C"</span>,
+  <span class="k">"inputs"</span>: { <span class="k">"t"</span>: <span class="n">21</span>, <span class="k">"rh"</span>: <span class="n">65</span> }
+}</pre>
+   <div class="lx-api-base"><span>${T2('BASE URL','URL BASE')}</span><code>https://skylab-api.lourencoalvesfonseca2011.workers.dev/public/v1</code></div>
+  </div>
+ </div></section>`;
+}
 function lxHTML(){
  const image=lxChristmas()?'imgs/landing/winter-landing-image.png':'imgs/landing/landing-image.jpg';
  const heroWebp=lxChristmas()?'imgs/landing/hero-winter.webp':'imgs/landing/hero-summer.webp';
@@ -41,6 +71,7 @@ function lxHTML(){
   <section class="lx-fact-section lx-section" aria-labelledby="lxFactTitle"><div class="lx-fact-date"><span id="lxFactTitle">${T2('THE DAILY SKY NOTE','NOTA DIÁRIA DO CÉU')}</span><i aria-hidden="true"></i><small>${new Date().toLocaleDateString(LOC(),{day:'2-digit',month:'short'}).toUpperCase()}</small></div><div class="lx-fact-body" id="lxFactBody" data-fact="${typeof dayN==='function'&&lxFacts()?Math.abs(dayN()%lxFacts().length):0}">${fact}</div></section>
   <section class="lx-terminal lx-section" aria-labelledby="lxTermTitle"><div class="lx-terminal-copy"><p class="lx-overline">${T2('FOR THE CURIOUS & THE COMMAND LINE','PARA CURIOSOS E FÃS DA LINHA DE COMANDOS')}</p><h2 id="lxTermTitle">${T2('The sky has a command line.','O céu também tem uma linha de comandos.')}</h2><p>${T2('Compare places, inspect atmospheric fields and experiment with a hands-on weather lab.','Compara lugares, consulta campos atmosféricos e experimenta um laboratório meteorológico interativo.')}</p><button class="lx-terminal-launch" type="button" data-lx-terminal><span>$_</span> ${T2('Open the full Terminal','Abrir o Terminal completo')} ${LX_ARROW}</button></div><div class="lx-terminal-window"></div></section>
   ${typeof lxFcSection==='function'?lxFcSection():''}
+  ${lxApiSection()}
   <section class="lx-sources lx-section" aria-labelledby="lxSourcesTitle"><div class="lx-sources-head"><p class="lx-overline">${T2('OPEN DATA · OPEN SCIENCE','DADOS ABERTOS · CIÊNCIA ABERTA')}</p><h2 id="lxSourcesTitle">${T2('Good science has good sources.','Boa ciência começa em boas fontes.')}</h2><p>${T2('Our thanks to the public agencies, researchers and open-data teams that make a closer look at the atmosphere possible.','Agradecemos às entidades públicas, investigadores e equipas de dados abertos que nos permitem observar a atmosfera com mais detalhe.')}</p></div><ul class="lx-source-list">${sources}</ul><div class="lx-live-world">${LX_PIN}<button type="button" data-locate>${T2('Find the forecast where you are','Encontra a previsão para onde estás')} ${LX_ARROW}</button></div></section>
   <div class="lx-bottomline"><span>${T2('SkyLab — Weather & Science','SkyLab — Tempo e Ciência')}</span><span>${T2('Explore · Understand · Look up','Explora · Compreende · Olha para o céu')}</span></div>
   ${christmas}

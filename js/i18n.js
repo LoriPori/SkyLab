@@ -236,7 +236,7 @@ Object.assign(PT,{
 Object.assign(PT,{
  /* rodapé e cabeçalho estáticos */
  'Weather · atmosphere · science':'Tempo · atmosfera · ciência','Explore':'Explorar','Weather':'Tempo',
- 'Sky Science':'Ciência do céu','Photo archive':'Arquivo de fotos','Sources':'Fontes','Project':'Projeto',
+ 'Sky Science':'Ciência do céu','Photo archive':'Arquivo de fotos','API docs':'Documentação da API','Sources':'Fontes','Project':'Projeto',
  'About':'Sobre','Terms':'Termos','Security':'Segurança','GitHub repository':'Repositório GitHub',
  'GitHub repository, opens in a new tab':'Repositório GitHub, abre num novo separador','MIT License':'Licença MIT',
  'Weather, with context · Portugal':'Tempo, com contexto · Portugal','Account / Sign In':'Conta / Iniciar sessão',
