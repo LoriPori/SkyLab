@@ -146,6 +146,7 @@ async function handle(request, env, ctx, url) {
     if (p === '/api/auth/delete-account' && m === 'POST') return routeDelete(sec, request);
     if (p === '/api/prefs' && (m === 'GET' || m === 'PUT')) return routePrefs(sec, request);
     if (p === '/api/journal' && (m === 'GET' || m === 'PUT' || m === 'DELETE')) return routeJournal(sec, request);
+    if (p === '/api/keys' && ['GET', 'POST', 'DELETE'].includes(m)) return routeKeys(sec, request, url);
     if (p === '/api/journal/report' && m === 'GET') return routeJournalReport(sec, request, url);
     if ((p === '/api/push/subscribe' || p === '/api/push/unsubscribe') && m === 'POST') return routePushSub(sec, request, url);
     if (p === '/api/push/test' && m === 'POST') return routePushTest(sec, request);
@@ -991,7 +992,9 @@ async function routeDelete(sec, request) {
   const rl = await rateLimit(sec, 'delete', 3, 3600e3); if (rl) return rl;
   const a = await requireAuth(sec, request); if (a.res) return a.res;
   const userId = a.user.user_id;
+  await ensureKeysTable(env);
   await env.DB.batch([
+    env.DB.prepare('DELETE FROM api_keys WHERE user_id = ?').bind(userId),
     env.DB.prepare('DELETE FROM push_subs WHERE user_id = ?').bind(userId),
     env.DB.prepare('DELETE FROM email_codes WHERE email = ? OR user_id = ?').bind(String(a.user.email).toLowerCase(), userId),
     env.DB.prepare('DELETE FROM journal_days WHERE user_id = ?').bind(userId),
@@ -2455,6 +2458,37 @@ async function maybeSky(env, s, w) {
   return false;
 }
 
-// "How poor are they that have not patience!
-//  What wound did ever heal but by degrees?"
-// — William Shakespeare, Othello, Act II, Scene III
+/* ===== API keys: created only by a signed-in user on the SkyLab site (session + allowed Origin). ===== */
+const MAX_KEYS = 3;
+const ensureKeysTable = env => env.DB.prepare(
+  'CREATE TABLE IF NOT EXISTS api_keys (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, name TEXT NOT NULL, hint TEXT NOT NULL, key_hash TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)').run();
+
+async function routeKeys(sec, request, url) {
+  const { env, cors } = sec, m = request.method;
+  const rl = await rateLimit(sec, 'keys', 60, 600e3, { strike: false }); if (rl) return rl;
+  const a = await requireAuth(sec, request); if (a.res) return a.res;
+  const uid = a.user.user_id;
+  await ensureKeysTable(env);
+
+  if (m === 'GET') {
+    const rows = await env.DB.prepare('SELECT id, name, hint, created_at FROM api_keys WHERE user_id = ? ORDER BY created_at').bind(uid).all();
+    return jsonResponse({ keys: rows.results || [] }, 200, cors);
+  }
+  if (m === 'DELETE') {
+    await env.DB.prepare('DELETE FROM api_keys WHERE id = ? AND user_id = ?').bind(url.searchParams.get('id') || '', uid).run();
+    return jsonResponse({ success: true }, 200, cors);
+  }
+  const b = await bodyOr(sec, request, 1024); if (b.res) return b.res;
+  const name = String(b.body.name || '').trim().slice(0, 40);
+  const bytes = crypto.getRandomValues(new Uint8Array(24));
+  const key = 'sky_' + [...bytes].map(x => x.toString(16).padStart(2, '0')).join('');
+  // the count and the insert are one statement, so parallel requests cannot exceed the cap
+  const r = await env.DB.prepare(
+    'INSERT INTO api_keys (id, user_id, name, hint, key_hash) SELECT ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM api_keys WHERE user_id = ?) < ?')
+    .bind(crypto.randomUUID(), uid, name || 'Unnamed key', key.slice(-4), await sha256Hex(key), uid, MAX_KEYS).run();
+  if (!r.meta.changes) return jsonResponse({ error: `You can have at most ${MAX_KEYS} keys. Revoke one first.` }, 409, cors);
+  return jsonResponse({ key }, 201, cors);
+}
+
+/* "Fast bind, fast find, / A proverb never stale in thrifty mind."
+   — William Shakespeare, The Merchant of Venice, Act 2, Scene 5 */

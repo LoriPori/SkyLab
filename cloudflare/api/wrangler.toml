@@ -1,0 +1,18 @@
+name = "skylab-api"
+main = "worker.js"
+compatibility_date = "2026-09-30"
+
+[vars]
+FC_BASE = "https://pxwlmgzepmgjccecjkkf.supabase.co/storage/v1/object/public/gfs/fc"
+
+[[d1_databases]]
+binding = "DB"
+database_id = "e9595f99-3058-4ddc-aa79-12631cf23805"
+
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1001"
+simple = { limit = 60, period = 60 }
+
+# "If to do were as easy as to know what were good to do, chapels had been churches
+# and poor men's cottages princes' palaces." — William Shakespeare, The Merchant of Venice, Act 1, Scene 2

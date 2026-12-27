@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SkyLab API documentation</title>
+<meta name="description" content="Free, keyless weather calculations and SkyCAST station forecasts as JSON.">
+<link rel="icon" href="favicon.ico">
+<link rel="stylesheet" href="css/api.css">
+</head>
+<body>
+<header>
+  <canvas id="isobars" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <a href="./">Back to SkyLab</a>
+    <h1>The sky, as JSON.</h1>
+    <p>Atmospheric calculations and SkyCAST station forecasts. Free with a SkyLab account.</p>
+    <code id="base"></code>
+  </div>
+</header>
+<div class="wrap layout">
+  <nav id="nav" aria-label="Endpoints"></nav>
+  <main>
+    <section>
+      <h2>Basics</h2>
+      <p>Every endpoint is a <b>GET</b> request returning JSON and needs your key in the <b>X-API-Key</b> header. The limit is 60 requests per minute per key and per IP; beyond it you get <b>429</b> with <b>Retry-After</b>.</p>
+      <p>Errors look like <code>{"error":{"status":400,"message":"…"}}</code>. Codes: 400 bad parameter, 401 missing or revoked key, 404 unknown route or station, 405 wrong method, 429 too many requests, 502 data unavailable.</p>
+      <p>Calculations are cached for a day, forecasts for five minutes. Forecasts are experimental, so don’t use them for safety decisions. They are built from GFS data served by Open-Meteo (CC BY 4.0); credit both SkyLab and Open-Meteo.</p>
+    </section>
+    <section id="keys">
+      <h2>Your API keys</h2>
+      <p id="keymsg" role="status">Checking your sign-in…</p>
+      <form id="newkey" hidden><label>Key name<input name="label" maxlength="40" placeholder="My weather station"></label><button>Create key</button></form>
+      <ul id="keylist"></ul>
+      <label>Key used by “Send request” below<input id="apikey" type="password" autocomplete="off" placeholder="sky_…"></label>
+    </section>
+    <div id="endpoints"><p role="status">Loading the endpoint list…</p></div>
+  </main>
+</div>
+<script src="js/api-docs.js"></script>
+</body>
+</html>
+<!-- "Man has such a predilection for systems and abstract deductions that he is ready to distort the truth intentionally."
+     Fyodor Dostoevsky, Notes from Underground (trans. Constance Garnett) -->

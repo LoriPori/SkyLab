@@ -1,0 +1,39 @@
+@font-face{font-family:Schibsted;font-weight:400 900;font-display:swap;src:url(../fonts/schibsted-grotesk.woff2) format("woff2")}
+@font-face{font-family:Fira;font-weight:300 700;font-display:swap;src:url(../fonts/fira-code.woff2) format("woff2")}
+:root{color-scheme:light;--bg:#eef3f8;--ink:#10233d;--line:#c5d3e3;--field:#fff;--sky:#0e2a4d;--iso:#8cc4f0;--high:#f2a93b}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#081424;--ink:#dce8f6;--line:#24405f;--field:#0d1f36;--sky:#05101f}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Schibsted,system-ui,sans-serif}
+.wrap{max-width:1040px;margin:auto;padding:0 20px}
+header{position:relative;overflow:hidden;background:var(--sky);color:#eef6ff;padding:28px 0 56px}
+header canvas{position:absolute;inset:0;width:100%;height:100%}
+header .wrap{position:relative}
+header a{color:var(--iso)}
+h1{font-size:clamp(2.6rem,8vw,5.5rem);line-height:1;letter-spacing:-.04em;margin:56px 0 16px}
+code,pre,input,select,h3{font-family:Fira,ui-monospace,monospace}
+header code{overflow-wrap:anywhere;color:var(--high)}
+.layout{display:grid;grid-template-columns:210px minmax(0,1fr);gap:40px;padding-top:32px}
+nav{position:sticky;top:20px;align-self:start;max-height:90vh;overflow:auto}
+nav a{display:block;color:inherit;text-decoration:none;padding:4px 10px;border-left:2px solid var(--line);font-size:.85rem;overflow-wrap:anywhere}
+nav a:hover,nav a:focus-visible{border-color:var(--high)}
+section{padding:8px 0 32px;border-bottom:1px solid var(--line);scroll-margin-top:16px}
+h3{font-size:1.05rem;overflow-wrap:anywhere}
+form{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+label{display:grid;font-size:.85rem;gap:2px;flex:1 1 150px}
+input,select,button{font-size:.95rem;padding:9px 12px;border:1px solid var(--line);border-radius:6px;background:var(--field);color:var(--ink)}
+button{font-family:inherit;font-weight:700;background:var(--high);border-color:var(--high);color:#10233d;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+:focus-visible{outline:3px solid var(--high);outline-offset:2px}
+pre{background:var(--sky);color:#dcefff;padding:16px;border-radius:8px;max-height:320px;overflow:auto;font-size:.82rem}
+#keymsg{overflow-wrap:anywhere}
+#keylist{padding:0;list-style:none}
+#keylist li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+#keys label{max-width:460px}
+pre.in{animation:reveal .6s ease-out}
+@keyframes reveal{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
+@media(max-width:720px){.layout{grid-template-columns:minmax(0,1fr)}nav{display:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}pre.in{animation:none}}
+
+/* "This most excellent canopy, the air, look you, this brave o'erhanging firmament,
+   this majestical roof fretted with golden fire" — William Shakespeare, Hamlet, Act 2, Scene 2 */
