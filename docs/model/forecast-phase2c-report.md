@@ -1,12 +1,13 @@
 # SkyLab Forecast — Phase 2c report (intervals and ex-ante risk)
 
 Protocol: `docs/model/forecast-phase2b-protocol.md`, Part II (pre-registered
-2026-12-25). This report is updated as each 2c step completes; 2c-A is done and
-serving, 2c-0 is next.
+2026-12-25). This report is updated as each 2c step completes; 2c-A is
+implemented with its calibration history seeded (first live interval issue
+2026-12-28), and 2c-0 is done.
 
 | Step | Status | Gate |
 |---|---|---|
-| 2c-A intervals | **implemented 2026-12-26**, serving from the first shipped issue | A1–A3 on 90 days (cutoff 2027-03-28) |
+| 2c-A intervals | **implemented 2026-12-26**, calibration seeded 2026-12-27; first live issue 2026-12-28 | A1–A3 on 90 days (cutoff 2027-03-30) |
 | 2c-0 ceiling | **done 2026-12-26** — null result; 2c-B stops | G1–G5 on 2c-dev; G5 fails |
 | 2c-B ex-ante risk | **stopped** by the pre-registered 2c-0 decision | — |
 | 2c-C display | optional, after 2c-A passes | — |
@@ -193,9 +194,22 @@ already excluded from 2c).
 
 ## 7. Next steps
 
-1. **2c-A confirm read** after 2027-03-28 (A1–A4, `docs/model/forecast-phase2c-live.md`), alongside the 2b live readout L1–L4.
+1. **2c-A confirm read** after 2027-03-30 (A1–A4, `docs/model/forecast-phase2c-live.md`), alongside the 2b live readout L1–L4 on 2027-03-28. Evaluate only valid dates in the confirm window 2026-12-28 → 2027-03-27; seeded warm-up days are monitoring only.
 2. **2c-C** (optional): display the 80 % interval in the landing Forecast section, after A1–A3 pass.
 3. **2d** (separate terms/cost decision): ensemble spread (GEFS / ECMWF ENS) is the only input with a physical reason to predict error before it happens; deferred from 2c (B4).
+
+### Calibration-history seed (2026-12-27)
+
+`predict.py` began publishing `fc/history` on 2026-12-25, so the 30 verified
+H2 2026 days required by §2c.4 were absent and `calibration_from_store`
+returned `n < 300` (zero intervals on 12-25/12-26/12-27). `ml/seed_2c_history.py`
+replays the exact shipping path `predict.station_forecast` over archived
+Open-Meteo previous-runs and GHCNh observations and uploads 29 immutable
+`history/<day>.json` files (2026-11-21 → 2026-12-19, 38 interval rows each,
+`upsert=false`). Parity against the published `2026-12-25.json` is exact
+(912 rows, max |temp diff| = 0.0000 °C). Existing files are untouched; the
+first live issue carrying `intervals` is 2026-12-28, so the confirm window is
+2026-12-28 → 2027-03-27, cutoff 2027-03-30 (2-day shift under §2c.5).
 
 ## 8. Reproduction
 
@@ -204,6 +218,7 @@ cd ml
 uv run python phase2c_intervals.py freeze-static   # rewrite artifacts_2c/static_q.json
 uv run python phase2c_ceiling.py                   # artifacts_2c/ceiling.json
 uv run python -m pytest test_phase2c.py test_phase2c_ceiling.py -q
+uv run python seed_2c_history.py --check-parity     # dry run; add --publish with SUPABASE_* env
 uv run python predict.py                           # adds intervals to latest/history
 uv run python verify.py                            # scores intervals into scores.json
 ```
@@ -211,5 +226,6 @@ uv run python verify.py                            # scores intervals into score
 Static reference: `ml/artifacts_2c/static_q.json`. Ceiling:
 `ml/artifacts_2c/ceiling.json`. Code: `ml/phase2c_intervals.py` (rule,
 scoring, static freeze), `ml/phase2c_ceiling.py` (oracle ceilings, B1–B3 LOSO,
-power), `ml/predict.py` (attach intervals), `ml/verify.py` (score intervals),
+power), `ml/seed_2c_history.py` (deterministic §2c.4 history seed),
+`ml/predict.py` (attach intervals), `ml/verify.py` (score intervals),
 `ml/test_phase2c.py`, `ml/test_phase2c_ceiling.py`.

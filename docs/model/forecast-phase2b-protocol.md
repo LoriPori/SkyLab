@@ -648,6 +648,7 @@ C0 residuals) and may be re-run only as a new protocol `2c-B'`.
 | 2026-12-26 | Metric definitions fixed where §2c.8 was not explicit: `oi` uses `N` = mean scored stations per day; `cr` null shuffles coverage indicators across days within each station (1000 draws, seed 42); `longest_run` counts consecutive days with daily coverage < nominal 0.8, with the shuffled-day null 95th percentile reported alongside; `is` is the α = 0.2 interval score; 90 % coverage/width/IS reported alongside. | Reproducible definitions for `fc/scores.json`; no gate changed. | developer |
 | 2026-12-26 | 2c-A confirm window start: issue 2026-12-26 if the code is serving then, otherwise the first issue day whose stored `history/<day>.json` carries `intervals`; the end moves by the same number of days; at most 7 days may be lost, beyond that the protocol is re-frozen (§2c.5). | Code not yet serving at issue 2026-12-26 (uncommitted at freeze time); contingency §2c.5. | developer |
 | 2026-12-26 | 2c-0 implementation definitions (no gate changed): B2 daily features aggregated from `dataset_2a.parquet` `dev2` (≥ 6 valid hours); verified history seeded from 2026-04-01 for the 30-day warm-up; LightGBM quantile α = 0.8 targets `s / q_ref` with early stopping on one internal training station (no held-out leakage); ridge on `log(s/q_ref + 0.05)` gets one scalar 0.8-quantile calibration factor fitted on the training stations only; `q̂` clipped to `[0, 3] q_ref`; G4 counts folds where dropping a station leaves pinball improvement ≤ 0 (pass ≤ 1/19). | Fully specified offline reproduction of §2c.6–2c.8; 2c-dev only, no confirm data. | developer |
+| 2026-12-27 | Calibration history seeded per §2c.4 (no gate, target or rule changed): `ml/seed_2c_history.py --check-parity --publish` replayed the deterministic shipping path `predict.station_forecast` on archived Open-Meteo previous-runs + GHCNh for 29 full-coverage issue days 2026-11-21 → 2026-12-19, uploading immutable `fc/history/<day>.json` (`upsert=false`) with 38 interval rows each. Parity against the published `2026-12-25.json`: 912 rows, max abs `temp` diff 0.0000 °C. Existing 12-25/12-26/12-27 files untouched. First live issue carrying `intervals` is therefore **2026-12-28**; the 2c-A confirm window becomes **2026-12-28 → 2027-03-27, cutoff 2027-03-30** (2-day shift under §2c.5, within the 7-day allowance). 2c-A gates are scored only on confirm-window valid dates; the 30-day `scores.json` interval block also displays seeded warm-up days for monitoring but they are not confirmatory. | `predict.py` began publishing on 2026-12-25, so `fc/history` lacked the 30 verified H2 2026 days that §2c.4 explicitly seeds the calibration window from (`n < 300`, zero intervals). Replay is exact, not fabricated; logged before any confirm-window station-day was scored. | developer |
 
 ## 2c.15 Decision record
 
@@ -661,7 +662,8 @@ C0 residuals) and may be re-run only as a new protocol `2c-B'`.
   `ml/artifacts_2c/static_q.json` (α = 0.2: q80 = 1.4667 / 1.6186 °C; α = 0.1:
   q90 = 1.9366 / 2.0653 °C; rolling-30d 2c-dev q_ref = 1.4535 / 1.6181 °C;
   lead 1 / lead 2). Tests: `ml/test_phase2c.py` (full suite 169 passed).
-  Confirm window follows the contingency in §2c.14.
+  Confirm window: 2026-12-28 → 2027-03-27, cutoff 2027-03-30 (first shipped
+  issue after the §2c.4 calibration-history seed; see §2c.14).
 - 2c-0 computed 2026-12-26 (`ml/phase2c_ceiling.py` →
   `ml/artifacts_2c/ceiling.json`, 2c-dev only): station-day oracle IS gain
   +57.47 % / +56.94 %, day-factor oracle −5.14 % / −4.78 %; best block set

@@ -880,12 +880,13 @@ gate result and cutover issue day.
 - Phase 2c-A intervals: GHCNh 2026 reports 14 of the 19 stations only every
   three hours (≈ 8 h/day) in the confirm window, so the observed daily mean
   requires ≥ 6 valid hours (protocol §2c.14 amendment; the literal ≥ 18 h gave
-  `n = 151 < 300` and no interval). The confirm window starts at the first
-  issue whose stored `history/<day>.json` contains `intervals` (2026-12-26 if
-  serving then, otherwise the first shipped issue; end shifts by the same
-  days, at most 7 lost before re-freezing). Static reference
-  `ml/artifacts_2c/static_q.json`; tripwire and revert use
-  `scores.json.intervals`.
+  `n = 151 < 300` and no interval). The §2c.4 calibration history was seeded
+  on 2026-12-27 by deterministic replay (`ml/seed_2c_history.py`, 29 immutable
+  `fc/history` files 2026-11-21 → 12-19, exact parity on 12-25), so the first
+  live issue carrying `intervals` is 2026-12-28 and the confirm window is
+  2026-12-28 → 2027-03-27, cutoff 2027-03-30 (2-day shift, inside the 7-day
+  allowance). Static reference `ml/artifacts_2c/static_q.json`; tripwire and
+  revert use `scores.json.intervals`.
 - Dependabot flags `lightgbm 4.7.0` (CVE-2026-92786 / GHSA-fhjh-xqqj-cjf5,
   CVSS 8.5, no patched version as of 26 Dec 2026): crafted text models can
   cause out-of-bounds writes during SHAP prediction. SkyLab loads only its own
@@ -936,7 +937,7 @@ Part II; results `docs/model/forecast-phase2c-report.md`). **2c-A implemented
 daily mean, order statistic `⌈(n+1)(1−α)⌉`, `n ≤ 570`, α = 0.2 primary / 0.1
 secondary, no interval if `n < 300`; additive `intervals` in `fc/latest.json`
 and `fc/scores.json` (`v` stays 1); gates A1–A3 on the 90-day confirm window
-(start = first shipped issue, cutoff 2027-03-28). Two deviations logged before
+(2026-12-28 → 2027-03-27, cutoff 2027-03-30). Two deviations logged before
 the first confirm issue: observed daily mean requires ≥ 6 valid hours (GHCNh
 2026 three-hourly reporting for 14 of 19 stations; literal ≥ 18 h gave
 `n = 151 < 300`), and the §2c.2 exploratory table was hourly station-hours,
@@ -955,7 +956,7 @@ pursued. 2c-C: display, after 2c-A passes.
 
 | Step | What | Gate | Version if it passes |
 |---|---|---|---|
-| 2c-A — **implemented 26 Dec 2026** | rolling 30-day conformal interval around v1 (daily mean; ≥ 6 observed hours amendment) | A1–A3 on 90 days (cutoff 2027-03-28; window from first shipped issue) | v1.1 (additive) |
+| 2c-A — **implemented 26 Dec 2026, calibration seeded 27 Dec** | rolling 30-day conformal interval around v1 (daily mean; ≥ 6 observed hours amendment) | A1–A3 on 90 days (2026-12-28 → 2027-03-27, cutoff 2027-03-30) | v1.1 (additive) |
 | 2a — **done 25 Dec 2026** | ECMWF IFS + ICON-EU, 5 islands (+ LPPT via IEM ASOS), new features, training changes; 4 mainland sites failed coverage, IPMA blocked | none (development) | recipe C4 frozen (`2122af6c…`); weekly candidate refits since 25 Dec |
 | 2b — **H1–H4 passed by C4, 26 Dec 2026** | C4 vs v1; C1/C2 failed H | H1–H4 ✓ (+24.72 % / +24.13 %); live L1–L4 pending (2026-12-26 → 2027-03-25, cutoff 2027-03-28) | v2.0 |
 | 2c-0 — **done 26 Dec 2026** | oracle ceilings, B1–B3 LOSO and block-bootstrap power on 2c-dev | G5 fails (flag lift 1.15× / 1.16× vs ≥ 1.5×); **2c-B stopped**, only 2c-A ships | — |
