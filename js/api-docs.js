@@ -75,6 +75,8 @@ function showPage(id, opts = {}) {
 const msg = document.getElementById('keymsg'), newKey = document.getElementById('newkey'), list = document.getElementById('keylist');
 const newKeyBox = document.getElementById('newkeybox'), newKeyVal = document.getElementById('newkeyval');
 const keyInput = document.getElementById('apikey');
+const KEY_RE = /^sky_[a-f0-9]{48}$/;
+if (keyInput) keyInput.addEventListener('input', () => keyInput.removeAttribute('aria-invalid'));
 function readToken() {
   try {
     const raw = localStorage.getItem('skylab_auth_token');
@@ -268,9 +270,18 @@ function endpointCard(path, op) {
   form.oninput = update;
   form.onsubmit = async e => {
     e.preventDefault();
+    const key = (keyInput && keyInput.value.trim()) || '';
+    if (!KEY_RE.test(key)) {
+      out.textContent = 'Enter a valid API key before sending: sky_ followed by 48 lowercase hexadecimal characters.';
+      delete out.dataset.status;
+      out.hidden = false; button.disabled = false; void out.offsetWidth; out.classList.add('in');
+      if (keyInput) { keyInput.setAttribute('aria-invalid', 'true'); keyInput.focus(); }
+      return;
+    }
+    if (keyInput) keyInput.removeAttribute('aria-invalid');
     button.disabled = true; out.classList.remove('in');
     try {
-      const r = await fetch(address(), { headers: { 'X-API-Key': (keyInput && keyInput.value.trim()) || '' }, signal: AbortSignal.timeout(15000) });
+      const r = await fetch(address(), { headers: { 'X-API-Key': key }, signal: AbortSignal.timeout(15000) });
       let body;
       try { body = await r.json(); } catch { body = await r.text(); }
       out.textContent = `HTTP ${r.status}\n${typeof body === 'string' ? body : JSON.stringify(body, null, 2)}`;

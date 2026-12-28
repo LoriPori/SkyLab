@@ -6,7 +6,7 @@
 <title>SkyLab API documentation</title>
 <meta name="description" content="Documentation for the SkyLab API: atmospheric calculations and SkyCAST station forecasts as JSON. Free with a SkyLab account.">
 <link rel="icon" href="favicon.ico">
-<link rel="stylesheet" href="css/api.css?v=3">
+<link rel="stylesheet" href="css/api.css?v=4">
 <noscript><style>.doc-page[hidden]{display:block!important}.pager{display:none}</style></noscript>
 </head>
 <body>
@@ -527,9 +527,9 @@ fallback   = raw GFS when that station-hour cell has fewer than 10 samples</code
       <p class="lead">The live endpoint list is generated from the OpenAPI description at <code>/public/v1/openapi.json</code>. Fill in the parameters to build a request, then send it with your key to see the real response.</p>
 
       <label class="keyfield" for="apikey">Key used by &ldquo;Send request&rdquo; below
-        <input id="apikey" type="password" autocomplete="off" placeholder="sky_…" spellcheck="false">
+        <input id="apikey" type="password" autocomplete="off" placeholder="sky_…" spellcheck="false" pattern="sky_[a-f0-9]{48}" title="sky_ followed by 48 lowercase hexadecimal characters">
       </label>
-      <p class="hint">Kept in memory only — cleared when you reload or close this page. Create or copy a key on the <a href="#/authentication">Authentication &amp; keys</a> page.</p>
+      <p class="hint">Kept in memory only — cleared when you reload or close this page. Format: <code>sky_</code> followed by 48 lowercase hex characters. Create or copy a key on the <a href="#/authentication">Authentication &amp; keys</a> page.</p>
 
       <div id="endpoints"><p role="status" class="loading">Loading the endpoint list…</p></div>
 
@@ -550,7 +550,7 @@ fallback   = raw GFS when that station-hour cell has fewer than 10 samples</code
   </div>
 </footer>
 
-<script src="js/api-docs.js?v=3"></script>
+<script src="js/api-docs.js?v=4"></script>
 </body>
 </html>
 <!-- "Man has such a predilection for systems and abstract deductions that he is ready to distort the truth intentionally."

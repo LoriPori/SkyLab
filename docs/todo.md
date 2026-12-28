@@ -132,3 +132,4 @@ Derived from `fixme.md`. This checklist is reconciled against the current code o
 - [x] **SEC-01** `js/api-docs.js`: stop storing API keys in `sessionStorage`; memory-only input value; versioned docs assets + SW cache bump.
 - [x] **API-01** `js/api-docs.js`: add timeout to endpoint-explorer requests.
 - [x] **SW-01** `sw.js`: offline fallback returns cached asset/`Response.error()` instead of `index.html` for non-page network-first requests.
+- [x] **API-02** `js/api-docs.js` / `api.html`: validate the API key format (`sky_[a-f0-9]{48}`) before "Send request"; reject invalid input client-side with a clear message and focus the field.
