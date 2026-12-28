@@ -240,7 +240,7 @@ console.log('VAPID_PRIVATE_JWK =', JSON.stringify(jwk));
 |---|---|---|
 | `TURNSTILE_SECRET` | secret | Enables Cloudflare Turnstile on sign-up and sign-in |
 | `ALERT_WEBHOOK` | variable | Where security alerts go: an `https://ntfy.sh/<topic>` URL, a Discord webhook or a Slack webhook |
-| `TRUSTED_IPS` | variable | Comma-separated IPs exempt from honeypots and bans (put your own here) |
+| `TRUSTED_IPS` | secret | Comma-separated IPs exempt from honeypots and bans (put your own here; set with `wrangler secret put TRUSTED_IPS`, never commit it) |
 | `TRIPWIRE_LOCKDOWN` | variable | Set to `1` to let distributed-attack tripwires trigger a full lockdown. Off by default, because it can be abused as a denial-of-service lever. |
 | `LOCKDOWN` | variable | Set to `1` to lock the whole system manually |
 | `DEBUG_ROUTES` | variable | Set to `1` to enable the `/gibs-layer` diagnostic route. Leave unset in production. |

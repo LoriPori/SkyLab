@@ -40,6 +40,7 @@ Not just *the* weather. The whole science behind it.
 - [Features](#features)
 - [Screenshots](#screenshots)
 - [SkyLab Terminal](#skylab-terminal)
+- [SkyLab API](#skylab-api)
 - [Tech stack](#tech-stack)
 - [How it works](#how-it-works)
 - [SkyCAST v1](#skycast-v1)
@@ -205,6 +206,16 @@ export --format csv          # also: cpp_struct
 
 </details>
 
+## SkyLab API
+
+A free, read-only JSON API for the same atmospheric calculations and SkyCAST station forecasts that power the app. Every request is a `GET` authenticated with an API key from your SkyLab account (up to 3 keys, 60 requests per minute per key and per IP).
+
+- **Calculations** — dew point, wet bulb, LCL, air pressure and six more thermodynamic helpers.
+- **SkyCAST forecasts** — hourly 2 m temperature at 19 Portuguese stations, 24 h and 48 h ahead.
+- **Verification** — rolling 30-day error of SkyCAST against raw GFS.
+
+Full documentation, key management and an interactive endpoint explorer live at **[loripori.github.io/SkyLab/api.html](https://loripori.github.io/SkyLab/api.html)** ([`api.html`](api.html)). The API runs on its own Cloudflare Worker (`cloudflare/api/`) and shares the main worker's D1 database for keys and the lockdown switch.
+
 ## Tech stack
 
 | Layer | What I used |
@@ -311,6 +322,9 @@ SkyLab/
 ├── docs/model/ # model card, protocols, phase reports
 ├── photoday/ # Photo of the Day pages
 ├── terms.html # Terms of Service (EN / PT)
+├── api.html # public API documentation (7-page docs site)
+├── cloudflare/api/worker.js # public API worker (calculations, SkyCAST, scores)
+├── js/api-docs.js # API docs routing, key manager, endpoint explorer
 ├── icon-web.png
 └── screenshots/
 ```

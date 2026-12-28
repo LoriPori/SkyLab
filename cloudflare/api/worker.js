@@ -1,5 +1,21 @@
 /* SkyLab public API (read-only). Separate from the app Worker: reads D1 only to check API keys. */
 const P = '/public/v1';
+/* Respect the main worker's lockdown switch (env LOCKDOWN=1 or the D1 sec_state row it writes). */
+const LOCK_CACHE_MS = 5000;
+const LOCK = { at: 0, on: false };
+async function isLocked(env) {
+  if (env.LOCKDOWN === '1' || env.LOCKDOWN === 'true') return true;
+  if (!env.DB) return false;
+  const now = Date.now();
+  if (now - LOCK.at < LOCK_CACHE_MS) return LOCK.on;
+  let on = false;
+  try {
+    const r = await env.DB.prepare("SELECT value FROM sec_state WHERE key='lockdown'").first();
+    if (r) { try { on = JSON.parse(r.value) != null; } catch { on = true; } }
+  } catch { /* missing table or DB down: fail open, like the main worker's cache */ }
+  LOCK.at = now; LOCK.on = on;
+  return on;
+}
 const es = t => 6.112 * Math.exp(17.67 * t / (t + 243.5));
 const vp = (t, rh) => rh / 100 * es(t);
 const dew = (t, rh) => { const g = Math.log(Math.max(rh, .01) / 100) + 17.625 * t / (243.04 + t); return 243.04 * g / (17.625 - g); };
@@ -53,6 +69,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url), path = url.pathname.replace(/\/+$/, '');
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: HEAD });
+    if (await isLocked(env)) return fail(503, 'The service is temporarily unavailable.');
     if (request.method !== 'GET') return fail(405, 'Only GET is supported.');
     if (env.LIMITER && !(await env.LIMITER.limit({ key: request.headers.get('CF-Connecting-IP') || 'unknown' })).success)
       return fail(429, 'Too many requests. Try again in a minute.', { 'Retry-After': '60' });
