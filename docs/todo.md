@@ -134,3 +134,18 @@ Derived from `fixme.md`. This checklist is reconciled against the current code o
 - [x] **SW-01** `sw.js`: offline fallback returns cached asset/`Response.error()` instead of `index.html` for non-page network-first requests.
 - [x] **API-02** `js/api-docs.js` / `api.html`: validate the API key format (`sky_[a-f0-9]{48}`) before "Send request"; reject invalid input client-side with a clear message and focus the field.
 - [x] **API-03** `js/api-docs.js` / `api.html`: distinguish client format validation from server key verification; label 401 responses clearly.
+
+## 2026-12-28 second bug sweep
+- [x] **LOCK-01** `cloudflare/api/worker.js`: retain last lockdown state on D1 read errors (no fail-open after cache expiry).
+- [x] **API-04** `cloudflare/api/worker.js`: missing `api_keys` table returns 401 instead of 502.
+- [x] **API-05** `cloudflare/api/worker.js`: reject blank/whitespace numeric parameters.
+- [x] **PRIV-01** `js/privacy.js`: fix duplicate section numbering.
+- [x] **FC-01** `js/forecast.js`: add fetch timeout and zero-count guards.
+- [x] **TERM-02** `js/core.js`: surface lazy terminal init failure.
+- [x] **DOC-01** `README.md`: air pressure → air density.
+- [x] **SEC-02** `js/api-docs.js`: clear key reveal on sign-out.
+
+## 2026-12-28 public API model endpoints (Claude audit no1)
+- [x] **API-06** `cloudflare/api/worker.js`: port the `SLA2` tile decoder (gzip + per-row uint16 delta decoding + bilinear sampling) from `js/atmos.js` into the public API worker; add `GFS_BASE` to `cloudflare/api/wrangler.toml`; cache manifests (5 min) and decoded tiles (LRU 6).
+- [x] **API-07** `cloudflare/api/worker.js`: add `GET /public/v1/gfs/profile?lat&lon&hour` (surface + 7 pressure levels 925–200 hPa, 0–72 h with interpolation), `GET /public/v1/ensemble?lat&lon&tz` (31-member daily rain chance ≥ 1 mm and TMAX/TMIN percentiles, up to 192 h) and `GET /public/v1/ensemble/z500?lat&lon&hour` (31-member 500 hPa heights + stats).
+- [x] **API-08** `api.html` / `js/api-docs.js` / `README.md`: add the "GFS profiles & ensemble" docs page, group the three new paths in the OpenAPI endpoint explorer, document parameters, response fields, units, caching and errors.

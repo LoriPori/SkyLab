@@ -208,10 +208,11 @@ export --format csv          # also: cpp_struct
 
 ## SkyLab API
 
-A free, read-only JSON API for the same atmospheric calculations and SkyCAST station forecasts that power the app. Every request is a `GET` authenticated with an API key from your SkyLab account (up to 3 keys, 60 requests per minute per key and per IP).
+A free, read-only JSON API for the same atmospheric calculations, SkyCAST station forecasts and GFS/GEFS model data that power the app. Every request is a `GET` authenticated with an API key from your SkyLab account (up to 3 keys, 60 requests per minute per key and per IP).
 
-- **Calculations** — dew point, wet bulb, LCL, air pressure and six more thermodynamic helpers.
+- **Calculations** — dew point, wet bulb, LCL, air density and four more thermodynamic helpers.
 - **SkyCAST forecasts** — hourly 2 m temperature at 19 Portuguese stations, 24 h and 48 h ahead.
+- **GFS profiles & GEFS ensemble** — vertical GFS soundings at any point, 31-member daily rain/temperature bands and 500 hPa spaghetti heights.
 - **Verification** — rolling 30-day error of SkyCAST against raw GFS.
 
 Full documentation, key management and an interactive endpoint explorer live at **[loripori.github.io/SkyLab/api.html](https://loripori.github.io/SkyLab/api.html)** ([`api.html`](api.html)). The API runs on its own Cloudflare Worker (`cloudflare/api/`) and shares the main worker's D1 database for keys and the lockdown switch.

@@ -4,6 +4,7 @@ compatibility_date = "2026-09-30"
 
 [vars]
 FC_BASE = "https://pxwlmgzepmgjccecjkkf.supabase.co/storage/v1/object/public/gfs/fc"
+GFS_BASE = "https://pxwlmgzepmgjccecjkkf.supabase.co/storage/v1/object/public/gfs"
 
 [[d1_databases]]
 binding = "DB"

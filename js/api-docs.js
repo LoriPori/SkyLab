@@ -10,6 +10,7 @@ const PAGES = [
   ['authentication', 'Authentication & keys'],
   ['calculations', 'Calculations'],
   ['forecasts', 'SkyCAST forecasts'],
+  ['atmosphere', 'GFS profiles & ensemble'],
   ['scores', 'Verification scores'],
   ['errors', 'Errors, limits & caching'],
   ['endpoints', 'Endpoint explorer']
@@ -90,7 +91,7 @@ let token = readToken();
 
 function signedOut() {
   token = null;
-  newKey.hidden = true; newKeyBox.hidden = true; list.replaceChildren();
+  newKey.hidden = true; newKeyBox.hidden = true; newKeyVal.textContent = ''; list.replaceChildren();
   msg.className = 'status signed-out';
   msg.replaceChildren('To create a key, ', $('a', { href: './', textContent: 'sign in on SkyLab' }), ', then come back to this page.');
 }
@@ -212,10 +213,14 @@ async function loadEndpoints() {
     const groups = [
       ['Calculations', 'Thermodynamic helpers evaluated from your inputs', []],
       ['SkyCAST forecasts', 'Station list and hourly corrected temperatures', []],
+      ['GFS & ensemble', 'Vertical GFS profiles and 31-member GEFS guidance at any point', []],
       ['Verification', 'Rolling 30-day scores against raw GFS', []]
     ];
     for (const [path, { get }] of Object.entries(paths)) {
-      const g = path.includes('/calc/') ? groups[0] : path.includes('/forecast/') ? groups[1] : groups[2];
+      const g = path.includes('/calc/') ? groups[0]
+        : path.includes('/forecast/') ? groups[1]
+        : /\/gfs\/|\/ensemble/.test(path) ? groups[2]
+        : groups[3];
       g[2].push([path, get]);
     }
     const out = document.createDocumentFragment();

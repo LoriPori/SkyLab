@@ -3,10 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://skylab-api.lourencoalvesfonseca2011.workers.dev https://aged-mountain-a883.lourencoalvesfonseca2011.workers.dev; frame-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>SkyLab API documentation</title>
-<meta name="description" content="Documentation for the SkyLab API: atmospheric calculations and SkyCAST station forecasts as JSON. Free with a SkyLab account.">
+<meta name="description" content="Documentation for the SkyLab API: atmospheric calculations, SkyCAST station forecasts, GFS profiles and GEFS ensemble data as JSON. Free with a SkyLab account.">
 <link rel="icon" href="favicon.ico">
-<link rel="stylesheet" href="css/api.css?v=5">
+<link rel="stylesheet" href="css/api.css?v=7">
 <noscript><style>.doc-page[hidden]{display:block!important}.pager{display:none}</style></noscript>
 </head>
 <body>
@@ -16,7 +18,7 @@
     <a class="back" href="./">&larr; Back to SkyLab</a>
     <p class="eyebrow">SkyLab API &middot; v1 documentation</p>
     <h1>The sky, as JSON.</h1>
-    <p>Atmospheric calculations and SkyCAST station forecasts. Free with a SkyLab account.</p>
+    <p>Atmospheric calculations, SkyCAST station forecasts, GFS profiles and GEFS ensemble data. Free with a SkyLab account.</p>
     <code id="base"></code>
   </div>
 </header>
@@ -29,6 +31,7 @@
       <option value="authentication">Authentication &amp; keys</option>
       <option value="calculations">Calculations</option>
       <option value="forecasts">SkyCAST forecasts</option>
+      <option value="atmosphere">GFS profiles &amp; ensemble</option>
       <option value="scores">Verification scores</option>
       <option value="errors">Errors, limits &amp; caching</option>
       <option value="endpoints">Endpoint explorer</option>
@@ -43,6 +46,7 @@
         <span>Guides</span>
         <a href="#/calculations" data-page="calculations">Calculations</a>
         <a href="#/forecasts" data-page="forecasts">SkyCAST forecasts</a>
+        <a href="#/atmosphere" data-page="atmosphere">GFS profiles &amp; ensemble</a>
         <a href="#/scores" data-page="scores">Verification scores</a>
       </div>
       <div class="nav-group">
@@ -58,18 +62,23 @@
     <article class="doc-page" data-page="introduction" id="page-introduction">
       <p class="kicker">Getting started</p>
       <h2>Introduction</h2>
-      <p class="lead">The SkyLab API exposes the same atmospheric calculations and SkyCAST station forecasts that power the app, as read-only JSON over HTTPS. Every endpoint is a single <code>GET</code> request authenticated with your API key.</p>
+      <p class="lead">The SkyLab API exposes the same atmospheric calculations, SkyCAST station forecasts and GFS/GEFS model data that power the app, as read-only JSON over HTTPS. Every endpoint is a single <code>GET</code> request authenticated with your API key.</p>
 
       <div class="cards">
         <a class="card" href="#/calculations">
           <span class="card-tag">Calculations</span>
           <b>Atmospheric physics, on demand</b>
-          <p>Nine thermodynamic calculations — dew point, wet bulb, LCL, air density, potential temperature and more — with documented formulas.</p>
+          <p>Eight thermodynamic calculations — dew point, wet bulb, LCL, air density, potential temperature and more — with documented formulas.</p>
         </a>
         <a class="card" href="#/forecasts">
           <span class="card-tag">Forecasts</span>
           <b>SkyCAST station forecasts</b>
           <p>Hourly 2 m temperature at 19 Portuguese stations, 24 h and 48 h ahead, corrected against 30 days of local model error.</p>
+        </a>
+        <a class="card" href="#/atmosphere">
+          <span class="card-tag">Model data</span>
+          <b>GFS profiles &amp; GEFS ensemble</b>
+          <p>Vertical GFS soundings at any point, plus 31-member GEFS rain probability, temperature bands and 500 hPa spaghetti heights.</p>
         </a>
         <a class="card" href="#/scores">
           <span class="card-tag">Verification</span>
@@ -100,7 +109,7 @@
       <h3>Conventions</h3>
       <ul class="ticks">
         <li><strong>Format.</strong> Every response is UTF-8 JSON. Requests are <code>GET</code> only; other methods return <code>405</code>.</li>
-        <li><strong>Units.</strong> Temperatures are °C, pressure is hPa, density is kg/m³, lengths are metres.</li>
+        <li><strong>Units.</strong> Temperatures are °C, pressure is hPa, density is kg/m³, lengths are metres, wind is m/s, precipitation is mm and geopotential height is gpm.</li>
         <li><strong>Time.</strong> Forecast timestamps are UTC in ISO 8601, for example <code>2026-12-28T00:00Z</code>.</li>
         <li><strong>Errors.</strong> Failures use one envelope: <code>{"error":{"status":400,"message":"…"}}</code> — see <a href="#/errors">Errors, limits &amp; caching</a>.</li>
         <li><strong>Rate limit.</strong> 60 requests per minute per key and per IP.</li>
@@ -112,7 +121,7 @@
       </div>
       <div class="callout">
         <b>Attribution.</b>
-        <p>Forecasts are built from GFS data served by Open-Meteo (CC BY 4.0). Credit both SkyLab and Open-Meteo in anything you publish.</p>
+        <p>SkyCAST uses GFS data served by Open-Meteo (CC BY 4.0). GFS profiles and GEFS ensemble endpoints decode NOAA/NCEP GFS 0.25° and GEFS 0.5° model tiles. Credit SkyLab and the relevant data providers in anything you publish.</p>
       </div>
 
       <div class="next-cards">
@@ -378,6 +387,128 @@ fallback   = raw GFS when that station-hour cell has fewer than 10 samples</code
       </div>
 
       <div class="next-cards">
+        <a href="#/atmosphere"><span>Next</span><b>GFS profiles &amp; ensemble</b></a>
+        <a href="#/endpoints"><span>Try it</span><b>Endpoint explorer</b></a>
+      </div>
+    </article>
+
+    <!-- ── Atmosphere: GFS profiles + GEFS ensemble ──────────────────── -->
+    <article class="doc-page" data-page="atmosphere" id="page-atmosphere" hidden>
+      <p class="kicker">Guides</p>
+      <h2>GFS profiles &amp; ensemble</h2>
+      <p class="lead">Point queries against the same binary GFS and GEFS tiles that the SkyLab app decodes in the browser. No tile format knowledge is needed: the worker fetches the current cycle's compressed <code>SLA2</code> tiles, bilinearly samples your coordinate and returns plain JSON.</p>
+
+      <h3>Shared coordinate parameters</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Name</th><th>Meaning</th><th>Range</th><th>Example</th></tr></thead>
+        <tbody>
+          <tr><td><code>lat</code></td><td>Latitude, degrees north</td><td>−90 to 90</td><td>38.72</td></tr>
+          <tr><td><code>lon</code></td><td>Longitude, degrees east (negative west)</td><td>−180 to 180</td><td>−9.14</td></tr>
+        </tbody>
+      </table></div>
+      <p>Both are required on all three endpoints. Values outside these ranges, or a point outside the available tile grid, return <code>400</code> or <code>404</code>.</p>
+
+      <h3>Vertical GFS profile</h3>
+      <p><code>GET /public/v1/gfs/profile?lat=38.72&amp;lon=-9.14&amp;hour=0</code> returns a surface analysis plus the pressure levels above it from the latest GFS 0.25° cycle, up to 72 h ahead.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Parameter</th><th>Required</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><code>lat</code>, <code>lon</code></td><td>yes</td><td>Point to sample.</td></tr>
+          <tr><td><code>hour</code></td><td>no</td><td>Forecast hour from the cycle, 0–72 (default <code>0</code>). Non-integer hours are linearly interpolated between the 6-hourly tile steps; out-of-range hours are clamped to 0 or 72.</td></tr>
+        </tbody>
+      </table></div>
+      <pre><code>{
+  "source": "NOAA/NCEP GFS 0.25°",
+  "cycle": "2026122800", "hour": 0, "valid_time": "2026-12-28T00:00Z",
+  "issued_at": "2026-12-27T05:12:00Z", "lat": 38.72, "lon": -9.14,
+  "surface": {
+    "pressure": 1019.94, "height": 61, "temp": 10.33, "dew_point": 5.85,
+    "rh": 73.7, "mixing_ratio": 5.66, "wind_u": -1.76, "wind_v": -4.41,
+    "cape": 0, "pwat": 12.4
+  },
+  "levels": [
+    { "pressure": 925, "height": 755, "temp": 11.9, "dew_point": 6.1,
+      "rh": 67.8, "mixing_ratio": 5.9, "wind_u": -1.1, "wind_v": -3.4, "omega": -0.02 }
+  ]
+}</code></pre>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Field</th><th>Unit</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><code>surface.pressure</code></td><td>hPa</td><td>Surface pressure; used to filter underground levels.</td></tr>
+          <tr><td><code>surface.height</code></td><td>m</td><td>Surface geopotential height derived from the lowest above-ground level.</td></tr>
+          <tr><td><code>surface.temp</code>, <code>dew_point</code></td><td>°C</td><td>2 m air temperature and dew point.</td></tr>
+          <tr><td><code>surface.rh</code></td><td>%</td><td>Relative humidity computed from specific humidity.</td></tr>
+          <tr><td><code>surface.mixing_ratio</code></td><td>g/kg</td><td>Water vapour per kg of dry air.</td></tr>
+          <tr><td><code>surface.wind_u</code>, <code>wind_v</code></td><td>m/s</td><td>10 m wind components.</td></tr>
+          <tr><td><code>surface.cape</code></td><td>J/kg</td><td>Convective available potential energy.</td></tr>
+          <tr><td><code>surface.pwat</code></td><td>mm</td><td>Precipitable water.</td></tr>
+          <tr><td><code>levels[].pressure</code></td><td>hPa</td><td>925, 850, 700, 500, 400, 300 and 200 hPa (levels below the surface are omitted), sorted high to low altitude.</td></tr>
+          <tr><td><code>levels[].height</code></td><td>gpm</td><td>Geopotential height of the pressure surface.</td></tr>
+          <tr><td><code>levels[].temp</code>, <code>dew_point</code></td><td>°C</td><td>Temperature and dew point at that level.</td></tr>
+          <tr><td><code>levels[].rh</code>, <code>mixing_ratio</code></td><td>%, g/kg</td><td>Moisture at that level.</td></tr>
+          <tr><td><code>levels[].wind_u</code>, <code>wind_v</code></td><td>m/s</td><td>Horizontal wind components.</td></tr>
+          <tr><td><code>levels[].omega</code></td><td>Pa/s</td><td>Vertical velocity (negative is upward motion).</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>GEFS daily ensemble summary</h3>
+      <p><code>GET /public/v1/ensemble?lat=38.72&amp;lon=-9.14&amp;tz=Europe/Lisbon</code> summarises the 31 GEFS 0.5° members as daily rain probability and temperature percentiles, up to 192 h ahead. 6-hourly forecast windows are grouped by the local date of the window centre (≈ ±3 h), so <code>tz</code> controls where day boundaries fall; the default is <code>UTC</code>.</p>
+      <pre><code>{
+  "source": "NOAA/NCEP GEFS 0.5° (31 members)", "cycle": "2026122800",
+  "issued_at": "2026-12-27T10:15:00Z", "members": 31,
+  "timezone": "Europe/Lisbon", "rain_threshold_mm": 1, "lat": 38.72, "lon": -9.14,
+  "days": [
+    {
+      "date": "2026-12-28", "windows": [6, 12, 18, 24],
+      "rain": { "wet": 0, "total": 31, "pct": 0, "label": "&lt;5%" },
+      "tmax": { "p10": 16.21, "p50": 16.47, "p90": 16.78 },
+      "tmin": { "p10": 9.49, "p50": 9.61, "p90": 9.8 }
+    }
+  ]
+}</code></pre>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Field</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><code>timezone</code></td><td>IANA time zone used to group 6-hourly windows into days (<code>UTC</code> when omitted). An invalid zone returns <code>400</code>.</td></tr>
+          <tr><td><code>members</code></td><td>Number of ensemble members (<code>31</code>).</td></tr>
+          <tr><td><code>rain_threshold_mm</code></td><td>Daily accumulated precipitation threshold used for the rain chance (<code>1</code> mm).</td></tr>
+          <tr><td><code>days[].date</code></td><td>Local date (<code>YYYY-MM-DD</code>) of the grouped windows.</td></tr>
+          <tr><td><code>days[].windows</code></td><td>Forecast hours contributing to that day.</td></tr>
+          <tr><td><code>days[].rain</code></td><td><code>wet</code> / <code>total</code> members with ≥ 1 mm daily total, <code>pct</code> as a percentage, and a 5 %-step <code>label</code> (<code>&lt;5%</code> or <code>&gt;95%</code> at the extremes).</td></tr>
+          <tr><td><code>days[].tmax</code>, <code>days[].tmin</code></td><td>10th, 50th and 90th percentiles across all members, °C.</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>GEFS 500 hPa spaghetti heights</h3>
+      <p><code>GET /public/v1/ensemble/z500?lat=38.72&amp;lon=-9.14&amp;hour=24</code> returns the 500 hPa geopotential height of all 31 members at one forecast hour, the same field used to draw the ensemble spaghetti map in the app.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Parameter</th><th>Required</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><code>lat</code>, <code>lon</code></td><td>yes</td><td>Point to sample.</td></tr>
+          <tr><td><code>hour</code></td><td>no</td><td>Forecast hour available in the current cycle's spaghetti tiles (default <code>24</code>; typically 6–192 in steps of 6). An unsupported hour returns <code>400</code> listing the available hours.</td></tr>
+        </tbody>
+      </table></div>
+      <pre><code>{
+  "source": "NOAA/NCEP GEFS 0.5° (31 members)", "cycle": "2026122800",
+  "issued_at": "2026-12-27T10:15:00Z", "hour": 24,
+  "valid_time": "2026-12-29T00:00Z", "lat": 38.72, "lon": -9.14,
+  "level_hpa": 500, "unit": "gpm",
+  "members": [5850.3, 5850.3, 5848.9],
+  "stats": { "mean": 5836.4, "min": 5790.2, "max": 5874.1,
+             "p10": 5805.1, "p50": 5837.0, "p90": 5863.8, "std": 18.6 }
+}</code></pre>
+      <p><code>members</code> is ordered by ensemble member index and <code>stats</code> summarises the same values (mean, min, max, p10, p50, p90, standard deviation) in geopotential metres.</p>
+
+      <div class="callout">
+        <b>Data cadence &amp; caching.</b>
+        <p>Profiles and ensemble tiles follow their latest model cycle and are refreshed as new cycles are published. Responses are cached for 5 minutes (<code>private, max-age=300</code>), and decoded tiles are cached in worker memory so repeated nearby requests are cheap.</p>
+      </div>
+      <div class="callout warn">
+        <b>Experimental model data.</b>
+        <p>GEFS rain probability and temperature bands are raw ensemble guidance, not calibrated probabilities or an official forecast. Do not use them for safety, aviation, marine or emergency decisions.</p>
+      </div>
+
+      <div class="next-cards">
         <a href="#/scores"><span>Next</span><b>Verification scores</b></a>
         <a href="#/endpoints"><span>Try it</span><b>Endpoint explorer</b></a>
       </div>
@@ -483,12 +614,13 @@ fallback   = raw GFS when that station-hour cell has fewer than 10 samples</code
       <div class="table-wrap"><table>
         <thead><tr><th>Status</th><th>When it happens</th><th>What to do</th></tr></thead>
         <tbody>
-          <tr><td><code>400</code></td><td>A required parameter is missing, non-numeric or out of range; invalid <code>lead</code>.</td><td>Read <code>message</code> — it names the parameter and its valid range.</td></tr>
+          <tr><td><code>400</code></td><td>A required parameter is missing, non-numeric or out of range; invalid <code>lead</code>, <code>tz</code> or <code>hour</code>.</td><td>Read <code>message</code> — it names the parameter and its valid range (or lists available spaghetti hours).</td></tr>
           <tr><td><code>401</code></td><td><code>X-API-Key</code> header missing, malformed, unknown or revoked.</td><td>Create a key on the Authentication page and send it as <code>X-API-Key</code>.</td></tr>
-          <tr><td><code>404</code></td><td>Unknown route, unknown calculation name, or station id with no forecast.</td><td>Check the path against the Endpoint explorer or <code>/openapi.json</code>.</td></tr>
+          <tr><td><code>404</code></td><td>Unknown route, unknown calculation name, station id with no forecast, or coordinate outside the GFS/GEFS tile grid.</td><td>Check the path against the Endpoint explorer or <code>/openapi.json</code>; for model data, verify <code>lat</code> and <code>lon</code>.</td></tr>
           <tr><td><code>405</code></td><td>Anything other than <code>GET</code> (or <code>OPTIONS</code> preflight).</td><td>The API is read-only: use <code>GET</code>.</td></tr>
           <tr><td><code>429</code></td><td>Rate limit exceeded for this key or IP.</td><td>Wait for <code>Retry-After</code> seconds (60) before retrying.</td></tr>
-          <tr><td><code>502</code></td><td>Upstream forecast or score data is temporarily unavailable.</td><td>Retry later with backoff; the error is not caused by your request.</td></tr>
+          <tr><td><code>502</code></td><td>Upstream forecast, score or model tile data is temporarily unavailable.</td><td>Retry later with backoff; the error is not caused by your request.</td></tr>
+          <tr><td><code>503</code></td><td>SkyLab is in lockdown / maintenance.</td><td>Try again once the service is back.</td></tr>
         </tbody>
       </table></div>
 
@@ -505,7 +637,7 @@ fallback   = raw GFS when that station-hour cell has fewer than 10 samples</code
         <thead><tr><th>Resource</th><th>Cache-Control</th><th>Notes</th></tr></thead>
         <tbody>
           <tr><td>Calculations</td><td><code>private, max-age=86400</code></td><td>Deterministic for given inputs; safe to cache for a day.</td></tr>
-          <tr><td>Forecasts and scores</td><td><code>private, max-age=300</code></td><td>Forecasts change once a day; scores update with verification runs.</td></tr>
+          <tr><td>Forecasts, scores, GFS profiles &amp; ensemble</td><td><code>private, max-age=300</code></td><td>Forecasts change once a day; scores update with verification runs; model data follows the latest GFS/GEFS cycle.</td></tr>
           <tr><td>OpenAPI description</td><td><code>private, max-age=3600</code></td><td>Endpoint list, no key required.</td></tr>
           <tr><td>Errors</td><td><code>no-store</code></td><td>Never cache failures.</td></tr>
         </tbody>
@@ -550,7 +682,7 @@ fallback   = raw GFS when that station-hour cell has fewer than 10 samples</code
   </div>
 </footer>
 
-<script src="js/api-docs.js?v=5"></script>
+<script src="js/api-docs.js?v=7"></script>
 </body>
 </html>
 <!-- "Man has such a predilection for systems and abstract deductions that he is ready to distort the truth intentionally."
