@@ -3,7 +3,8 @@
 This crate is a 1:1 port of the maths in `js/nowcast_worker.js` (radar echo tracking →
 motion field → echo objects → advection → verification). It compiles to
 `js/nowcast_wasm.wasm`, which the worker loads lazily; the original JS engine stays as the
-fallback.
+fallback. The same binary is copied to `cloudflare/nowcast_wasm.wasm` and imported by the
+Cloudflare cron worker (`cloudflare/storm.js`) for server-side storm-cell push alerts.
 
 ## Build
 
@@ -12,7 +13,7 @@ rustup target add wasm32-unknown-unknown   # once per machine
 npm run build:wasm                          # or: node tools/build-wasm.mjs
 ```
 
-Output: `js/nowcast_wasm.wasm` (≈116 KB raw, ≈47 KB gzip). No external crates, no
+Output: `js/nowcast_wasm.wasm` (≈117 KB raw, ≈47 KB gzip; also copied to `cloudflare/nowcast_wasm.wasm`). No external crates, no
 `wasm-bindgen`, no `wasm-opt` — `std` only, with `opt-level = 3`, `lto = true`,
 `panic = "abort"`, `strip = true` in `Cargo.toml`.
 
@@ -27,19 +28,21 @@ Output: `js/nowcast_wasm.wasm` (≈116 KB raw, ≈47 KB gzip). No external crate
 | `src/verify.rs` | `scores`, `compare` | hindcast verification (CSI/POD/FAR/bias/MAE, skill vs persistence) |
 | `src/track.rs` | (new — Plan 4) | storm-cell tracking across frames + ETA / alert candidates to the user's place |
 | `src/decode.rs` | `decode` + palette (`js/nowcast.js`) | RainViewer RGBA → encoded dBZ bytes (76-entry palette hash table, grey-alpha fallback, wet/unknown/weak/max stats) |
+| `src/paint.rs` | `canvasFrom` (`js/nowcast.js`) | encoded dBZ → RGBA with the radar palette + soft mosaic-edge fade |
 | `src/lib.rs` | `DEF`, `runNowcast`, `onmessage` glue | options struct, pipeline orchestration, the C ABI |
 
 ## The JS ↔ WASM contract (no wasm-bindgen)
 
-The module exports six functions and one memory:
+The module exports seven functions and one memory:
 
 | Export | Meaning |
 |---|---|
 | `memory` | linear memory shared with JS |
-| `skylab_abi() -> u32` | ABI version (currently `3`); the JS loader rejects anything else |
+| `skylab_abi() -> u32` | ABI version (currently `4`); the JS loader rejects anything else |
 | `skylab_alloc(size) -> ptr` | allocate `size` bytes (8-byte aligned), `0` = out of memory. **Uninitialised**: never assume zeroed memory |
 | `skylab_free(ptr, size)` | free a buffer (pass the same size) |
 | `skylab_decode_frames(rgba_ptr, S, n, out_ptr, stats_ptr) -> u32` | RGBA frames → encoded dBZ bytes, `0` = ok |
+| `skylab_paint_frames(dbz_ptr, S, n, out_ptr) -> u32` | encoded dBZ frames → RGBA (palette + edge fade), `0` = ok |
 | `skylab_nowcast(...) -> u32` | run the whole pipeline, `0` = ok |
 
 The only **import** is `env.now() -> f64` (milliseconds; the JS side passes
@@ -77,6 +80,25 @@ rgba  (n×S×S×4 u8)  →  out (n×S×S u8, 0 = no echo, byte = dBZ + 11)  ·  
 - Node tests: `node tools/test-nowcast-decode.mjs` (wasm vs JS decode on palette/jitter/noise),
   `node tools/test-nowcast-worker.mjs` (worker pipeline: rgba path, tile mosaic, dry, errors),
   `node tools/test-nowcast-integration.mjs` (NC.forecast ↔ worker end-to-end).
+
+## Paint (ABI 4)
+
+`skylab_paint_frames(dbz_ptr, S, n, out_ptr)`:
+
+```
+dbz (n×S×S u8, 0 = no echo)  →  out (n×S×S×4 RGBA)
+```
+
+- Exact port of `canvasFrom()` in `js/nowcast.js`: palette colour + alpha from the same 76-entry
+  table, alpha multiplied by `clamp(edge · 1.35, 0, 1)` with `edge = min(x, S−1−x, y, S−1−y) / max(4, S·0.055)`.
+- Every output byte is written (no-echo pixels → transparent black), because `skylab_alloc` returns
+  uninitialised memory.
+- `js/nowcast_worker.js` calls it for the newest + forecast frames when the request sets `wantPaint`
+  (`NC.forecast({paint:true})`), and encodes the RGBA frames to PNG blobs with OffscreenCanvas when
+  available (else transfers the RGBA buffers). `tools/test-nowcast-decode.mjs` checks byte parity
+  with the JS `canvasFrom()` formula.
+- `cloudflare/storm.js` uses `skylab_decode_frames` + `skylab_nowcast` (not paint) in the cron
+  worker; `tools/test-storm-server.mjs` covers the PNG tile path and end-to-end tracker → push.
 
 ## Rust concepts worth noticing (if you're learning)
 

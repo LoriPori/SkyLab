@@ -107,6 +107,7 @@ SkyLab is the solution I found. By combining many kinds of data and patterns, it
 ### 👤 Your account *(optional sign-in)*
 - Favourite cities synced between devices
 - Weather push notifications for your main city
+- Storm-cell ETA push notifications (server-side cron scan using the same Rust tracker as the radar nowcast)
 - Built-in terminal to analyse raw weather data. Check out the [Terminal](#skylab-terminal)
 - Account deletion at any time
 

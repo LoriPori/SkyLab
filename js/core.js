@@ -186,6 +186,7 @@ function termOpenLazy(importedHistory){
  SkyLazy.ensure('terminal').then(function(){
   termOpening=false;
   if(typeof termOpen==='function') termOpen(importedHistory);
+  else throw new Error('terminal.js loaded without termOpen');
  }).catch(function(e){
   termOpening=false;
   console.warn('[terminal]',e);

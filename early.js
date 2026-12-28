@@ -48,9 +48,5 @@
     var url=W+'/boot?lat='+p.lat+'&lon='+p.lon+'&lang='+lang+'&u='+u+(p.name?'&name='+encodeURIComponent(String(p.name).slice(0,80))+'&sub='+encodeURIComponent(String(p.sub||'').slice(0,100)):'');
     var pr=fetch(url,{mode:'cors',credentials:'omit'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null});
     window.__skyBoot={key:p.lat+','+p.lon,t:Date.now(),p:pr};
-    pr.then(function(j){
-      var m=document.getElementById('main');
-      if(j&&j.html&&m&&!m.querySelector('.sheet,#hero'))m.innerHTML=j.html;   // só se o app.js ainda não desenhou nada
-    });
   }catch(e){}
 })();

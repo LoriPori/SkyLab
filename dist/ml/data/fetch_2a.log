@@ -1,0 +1,58 @@
+archive end 2026-12-22, 72 files to fetch
+Beja
+  hourly quota exhausted (72 files left); sleeping 1254 s
+  POI0000LPBJ_gfs_global.json, POI0000LPBJ_ecmwf_ifs025.json, POI0000LPBJ_icon_eu.json   [quota left 444]
+Cascais
+  POI0000LPCS_gfs_global.json, POI0000LPCS_ecmwf_ifs025.json, POI0000LPCS_icon_eu.json   [quota left 289]
+Lajes
+  POI0000LPLA_gfs_global.json, POI0000LPLA_ecmwf_ifs025.json, POI0000LPLA_icon_global.json   [quota left 134]
+Madeira
+  retry 1: HTTP 429 {"error":true,"reason":"Minutely API request limit exceeded. Please try again in one minute."}
+  retry 2: HTTP 429 {"error":true,"reason":"Minutely API request limit exceeded. Please try again in one minute."}
+  POI0000LPMA_gfs_global.json, POI0000LPMA_ecmwf_ifs025.json, POI0000LPMA_icon_eu.json   [quota left 584]
+Monte Real
+  POI0000LPMR_gfs_global.json, POI0000LPMR_ecmwf_ifs025.json, POI0000LPMR_icon_eu.json   [quota left 429]
+Montijo
+  POI0000LPMT_gfs_global.json, POI0000LPMT_ecmwf_ifs025.json, POI0000LPMT_icon_eu.json   [quota left 273]
+Ovar
+  POI0000LPOV_gfs_global.json, POI0000LPOV_ecmwf_ifs025.json, POI0000LPOV_icon_eu.json   [quota left 444]
+Ponta Delgada
+  POI0000LPPD_gfs_global.json, POI0000LPPD_ecmwf_ifs025.json, POI0000LPPD_icon_global.json   [quota left 289]
+Santa Maria Azores
+  POMU0068515_gfs_global.json, POMU0068515_ecmwf_ifs025.json, POMU0068515_icon_global.json   [quota left 444]
+Porto Santo Madeira Islands
+  POMU0068524_gfs_global.json, POMU0068524_ecmwf_ifs025.json, POMU0068524_icon_eu.json   [quota left 289]
+Porto Pedras Rubras
+  POMU0068545_gfs_global.json, POMU0068545_ecmwf_ifs025.json, POMU0068545_icon_eu.json   [quota left 134]
+Faro
+  retry 1: HTTP 429 {"error":true,"reason":"Minutely API request limit exceeded. Please try again in one minute."}
+  retry 2: HTTP 429 {"error":true,"reason":"Minutely API request limit exceeded. Please try again in one minute."}
+  retry 3: HTTP 429 {"reason":"Minutely API request limit exceeded. Please try again in one minute.","error":true}
+  POMU0068554_gfs_global.json, POMU0068554_ecmwf_ifs025.json, POMU0068554_icon_eu.json   [quota left 584]
+Sagres
+  POM00008533_gfs_global.json, POM00008533_ecmwf_ifs025.json, POM00008533_icon_eu.json   [quota left 533]
+Lisboa Geofisico
+  POM00008535_gfs_global.json, POM00008535_ecmwf_ifs025.json, POM00008535_icon_eu.json   [quota left 482]
+Sines Montes Chaos
+  POM00008541_gfs_global.json, POM00008541_ecmwf_ifs025.json, POM00008541_icon_eu.json   [quota left 431]
+Porto Serra do Pilar
+  POM00008546_gfs_global.json, POM00008546_ecmwf_ifs025.json, POM00008546_icon_eu.json   [quota left 381]
+Coimbra Cernache
+  POM00008548_gfs_global.json, POM00008548_ecmwf_ifs025.json, POM00008548_icon_eu.json   [quota left 330]
+Viana do Castelo
+  POM00008551_gfs_global.json, POM00008551_ecmwf_ifs025.json, POM00008551_icon_eu.json   [quota left 279]
+Viseu
+  POM00008560_gfs_global.json, POM00008560_ecmwf_ifs025.json, POM00008560_icon_eu.json   [quota left 549]
+Penhas Douradas
+  POM00008568_gfs_global.json, POM00008568_ecmwf_ifs025.json, POM00008568_icon_eu.json   [quota left 498]
+Castelo Branco
+  POM00008570_gfs_global.json, POM00008570_ecmwf_ifs025.json, POM00008570_icon_eu.json   [quota left 447]
+Portalegre
+  POM00008571_gfs_global.json, POM00008571_ecmwf_ifs025.json, POM00008571_icon_eu.json   [quota left 396]
+Vila Real
+  POMU0068566_gfs_global.json, POMU0068566_ecmwf_ifs025.json, POMU0068566_icon_eu.json   [quota left 345]
+Braganca
+  POMU0068575_gfs_global.json, POMU0068575_ecmwf_ifs025.json, POMU0068575_icon_eu.json   [quota left 294]
+
+24 stations, 72 files written, 61.7 MB in ml\data\raw_2a\openmeteo
+exit 0

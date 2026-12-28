@@ -11,6 +11,35 @@ export function json(data: unknown, status = 200): Response {
   });
 }
 
+async function sha256Bytes(s: string): Promise<Uint8Array> {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return new Uint8Array(d);
+}
+
+// Constant-time comparison (hash both sides first so lengths always match).
+export async function safeEqual(a: string, b: string): Promise<boolean> {
+  const [x, y] = await Promise.all([sha256Bytes(a), sha256Bytes(b)]);
+  let r = 0;
+  for (let i = 0; i < x.length; i++) r |= x[i] ^ y[i];
+  return r === 0;
+}
+
+// Scheduled/admin functions (cleanup, daily selection, Wikimedia cache) must present the
+// shared CRON_SECRET header. Fail closed when the secret is not configured, so an
+// unconfigured deployment can never run admin work for anonymous callers.
+export async function requireCron(req: Request): Promise<Response | null> {
+  const secret = Deno.env.get("CRON_SECRET") || "";
+  if (!secret) {
+    console.error("[cron] CRON_SECRET is not configured — refusing to run");
+    return json({ error: "not_configured" }, 503);
+  }
+  const got = req.headers.get("x-cron-secret") || "";
+  if (!got || !(await safeEqual(got, secret))) {
+    return json({ error: "unauthorized" }, 401);
+  }
+  return null;
+}
+
 const AUTH_WORKER = Deno.env.get("AUTH_WORKER_URL") || "";
 
 // Validates Authorization header against the existing Cloudflare worker.

@@ -1,0 +1,2277 @@
+{
+ "config": {
+  "independent": false,
+  "target_default": "gfs_plus_bias",
+  "n_splits": 5,
+  "n_boot": 4000,
+  "seed": 42,
+  "block_hypotheses": {
+   "E0": "C0 (v1 rule) recomputed on the new rows: baseline",
+   "E1": "multi-model reduces MAE at unseen stations",
+   "E2": "GFS extra fields (wind direction/u-v, radiation, dewpoint) capture sea-breeze and radiation regimes",
+   "E3": "station-anchored anomalies, jumpiness and 7/90d biases give regime context",
+   "E4": "normals + anomaly-space target give a station-agnostic representation",
+   "E5": "static terrain and region flags capture orography and island regime",
+   "E6": "capacity/cv fix only (grouped CV, caps) isolates the training-procedure effect"
+  }
+ },
+ "E0": {
+  "1": {
+   "n": 135144,
+   "mae_c0": 0.9794653822753084,
+   "mae_raw_gfs": 1.2785761854022375,
+   "by_set": {
+    "island": 0.7613390720368657,
+    "mainland": 1.1572303717892745
+   },
+   "by_region": {
+    "azores": 0.7938508099122369,
+    "madeira": 0.7129507488349764,
+    "mainland": 1.1572303717892745
+   }
+  },
+  "2": {
+   "n": 135144,
+   "mae_c0": 1.030446172351261,
+   "mae_raw_gfs": 1.3257118333037352,
+   "by_set": {
+    "island": 0.7880225621056212,
+    "mainland": 1.2280125754419553
+   },
+   "by_region": {
+    "azores": 0.8303113222381915,
+    "madeira": 0.7250827647639321,
+    "mainland": 1.2280125754419553
+   }
+  }
+ },
+ "blocks": {
+  "E1": {
+   "adds": [
+    "ecmwf_temp",
+    "icon_temp",
+    "model_mean",
+    "model_spread",
+    "gfs_minus_ecmwf",
+    "gfs_minus_icon"
+   ],
+   "features": [
+    "gfs_temp",
+    "gfs_rh",
+    "gfs_wind_speed",
+    "gfs_cloud",
+    "gfs_pressure",
+    "hour_sin",
+    "hour_cos",
+    "doy_sin",
+    "doy_cos",
+    "lat",
+    "lon",
+    "elevation",
+    "coast_km",
+    "bias_30d",
+    "bias_30d_hour",
+    "ecmwf_temp",
+    "icon_temp",
+    "model_mean",
+    "model_spread",
+    "gfs_minus_ecmwf",
+    "gfs_minus_icon"
+   ],
+   "target_mode": "gfs_plus_bias",
+   "hypothesis": "multi-model reduces MAE at unseen stations",
+   "leads": {
+    "1": {
+     "selected": {
+      "params": {
+       "num_leaves": 31,
+       "min_data_in_leaf": 1000,
+       "lambda_l2": 10.0
+      },
+      "rounds": 436,
+      "cv_mae": 0.829632916724323
+     },
+     "grid_top3": [
+      {
+       "params": {
+        "num_leaves": 31,
+        "min_data_in_leaf": 1000,
+        "lambda_l2": 10.0
+       },
+       "cv_mae": 0.829632916724323
+      },
+      {
+       "params": {
+        "num_leaves": 31,
+        "min_data_in_leaf": 500,
+        "lambda_l2": 1.0
+       },
+       "cv_mae": 0.8299686688725375
+      },
+      {
+       "params": {
+        "num_leaves": 31,
+        "min_data_in_leaf": 1000,
+        "lambda_l2": 1.0
+       },
+       "cv_mae": 0.8305516791956737
+      }
+     ],
+     "loso": {
+      "overall": {
+       "n": 135144,
+       "mae_model": 0.8627669702317919,
+       "mae_c0": 0.9794653822753087,
+       "skill_vs_c0": 0.11914500926252758,
+       "skill_ci_lo": 0.10206288902075185,
+       "skill_ci_hi": 0.13664603969872974,
+       "delta_mae_vs_c0": -0.11669841204351672,
+       "delta_ci_lo": -0.1352889284176117,
+       "delta_ci_hi": -0.0993938722613166,
+       "n_days": 513
+      },
+      "by_set": {
+       "island": {
+        "n": 60683,
+        "mae_model": 0.7979136575192927,
+        "mae_c0": 0.7613390720368657,
+        "skill_vs_c0": -0.04803981146610048,
+        "skill_ci_lo": -0.07331988398834711,
+        "skill_ci_hi": -0.022172422250549433
+       },
+       "mainland": {
+        "n": 74461,
+        "mae_model": 0.9156200554083622,
+        "mae_c0": 1.1572303717892747,
+        "skill_vs_c0": 0.20878324858285724,
+        "skill_ci_lo": 0.19086481586722612,
+        "skill_ci_hi": 0.22766810755999092
+       }
+      },
+      "by_region": {
+       "azores": {
+        "n": 36296,
+        "mae_model": 0.7797708566606711,
+        "mae_c0": 0.7938508099122369,
+        "skill_vs_c0": 0.017736271193226294
+       },
+       "madeira": {
+        "n": 24387,
+        "mae_model": 0.8249162039565144,
+        "mae_c0": 0.7129507488349764,
+        "skill_vs_c0": -0.1570451469536982
+       },
+       "mainland": {
+        "n": 74461,
+        "mae_model": 0.9156200554083622,
+        "mae_c0": 1.1572303717892747,
+        "skill_vs_c0": 0.20878324858285724
+       }
+      },
+      "by_station": {
+       "POI0000LPBJ": {
+        "n": 12140,
+        "mae_model": 0.8961415173893527,
+        "mae_c0": 1.0632331394455716,
+        "skill_vs_c0": 0.15715426453256498
+       },
+       "POI0000LPCS": {
+        "n": 7411,
+        "mae_model": 0.7756047061467355,
+        "mae_c0": 0.9850244921572876,
+        "skill_vs_c0": 0.21260363338976973
+       },
+       "POI0000LPLA": {
+        "n": 12204,
+        "mae_model": 0.8158249771526216,
+        "mae_c0": 0.7573424142872757,
+        "skill_vs_c0": -0.07722076799354105
+       },
+       "POI0000LPMA": {
+        "n": 12186,
+        "mae_model": 0.838914714226617,
+        "mae_c0": 0.802536068685322,
+        "skill_vs_c0": -0.04532960817684972
+       },
+       "POI0000LPMR": {
+        "n": 11696,
+        "mae_model": 0.8227210286628034,
+        "mae_c0": 1.1544985692989262,
+        "skill_vs_c0": 0.28737804399151057
+       },
+       "POI0000LPMT": {
+        "n": 11726,
+        "mae_model": 0.8730236863010242,
+        "mae_c0": 1.101511352687157,
+        "skill_vs_c0": 0.20743105899792402
+       },
+       "POI0000LPOV": {
+        "n": 7146,
+        "mae_model": 1.0493680065441178,
+        "mae_c0": 1.327559896462692,
+        "skill_vs_c0": 0.2095512908003787
+       },
+       "POI0000LPPD": {
+        "n": 12092,
+        "mae_model": 0.7029466345544446,
+        "mae_c0": 0.8112183349986233,
+        "skill_vs_c0": 0.13346801443333056
+       },
+       "POMU0068515": {
+        "n": 12000,
+        "mae_model": 0.8205170239293986,
+        "mae_c0": 0.8134791721507736,
+        "skill_vs_c0": -0.008651545140384576
+       },
+       "POMU0068524": {
+        "n": 12201,
+        "mae_model": 0.8109349035588854,
+        "mae_c0": 0.6234755658420815,
+        "skill_vs_c0": -0.300668298786684
+       },
+       "POMU0068545": {
+        "n": 12185,
+        "mae_model": 0.9323351674709286,
+        "mae_c0": 1.2003247848257859,
+        "skill_vs_c0": 0.22326425376091275
+       },
+       "POMU0068554": {
+        "n": 12157,
+        "mae_model": 1.055516308316063,
+        "mae_c0": 1.269131033824121,
+        "skill_vs_c0": 0.16831573715788695
+       }
+      }
+     }
+    },
+    "2": {
+     "selected": {
+      "params": {
+       "num_leaves": 31,
+       "min_data_in_leaf": 500,
+       "lambda_l2": 1.0
+      },
+      "rounds": 559,
+      "cv_mae": 0.872719551644402
+     },
+     "grid_top3": [
+      {
+       "params": {
+        "num_leaves": 31,
+        "min_data_in_leaf": 500,
+        "lambda_l2": 1.0
+       },
+       "cv_mae": 0.872719551644402
+      },
+      {
+       "params": {
+        "num_leaves": 31,
+        "min_data_in_leaf": 500,
+        "lambda_l2": 0.0
+       },
+       "cv_mae": 0.8730051734803785
+      },
+      {
+       "params": {
+        "num_leaves": 31,
+        "min_data_in_leaf": 500,
+        "lambda_l2": 10.0
+       },
+       "cv_mae": 0.8735441075906774
+      }
+     ],
+     "loso": {
+      "overall": {
+       "n": 135144,
+       "mae_model": 0.9102811646021769,
+       "mae_c0": 1.0304461723512612,
+       "skill_vs_c0": 0.11661454132523297,
+       "skill_ci_lo": 0.09701509383863473,
+       "skill_ci_hi": 0.13742588831803995,
+       "delta_mae_vs_c0": -0.12016500774908434,
+       "delta_ci_lo": -0.14297973388758278,
+       "delta_ci_hi": -0.09926523538560335,
+       "n_days": 513
+      },
+      "by_set": {
+       "island": {
+        "n": 60683,
+        "mae_model": 0.8354300756914855,
+        "mae_c0": 0.7880225621056212,
+        "skill_vs_c0": -0.0601600967606688,
+        "skill_ci_lo": -0.08917813311503757,
+        "skill_ci_hi": -0.031014358493868632
+       },
+       "mainland": {
+        "n": 74461,
+        "mae_model": 0.9712820728409528,
+        "mae_c0": 1.2280125754419553,
+        "skill_vs_c0": 0.20906178628391203,
+        "skill_ci_lo": 0.1894424135318588,
+        "skill_ci_hi": 0.22984603344349713
+       }
+      },
+      "by_region": {
+       "azores": {
+        "n": 36296,
+        "mae_model": 0.8203992578947569,
+        "mae_c0": 0.8303113222381915,
+        "skill_vs_c0": 0.01193776849473227
+       },
+       "madeira": {
+        "n": 24387,
+        "mae_model": 0.8578009520907992,
+        "mae_c0": 0.7250827647639321,
+        "skill_vs_c0": -0.18303867334383095
+       },
+       "mainland": {
+        "n": 74461,
+        "mae_model": 0.9712820728409528,
+        "mae_c0": 1.2280125754419553,
+        "skill_vs_c0": 0.20906178628391203
+       }
+      },
+      "by_station": {
+       "POI0000LPBJ": {
+        "n": 12140,
+        "mae_model": 0.9374967905763834,
+        "mae_c0": 1.1504714119713655,
+        "skill_vs_c0": 0.18511943815278653
+       },
+       "POI0000LPCS": {
+        "n": 7411,
+        "mae_model": 0.8174392277296705,
+        "mae_c0": 1.0421728171023477,
+        "skill_vs_c0": 0.2156394656286712
+       },
+       "POI0000LPLA": {
+        "n": 12204,
+        "mae_model": 0.8703299568888625,
+        "mae_c0": 0.7882893098817549,
+        "skill_vs_c0": -0.10407428589817336
+       },
+       "POI0000LPMA": {
+        "n": 12186,
+        "mae_model": 0.9187258691489459,
+        "mae_c0": 0.8128210748317242,
+        "skill_vs_c0": -0.1302928745285632
+       },
+       "POI0000LPMR": {
+        "n": 11696,
+        "mae_model": 0.879614282877477,
+        "mae_c0": 1.2151860184097865,
+        "skill_vs_c0": 0.2761484500714092
+       },
+       "POI0000LPMT": {
+        "n": 11726,
+        "mae_model": 0.9193658002360882,
+        "mae_c0": 1.1578275094875783,
+        "skill_vs_c0": 0.20595616125672
+       },
+       "POI0000LPOV": {
+        "n": 7146,
+        "mae_model": 1.1043269603628714,
+        "mae_c0": 1.401608002851012,
+        "skill_vs_c0": 0.2120999893575387
+       },
+       "POI0000LPPD": {
+        "n": 12092,
+        "mae_model": 0.7179107012929118,
+        "mae_c0": 0.865999263985045,
+        "skill_vs_c0": 0.17100310456463685
+       },
+       "POMU0068515": {
+        "n": 12000,
+        "mae_model": 0.8728940392202106,
+        "mae_c0": 0.8370861595044415,
+        "skill_vs_c0": -0.042776814918272565
+       },
+       "POMU0068524": {
+        "n": 12201,
+        "mae_model": 0.7969509365780894,
+        "mae_c0": 0.637452320826049,
+        "skill_vs_c0": -0.25021262067938266
+       },
+       "POMU0068545": {
+        "n": 12185,
+        "mae_model": 1.0013178268137026,
+        "mae_c0": 1.277833094528157,
+        "skill_vs_c0": 0.21639388500620915
+       },
+       "POMU0068554": {
+        "n": 12157,
+        "mae_model": 1.1287612952971053,
+        "mae_c0": 1.3467953112062543,
+        "skill_vs_c0": 0.16189098231554377
+       }
+      }
+     }
+    }
+   },
+   "oos_vs_c0_pass": true
+  },
+  "E2": {
+   "adds": [
+    "wind_u",
+    "wind_v",
+    "gfs_wind_dir",
+    "gfs_shortwave",
+    "gfs_dewpoint",
+    "gfs_dewpoint_depression"
+   ],
+   "features": [
+    "gfs_temp",
+    "gfs_rh",
+    "gfs_wind_speed",
+    "gfs_cloud",
+    "gfs_pressure",
+    "hour_sin",
+    "hour_cos",
+    "doy_sin",
+    "doy_cos",
+    "lat",
+    "lon",
+    "elevation",
+    "coast_km",
+    "bias_30d",
+    "bias_30d_hour",
+    "ecmwf_temp",
+    "icon_temp",
+    "model_mean",
+    "model_spread",
+    "gfs_minus_ecmwf",
+    "gfs_minus_icon",
+    "wind_u",
+    "wind_v",
+    "gfs_wind_dir",
+    "gfs_shortwave",
+    "gfs_dewpoint",
+    "gfs_dewpoint_depression"
+   ],
+   "target_mode": "gfs_plus_bias",
+   "hypothesis": "GFS extra fields (wind direction/u-v, radiation, dewpoint) capture sea-breeze and radiation regimes",
+   "leads": {
+    "1": {
+     "selected": {
+      "params": {
+       "num_leaves": 31,
+       "min_data_in_leaf": 500,
+       "lambda_l2": 1.0
+      },
+      "rounds": 404,
+      "cv_mae": 0.8224354744633754
+     },
+     "grid_top3": [
+      {
+       "params": {
+        "num_leaves": 31,
+        "min_data_in_leaf": 500,
+        "lambda_l2": 1.0
+       },
+       "cv_mae": 0.8224354744633754
+      },
+      {
+       "params": {
+        "num_leaves": 31,
+        "min_data_in_leaf": 1000,
+        "lambda_l2": 10.0
+       },
+       "cv_mae": 0.8232158949559777
+      },
+      {
+       "params": {
+        "num_leaves": 31,
+        "min_data_in_leaf": 500,
+        "lambda_l2": 10.0
+       },
+       "cv_mae": 0.8232313091640637
+      }
+     ],
+     "loso": {
+      "overall": {
+       "n": 135144,
+       "mae_model": 0.8513140752230305,
+       "mae_c0": 0.9794653822753087,
+       "skill_vs_c0": 0.13083801568829445,
+       "skill_ci_lo": 0.11408365036882696,
+       "skill_ci_hi": 0.1484020704470537,
+       "delta_mae_vs_c0": -0.12815130705227817,
+       "delta_ci_lo": -0.14667337734081334,
+       "delta_ci_hi": -0.11090066257680044,
+       "n_days": 513
+      },
+      "by_set": {
+       "island": {
+        "n": 60683,
+        "mae_model": 0.7829436745028244,
+        "mae_c0": 0.7613390720368657,
+        "skill_vs_c0": -0.028377109831180025,
+        "skill_ci_lo": -0.05279695832330038,
+        "skill_ci_hi": -0.002949651509774819
+       },
+       "mainland": {
+        "n": 74461,
+        "mae_model": 0.9070334588856762,
+        "mae_c0": 1.1572303717892747,
+        "skill_vs_c0": 0.21620320292557782,
+        "skill_ci_lo": 0.1987407304277713,
+        "skill_ci_hi": 0.23503497799628473
+       }
+      },
+      "by_region": {
+       "azores": {
+        "n": 36296,
+        "mae_model": 0.7512073287479164,
+        "mae_c0": 0.7938508099122369,
+        "skill_vs_c0": 0.05371724841980685
+       },
+       "madeira": {
+        "n": 24387,
+        "mae_model": 0.8301779552884949,
+        "mae_c0": 0.7129507488349764,
+        "skill_vs_c0": -0.16442539213974872
+       },
+       "mainland": {
+        "n": 74461,
+        "mae_model": 0.9070334588856762,
+        "mae_c0": 1.1572303717892747,
+        "skill_vs_c0": 0.21620320292557782
+       }
+      },
+      "by_station": {
+       "POI0000LPBJ": {
+        "n": 12140,
+        "mae_model": 0.8644677677451232,
+        "mae_c0": 1.0632331394455716,
+        "skill_vs_c0": 0.1869442969056585
+       },
+       "POI0000LPCS": {
+        "n": 7411,
+        "mae_model": 0.7775585787824053,
+        "mae_c0": 0.9850244921572876,
+        "skill_vs_c0": 0.21062005567040698
+       },
+       "POI0000LPLA": {
+        "n": 12204,
+        "mae_model": 0.7884116454285135,
+        "mae_c0": 0.7573424142872757,
+        "skill_vs_c0": -0.04102402104400382
+       },
+       "POI0000LPMA": {
+        "n": 12186,
+        "mae_model": 0.8725865070757982,
+        "mae_c0": 0.802536068685322,
+        "skill_vs_c0": -0.08728634278734626
+       },
+       "POI0000LPMR": {
+        "n": 11696,
+        "mae_model": 0.8190094300063655,
+        "mae_c0": 1.1544985692989262,
+        "skill_vs_c0": 0.2905929450361189
+       },
+       "POI0000LPMT": {
+        "n": 11726,
+        "mae_model": 0.8696321322183802,
+        "mae_c0": 1.101511352687157,
+        "skill_vs_c0": 0.21051005956779578
+       },
+       "POI0000LPOV": {
+        "n": 7146,
+        "mae_model": 1.0367017375679835,
+        "mae_c0": 1.327559896462692,
+        "skill_vs_c0": 0.21909230586861317
+       },
+       "POI0000LPPD": {
+        "n": 12092,
+        "mae_model": 0.7018116751631001,
+        "mae_c0": 0.8112183349986233,
+        "skill_vs_c0": 0.13486709448660195
+       },
+       "POMU0068515": {
+        "n": 12000,
+        "mae_model": 0.7631448922793819,
+        "mae_c0": 0.8134791721507736,
+        "skill_vs_c0": 0.06187531481391462
+       },
+       "POMU0068524": {
+        "n": 12201,
+        "mae_model": 0.7878215408896688,
+        "mae_c0": 0.6234755658420815,
+        "skill_vs_c0": -0.26359649688214737
+       },
+       "POMU0068545": {
+        "n": 12185,
+        "mae_model": 0.9250613387701346,
+        "mae_c0": 1.2003247848257859,
+        "skill_vs_c0": 0.22932413754632475
+       },
+       "POMU0068554": {
+        "n": 12157,
+        "mae_model": 1.0549403100256682,
+        "mae_c0": 1.269131033824121,
+        "skill_vs_c0": 0.1687695896562056
+       }
+      }
+     }
+    },
+    "2": {
+     "selected": {
+      "params": {
+       "num_leaves": 31,
+       "min_data_in_leaf": 500,
+       "lambda_l2": 10.0
+      },
+      "rounds": 818,
+      "cv_mae": 0.8661759607448183
+     },
+     "grid_top3": [
+      {
+       "params": {
+        "num_leaves": 31,
+        "min_data_in_leaf": 500,
+        "lambda_l2": 10.0
+       },
+       "cv_mae": 0.8661759607448183
+      },
+      {
+       "params": {
+        "num_leaves": 31,
+        "min_data_in_leaf": 500,
+        "lambda_l2": 0.0
+       },
+       "cv_mae": 0.8676323848139236
+      },
+      {
+       "params": {
+        "num_leaves": 31,
+        "min_data_in_leaf": 1000,
+        "lambda_l2": 10.0
+       },
+       "cv_mae": 0.8681082876138675
+      }
+     ],
+     "loso": {
+      "overall": {
+       "n": 135144,
+       "mae_model": 0.901411710186921,
+       "mae_c0": 1.0304461723512612,
+       "skill_vs_c0": 0.12522193359203881,
+       "skill_ci_lo": 0.10604814026959386,
+       "skill_ci_hi": 0.14578783176284196,
+       "delta_mae_vs_c0": -0.12903446216434022,
+       "delta_ci_lo": -0.15208156616242113,
+       "delta_ci_hi": -0.10855519847451821,
+       "n_days": 513
+      },
+      "by_set": {
+       "island": {
+        "n": 60683,
+        "mae_model": 0.8311320122212632,
+        "mae_c0": 0.7880225621056212,
+        "skill_vs_c0": -0.05470585766028346,
+        "skill_ci_lo": -0.08334433288263952,
+        "skill_ci_hi": -0.025674069626349435
+       },
+       "mainland": {
+        "n": 74461,
+        "mae_model": 0.9586871014877364,
+        "mae_c0": 1.2280125754419553,
+        "skill_vs_c0": 0.21931817258246733,
+        "skill_ci_lo": 0.20038604594624798,
+        "skill_ci_hi": 0.2401866413343204
+       }
+      },
+      "by_region": {
+       "azores": {
+        "n": 36296,
+        "mae_model": 0.794311044073029,
+        "mae_c0": 0.8303113222381915,
+        "skill_vs_c0": 0.04335756625372755
+       },
+       "madeira": {
+        "n": 24387,
+        "mae_model": 0.8859339091297924,
+        "mae_c0": 0.7250827647639321,
+        "skill_vs_c0": -0.22183832271648218
+       },
+       "mainland": {
+        "n": 74461,
+        "mae_model": 0.9586871014877364,
+        "mae_c0": 1.2280125754419553,
+        "skill_vs_c0": 0.21931817258246733
+       }
+      },
+      "by_station": {
+       "POI0000LPBJ": {
+        "n": 12140,
+        "mae_model": 0.8989019287447819,
+        "mae_c0": 1.1504714119713655,
+        "skill_vs_c0": 0.218666435870416
+       },
+       "POI0000LPCS": {
+        "n": 7411,
+        "mae_model": 0.821411331774962,
+        "mae_c0": 1.0421728171023477,
+        "skill_vs_c0": 0.21182809770570477
+       },
+       "POI0000LPLA": {
+        "n": 12204,
+        "mae_model": 0.8470677053380531,
+        "mae_c0": 0.7882893098817549,
+        "skill_vs_c0": -0.07456449646020835
+       },
+       "POI0000LPMA": {
+        "n": 12186,
+        "mae_model": 0.9715860503299618,
+        "mae_c0": 0.8128210748317242,
+        "skill_vs_c0": -0.19532586003765506
+       },
+       "POI0000LPMR": {
+        "n": 11696,
+        "mae_model": 0.8786744349515948,
+        "mae_c0": 1.2151860184097865,
+        "skill_vs_c0": 0.27692186904730565
+       },
+       "POI0000LPMT": {
+        "n": 11726,
+        "mae_model": 0.9157735971970176,
+        "mae_c0": 1.1578275094875783,
+        "skill_vs_c0": 0.20905869856010495
+       },
+       "POI0000LPOV": {
+        "n": 7146,
+        "mae_model": 1.088715853656029,
+        "mae_c0": 1.401608002851012,
+        "skill_vs_c0": 0.2232379870538187
+       },
+       "POI0000LPPD": {
+        "n": 12092,
+        "mae_model": 0.7201287334291062,
+        "mae_c0": 0.865999263985045,
+        "skill_vs_c0": 0.1684418643552772
+       },
+       "POMU0068515": {
+        "n": 12000,
+        "mae_model": 0.8154085612586924,
+        "mae_c0": 0.8370861595044415,
+        "skill_vs_c0": 0.025896495838113376
+       },
+       "POMU0068524": {
+        "n": 12201,
+        "mae_model": 0.800387069308035,
+        "mae_c0": 0.637452320826049,
+        "skill_vs_c0": -0.25560303595858813
+       },
+       "POMU0068545": {
+        "n": 12185,
+        "mae_model": 0.9836294726668907,
+        "mae_c0": 1.277833094528157,
+        "skill_vs_c0": 0.2302363455142017
+       },
+       "POMU0068554": {
+        "n": 12157,
+        "mae_model": 1.1190117185600323,
+        "mae_c0": 1.3467953112062543,
+        "skill_vs_c0": 0.16913007548430503
+       }
+      }
+     }
+    }
+   },
+   "oos_vs_c0_pass": true
+  },
+  "E3": {
+   "adds": [
+    "obs_anom_lag1",
+    "nbr_anom",
+    "jumpiness",
+    "bias_7d",
+    "bias_7d_hour",
+    "bias_90d",
+    "bias_90d_hour",
+    "bias_missing",
+    "n_h"
+   ],
+   "features": [
+    "gfs_temp",
+    "gfs_rh",
+    "gfs_wind_speed",
+    "gfs_cloud",
+    "gfs_pressure",
+    "hour_sin",
+    "hour_cos",
+    "doy_sin",
+    "doy_cos",
+    "lat",
+    "lon",
+    "elevation",
+    "coast_km",
+    "bias_30d",
+    "bias_30d_hour",
+    "ecmwf_temp",
+    "icon_temp",
+    "model_mean",
+    "model_spread",
+    "gfs_minus_ecmwf",
+    "gfs_minus_icon",
+    "wind_u",
+    "wind_v",
+    "gfs_wind_dir",
+    "gfs_shortwave",
+    "gfs_dewpoint",
+    "gfs_dewpoint_depression",
+    "obs_anom_lag1",
+    "nbr_anom",
+    "jumpiness",
+    "bias_7d",
+    "bias_7d_hour",
+    "bias_90d",
+    "bias_90d_hour",
+    "bias_missing",
+    "n_h"
+   ],
+   "target_mode": "gfs_plus_bias",
+   "hypothesis": "station-anchored anomalies, jumpiness and 7/90d biases give regime context",
+   "leads": {
+    "1": {
+     "selected": {
+      "params": {
+       "num_leaves": 31,
+       "min_data_in_leaf": 500,
+       "lambda_l2": 1.0
+      },
+      "rounds": 574,
+      "cv_mae": 0.8242736437637946
+     },
+     "grid_top3": [
+      {
+       "params": {
+        "num_leaves": 31,
+        "min_data_in_leaf": 500,
+        "lambda_l2": 1.0
+       },
+       "cv_mae": 0.8242736437637946
+      },
+      {
+       "params": {
+        "num_leaves": 31,
+        "min_data_in_leaf": 500,
+        "lambda_l2": 10.0
+       },
+       "cv_mae": 0.8250942904860192
+      },
+      {
+       "params": {
+        "num_leaves": 15,
+        "min_data_in_leaf": 500,
+        "lambda_l2": 1.0
+       },
+       "cv_mae": 0.8264935763917759
+      }
+     ],
+     "loso": {
+      "overall": {
+       "n": 135144,
+       "mae_model": 0.8566356632535049,
+       "mae_c0": 0.9794653822753087,
+       "skill_vs_c0": 0.1254048598802634,
+       "skill_ci_lo": 0.10897805958072079,
+       "skill_ci_hi": 0.1423118616558339,
+       "delta_mae_vs_c0": -0.12282971902180373,
+       "delta_ci_lo": -0.14105769440630703,
+       "delta_ci_hi": -0.10602745773063611,
+       "n_days": 513
+      },
+      "by_set": {
+       "island": {
+        "n": 60683,
+        "mae_model": 0.7912681167825785,
+        "mae_c0": 0.7613390720368657,
+        "skill_vs_c0": -0.039311058429776224,
+        "skill_ci_lo": -0.06437689638765878,
+        "skill_ci_hi": -0.013382282253151133
+       },
+       "mainland": {
+        "n": 74461,
+        "mae_model": 0.9099078301931813,
+        "mae_c0": 1.1572303717892747,
+        "skill_vs_c0": 0.21371936619127163,
+        "skill_ci_lo": 0.19708376933242996,
+        "skill_ci_hi": 0.23182766379058076
+       }
+      },
+      "by_region": {
+       "azores": {
+        "n": 36296,
+        "mae_model": 0.7643472709529758,
+        "mae_c0": 0.7938508099122369,
+        "skill_vs_c0": 0.03716509272381141
+       },
+       "madeira": {
+        "n": 24387,
+        "mae_model": 0.8313353255508258,
+        "mae_c0": 0.7129507488349764,
+        "skill_vs_c0": -0.16604874447400464
+       },
+       "mainland": {
+        "n": 74461,
+        "mae_model": 0.9099078301931813,
+        "mae_c0": 1.1572303717892747,
+        "skill_vs_c0": 0.21371936619127163
+       }
+      },
+      "by_station": {
+       "POI0000LPBJ": {
+        "n": 12140,
+        "mae_model": 0.8674491785636741,
+        "mae_c0": 1.0632331394455716,
+        "skill_vs_c0": 0.1841401980604085
+       },
+       "POI0000LPCS": {
+        "n": 7411,
+        "mae_model": 0.7869089147253757,
+        "mae_c0": 0.9850244921572876,
+        "skill_vs_c0": 0.20112756485681071
+       },
+       "POI0000LPLA": {
+        "n": 12204,
+        "mae_model": 0.8019575756293237,
+        "mae_c0": 0.7573424142872757,
+        "skill_vs_c0": -0.05891015807431654
+       },
+       "POI0000LPMA": {
+        "n": 12186,
+        "mae_model": 0.8905966363257705,
+        "mae_c0": 0.802536068685322,
+        "skill_vs_c0": -0.109727862804603
+       },
+       "POI0000LPMR": {
+        "n": 11696,
+        "mae_model": 0.8195719463968669,
+        "mae_c0": 1.1544985692989262,
+        "skill_vs_c0": 0.2901057063288046
+       },
+       "POI0000LPMT": {
+        "n": 11726,
+        "mae_model": 0.8753255390628579,
+        "mae_c0": 1.101511352687157,
+        "skill_vs_c0": 0.20534133676653865
+       },
+       "POI0000LPOV": {
+        "n": 7146,
+        "mae_model": 1.0360714256174957,
+        "mae_c0": 1.327559896462692,
+        "skill_vs_c0": 0.21956709570835398
+       },
+       "POI0000LPPD": {
+        "n": 12092,
+        "mae_model": 0.6988520546238447,
+        "mae_c0": 0.8112183349986233,
+        "skill_vs_c0": 0.13851545943542964
+       },
+       "POMU0068515": {
+        "n": 12000,
+        "mae_model": 0.7920949374181179,
+        "mae_c0": 0.8134791721507736,
+        "skill_vs_c0": 0.026287378294047148
+       },
+       "POMU0068524": {
+        "n": 12201,
+        "mae_model": 0.7721468710714002,
+        "mae_c0": 0.6234755658420815,
+        "skill_vs_c0": -0.23845570440041142
+       },
+       "POMU0068545": {
+        "n": 12185,
+        "mae_model": 0.9447530048012928,
+        "mae_c0": 1.2003247848257859,
+        "skill_vs_c0": 0.21291885600911475
+       },
+       "POMU0068554": {
+        "n": 12157,
+        "mae_model": 1.0384691471700676,
+        "mae_c0": 1.269131033824121,
+        "skill_vs_c0": 0.18174788930897667
+       }
+      }
+     }
+    },
+    "2": {
+     "selected": {
+      "params": {
+       "num_leaves": 15,
+       "min_data_in_leaf": 1000,
+       "lambda_l2": 0.0
+      },
+      "rounds": 576,
+      "cv_mae": 0.8722922526513294
+     },
+     "grid_top3": [
+      {
+       "params": {
+        "num_leaves": 15,
+        "min_data_in_leaf": 1000,
+        "lambda_l2": 0.0
+       },
+       "cv_mae": 0.8722922526513294
+      },
+      {
+       "params": {
+        "num_leaves": 15,
+        "min_data_in_leaf": 500,
+        "lambda_l2": 0.0
+       },
+       "cv_mae": 0.8730892631253411
+      },
+      {
+       "params": {
+        "num_leaves": 31,
+        "min_data_in_leaf": 1000,
+        "lambda_l2": 10.0
+       },
+       "cv_mae": 0.8731617101392389
+      }
+     ],
+     "loso": {
+      "overall": {
+       "n": 135144,
+       "mae_model": 0.9122453084221336,
+       "mae_c0": 1.0304461723512612,
+       "skill_vs_c0": 0.11470843126081798,
+       "skill_ci_lo": 0.09668667261277497,
+       "skill_ci_hi": 0.13403088413510547,
+       "delta_mae_vs_c0": -0.11820086392912765,
+       "delta_ci_lo": -0.1398404003164147,
+       "delta_ci_hi": -0.0989603311035149,
+       "n_days": 513
+      },
+      "by_set": {
+       "island": {
+        "n": 60683,
+        "mae_model": 0.8314265901249059,
+        "mae_c0": 0.7880225621056212,
+        "skill_vs_c0": -0.0550796767840096,
+        "skill_ci_lo": -0.08320936649666764,
+        "skill_ci_hi": -0.02693457383998501
+       },
+       "mainland": {
+        "n": 74461,
+        "mae_model": 0.978109617018992,
+        "mae_c0": 1.2280125754419553,
+        "skill_vs_c0": 0.20350195382406777,
+        "skill_ci_lo": 0.18569343535909674,
+        "skill_ci_hi": 0.2231792995801329
+       }
+      },
+      "by_region": {
+       "azores": {
+        "n": 36296,
+        "mae_model": 0.8115307906634807,
+        "mae_c0": 0.8303113222381915,
+        "skill_vs_c0": 0.022618662508522624
+       },
+       "madeira": {
+        "n": 24387,
+        "mae_model": 0.8610381838942051,
+        "mae_c0": 0.7250827647639321,
+        "skill_vs_c0": -0.1875033109834523
+       },
+       "mainland": {
+        "n": 74461,
+        "mae_model": 0.978109617018992,
+        "mae_c0": 1.2280125754419553,
+        "skill_vs_c0": 0.20350195382406777
+       }
+      },
+      "by_station": {
+       "POI0000LPBJ": {
+        "n": 12140,
+        "mae_model": 0.9308247993995578,
+        "mae_c0": 1.1504714119713655,
+        "skill_vs_c0": 0.1909187923196084
+       },
+       "POI0000LPCS": {
+        "n": 7411,
+        "mae_model": 0.8329843769179636,
+        "mae_c0": 1.0421728171023477,
+        "skill_vs_c0": 0.20072337020457953
+       },
+       "POI0000LPLA": {
+        "n": 12204,
+        "mae_model": 0.8694418682154096,
+        "mae_c0": 0.7882893098817549,
+        "skill_vs_c0": -0.10294768344102967
+       },
+       "POI0000LPMA": {
+        "n": 12186,
+        "mae_model": 0.9391102530671902,
+        "mae_c0": 0.8128210748317242,
+        "skill_vs_c0": -0.15537143677236864
+       },
+       "POI0000LPMR": {
+        "n": 11696,
+        "mae_model": 0.891725727436546,
+        "mae_c0": 1.2151860184097865,
+        "skill_vs_c0": 0.2661817088683478
+       },
+       "POI0000LPMT": {
+        "n": 11726,
+        "mae_model": 0.9358089059270328,
+        "mae_c0": 1.1578275094875783,
+        "skill_vs_c0": 0.19175447270103696
+       },
+       "POI0000LPOV": {
+        "n": 7146,
+        "mae_model": 1.1058248961213482,
+        "mae_c0": 1.401608002851012,
+        "skill_vs_c0": 0.21103126275535755
+       },
+       "POI0000LPPD": {
+        "n": 12092,
+        "mae_model": 0.728424834456773,
+        "mae_c0": 0.865999263985045,
+        "skill_vs_c0": 0.15886206287889848
+       },
+       "POMU0068515": {
+        "n": 12000,
+        "mae_model": 0.8363783266641279,
+        "mae_c0": 0.8370861595044415,
+        "skill_vs_c0": 0.0008455913794258585
+       },
+       "POMU0068524": {
+        "n": 12201,
+        "mae_model": 0.7830620971027946,
+        "mae_c0": 0.637452320826049,
+        "skill_vs_c0": -0.22842457626957224
+       },
+       "POMU0068545": {
+        "n": 12185,
+        "mae_model": 1.0306010556966165,
+        "mae_c0": 1.277833094528157,
+        "skill_vs_c0": 0.1934775675244439
+       },
+       "POMU0068554": {
+        "n": 12157,
+        "mae_model": 1.1100223739785187,
+        "mae_c0": 1.3467953112062543,
+        "skill_vs_c0": 0.1758046937479092
+       }
+      }
+     }
+    }
+   },
+   "oos_vs_c0_pass": true
+  },
+  "E4": {
+   "adds": [
+    "normal",
+    "gfs_anom"
+   ],
+   "features": [
+    "gfs_temp",
+    "gfs_rh",
+    "gfs_wind_speed",
+    "gfs_cloud",
+    "gfs_pressure",
+    "hour_sin",
+    "hour_cos",
+    "doy_sin",
+    "doy_cos",
+    "lat",
+    "lon",
+    "elevation",
+    "coast_km",
+    "bias_30d",
+    "bias_30d_hour",
+    "ecmwf_temp",
+    "icon_temp",
+    "model_mean",
+    "model_spread",
+    "gfs_minus_ecmwf",
+    "gfs_minus_icon",
+    "wind_u",
+    "wind_v",
+    "gfs_wind_dir",
+    "gfs_shortwave",
+    "gfs_dewpoint",
+    "gfs_dewpoint_depression",
+    "obs_anom_lag1",
+    "nbr_anom",
+    "jumpiness",
+    "bias_7d",
+    "bias_7d_hour",
+    "bias_90d",
+    "bias_90d_hour",
+    "bias_missing",
+    "n_h",
+    "normal",
+    "gfs_anom"
+   ],
+   "target_mode": "anomaly",
+   "hypothesis": "normals + anomaly-space target give a station-agnostic representation",
+   "leads": {
+    "1": {
+     "selected": {
+      "params": {
+       "num_leaves": 15,
+       "min_data_in_leaf": 500,
+       "lambda_l2": 0.0
+      },
+      "rounds": 708,
+      "cv_mae": 0.8734161692976364
+     },
+     "grid_top3": [
+      {
+       "params": {
+        "num_leaves": 15,
+        "min_data_in_leaf": 500,
+        "lambda_l2": 0.0
+       },
+       "cv_mae": 0.8734161692976364
+      },
+      {
+       "params": {
+        "num_leaves": 15,
+        "min_data_in_leaf": 500,
+        "lambda_l2": 10.0
+       },
+       "cv_mae": 0.8746111845636733
+      },
+      {
+       "params": {
+        "num_leaves": 15,
+        "min_data_in_leaf": 500,
+        "lambda_l2": 1.0
+       },
+       "cv_mae": 0.8766306085467163
+      }
+     ],
+     "loso": {
+      "overall": {
+       "n": 135144,
+       "mae_model": 0.8918871113089736,
+       "mae_c0": 0.9794653822753087,
+       "skill_vs_c0": 0.08941436068203845,
+       "skill_ci_lo": 0.0715813411573728,
+       "skill_ci_hi": 0.10820053104324527,
+       "delta_mae_vs_c0": -0.08757827096633508,
+       "delta_ci_lo": -0.10723038345773256,
+       "delta_ci_hi": -0.06965947664526269,
+       "n_days": 513
+      },
+      "by_set": {
+       "island": {
+        "n": 60683,
+        "mae_model": 0.8231025210760217,
+        "mae_c0": 0.7613390720368657,
+        "skill_vs_c0": -0.08112475939782748,
+        "skill_ci_lo": -0.10721610301320429,
+        "skill_ci_hi": -0.05417058875992506
+       },
+       "mainland": {
+        "n": 74461,
+        "mae_model": 0.9479440443223123,
+        "mae_c0": 1.1572303717892747,
+        "skill_vs_c0": 0.18085104968630417,
+        "skill_ci_lo": 0.16084093085184759,
+        "skill_ci_hi": 0.203057485149771
+       }
+      },
+      "by_region": {
+       "azores": {
+        "n": 36296,
+        "mae_model": 0.7957857582642212,
+        "mae_c0": 0.7938508099122369,
+        "skill_vs_c0": -0.002437420643556676
+       },
+       "madeira": {
+        "n": 24387,
+        "mae_model": 0.8637589865296288,
+        "mae_c0": 0.7129507488349764,
+        "skill_vs_c0": -0.21152686625420647
+       },
+       "mainland": {
+        "n": 74461,
+        "mae_model": 0.9479440443223123,
+        "mae_c0": 1.1572303717892747,
+        "skill_vs_c0": 0.18085104968630417
+       }
+      },
+      "by_station": {
+       "POI0000LPBJ": {
+        "n": 12140,
+        "mae_model": 0.9506318163175709,
+        "mae_c0": 1.0632331394455716,
+        "skill_vs_c0": 0.1059046402435474
+       },
+       "POI0000LPCS": {
+        "n": 7411,
+        "mae_model": 0.8716033452207185,
+        "mae_c0": 0.9850244921572876,
+        "skill_vs_c0": 0.11514550941587975
+       },
+       "POI0000LPLA": {
+        "n": 12204,
+        "mae_model": 0.801094841308851,
+        "mae_c0": 0.7573424142872757,
+        "skill_vs_c0": -0.057770997894988074
+       },
+       "POI0000LPMA": {
+        "n": 12186,
+        "mae_model": 0.841539688925144,
+        "mae_c0": 0.802536068685322,
+        "skill_vs_c0": -0.04860045767627108
+       },
+       "POI0000LPMR": {
+        "n": 11696,
+        "mae_model": 0.8342237889791454,
+        "mae_c0": 1.1544985692989262,
+        "skill_vs_c0": 0.2774146186376558
+       },
+       "POI0000LPMT": {
+        "n": 11726,
+        "mae_model": 0.8764249514706945,
+        "mae_c0": 1.101511352687157,
+        "skill_vs_c0": 0.20434324228012724
+       },
+       "POI0000LPOV": {
+        "n": 7146,
+        "mae_model": 1.0539607470925836,
+        "mae_c0": 1.327559896462692,
+        "skill_vs_c0": 0.20609175533180724
+       },
+       "POI0000LPPD": {
+        "n": 12092,
+        "mae_model": 0.7307808468400331,
+        "mae_c0": 0.8112183349986233,
+        "skill_vs_c0": 0.09915639808452636
+       },
+       "POMU0068515": {
+        "n": 12000,
+        "mae_model": 0.8558897032196061,
+        "mae_c0": 0.8134791721507736,
+        "skill_vs_c0": -0.052134747293778316
+       },
+       "POMU0068524": {
+        "n": 12201,
+        "mae_model": 0.8859509675646463,
+        "mae_c0": 0.6234755658420815,
+        "skill_vs_c0": -0.4209874710455719
+       },
+       "POMU0068545": {
+        "n": 12185,
+        "mae_model": 0.9881828779590153,
+        "mae_c0": 1.2003247848257859,
+        "skill_vs_c0": 0.1767370877854203
+       },
+       "POMU0068554": {
+        "n": 12157,
+        "mae_model": 1.0675402286138016,
+        "mae_c0": 1.269131033824121,
+        "skill_vs_c0": 0.15884160093610666
+       }
+      }
+     }
+    },
+    "2": {
+     "selected": {
+      "params": {
+       "num_leaves": 31,
+       "min_data_in_leaf": 500,
+       "lambda_l2": 1.0
+      },
+      "rounds": 579,
+      "cv_mae": 0.9178864749226676
+     },
+     "grid_top3": [
+      {
+       "params": {
+        "num_leaves": 31,
+        "min_data_in_leaf": 500,
+        "lambda_l2": 1.0
+       },
+       "cv_mae": 0.9178864749226676
+      },
+      {
+       "params": {
+        "num_leaves": 31,
+        "min_data_in_leaf": 500,
+        "lambda_l2": 0.0
+       },
+       "cv_mae": 0.9190103332507723
+      },
+      {
+       "params": {
+        "num_leaves": 15,
+        "min_data_in_leaf": 500,
+        "lambda_l2": 0.0
+       },
+       "cv_mae": 0.9202533123241651
+      }
+     ],
+     "loso": {
+      "overall": {
+       "n": 135144,
+       "mae_model": 0.9320234539250976,
+       "mae_c0": 1.0304461723512612,
+       "skill_vs_c0": 0.09551466254815011,
+       "skill_ci_lo": 0.07699267839614767,
+       "skill_ci_hi": 0.11563118300701704,
+       "delta_mae_vs_c0": -0.09842271842616368,
+       "delta_ci_lo": -0.12070782582139854,
+       "delta_ci_hi": -0.0785916023282202,
+       "n_days": 513
+      },
+      "by_set": {
+       "island": {
+        "n": 60683,
+        "mae_model": 0.8428610595989383,
+        "mae_c0": 0.7880225621056212,
+        "skill_vs_c0": -0.06959000938600912,
+        "skill_ci_lo": -0.09636326370171527,
+        "skill_ci_hi": -0.042395389610420976
+       },
+       "mainland": {
+        "n": 74461,
+        "mae_model": 1.004687554258081,
+        "mae_c0": 1.2280125754419553,
+        "skill_vs_c0": 0.18185890409428473,
+        "skill_ci_lo": 0.1610511274569086,
+        "skill_ci_hi": 0.20516589147944073
+       }
+      },
+      "by_region": {
+       "azores": {
+        "n": 36296,
+        "mae_model": 0.8244227040045897,
+        "mae_c0": 0.8303113222381915,
+        "skill_vs_c0": 0.007092060623391738
+       },
+       "madeira": {
+        "n": 24387,
+        "mae_model": 0.8703034901829576,
+        "mae_c0": 0.7250827647639321,
+        "skill_vs_c0": -0.2002815850495434
+       },
+       "mainland": {
+        "n": 74461,
+        "mae_model": 1.004687554258081,
+        "mae_c0": 1.2280125754419553,
+        "skill_vs_c0": 0.18185890409428473
+       }
+      },
+      "by_station": {
+       "POI0000LPBJ": {
+        "n": 12140,
+        "mae_model": 1.0189447740566733,
+        "mae_c0": 1.1504714119713655,
+        "skill_vs_c0": 0.11432412535077041
+       },
+       "POI0000LPCS": {
+        "n": 7411,
+        "mae_model": 0.9083422993468632,
+        "mae_c0": 1.0421728171023477,
+        "skill_vs_c0": 0.1284148996781419
+       },
+       "POI0000LPLA": {
+        "n": 12204,
+        "mae_model": 0.8449954640451799,
+        "mae_c0": 0.7882893098817549,
+        "skill_vs_c0": -0.07193571376977181
+       },
+       "POI0000LPMA": {
+        "n": 12186,
+        "mae_model": 0.8778320528594851,
+        "mae_c0": 0.8128210748317242,
+        "skill_vs_c0": -0.07998190504745462
+       },
+       "POI0000LPMR": {
+        "n": 11696,
+        "mae_model": 0.8866557237570802,
+        "mae_c0": 1.2151860184097865,
+        "skill_vs_c0": 0.2703539126319332
+       },
+       "POI0000LPMT": {
+        "n": 11726,
+        "mae_model": 0.9277692958728677,
+        "mae_c0": 1.1578275094875783,
+        "skill_vs_c0": 0.19869817544456847
+       },
+       "POI0000LPOV": {
+        "n": 7146,
+        "mae_model": 1.1240212077330531,
+        "mae_c0": 1.401608002851012,
+        "skill_vs_c0": 0.19804880862075513
+       },
+       "POI0000LPPD": {
+        "n": 12092,
+        "mae_model": 0.7388160061367385,
+        "mae_c0": 0.865999263985045,
+        "skill_vs_c0": 0.1468630091705284
+       },
+       "POMU0068515": {
+        "n": 12000,
+        "mae_model": 0.889763222928148,
+        "mae_c0": 0.8370861595044415,
+        "skill_vs_c0": -0.06292908182222434
+       },
+       "POMU0068524": {
+        "n": 12201,
+        "mae_model": 0.8627841831772889,
+        "mae_c0": 0.637452320826049,
+        "skill_vs_c0": -0.3534881825502516
+       },
+       "POMU0068545": {
+        "n": 12185,
+        "mae_model": 1.0691682900502606,
+        "mae_c0": 1.277833094528157,
+        "skill_vs_c0": 0.1632958211611717
+       },
+       "POMU0068554": {
+        "n": 12157,
+        "mae_model": 1.1021556606821166,
+        "mae_c0": 1.3467953112062543,
+        "skill_vs_c0": 0.1816457545467891
+       }
+      }
+     }
+    }
+   },
+   "oos_vs_c0_pass": false
+  },
+  "E5": {
+   "adds": [
+    "elev_diff",
+    "relief_5km",
+    "region"
+   ],
+   "features": [
+    "gfs_temp",
+    "gfs_rh",
+    "gfs_wind_speed",
+    "gfs_cloud",
+    "gfs_pressure",
+    "hour_sin",
+    "hour_cos",
+    "doy_sin",
+    "doy_cos",
+    "lat",
+    "lon",
+    "elevation",
+    "coast_km",
+    "bias_30d",
+    "bias_30d_hour",
+    "ecmwf_temp",
+    "icon_temp",
+    "model_mean",
+    "model_spread",
+    "gfs_minus_ecmwf",
+    "gfs_minus_icon",
+    "wind_u",
+    "wind_v",
+    "gfs_wind_dir",
+    "gfs_shortwave",
+    "gfs_dewpoint",
+    "gfs_dewpoint_depression",
+    "obs_anom_lag1",
+    "nbr_anom",
+    "jumpiness",
+    "bias_7d",
+    "bias_7d_hour",
+    "bias_90d",
+    "bias_90d_hour",
+    "bias_missing",
+    "n_h",
+    "normal",
+    "gfs_anom",
+    "elev_diff",
+    "relief_5km",
+    "region"
+   ],
+   "target_mode": "gfs_plus_bias",
+   "hypothesis": "static terrain and region flags capture orography and island regime",
+   "leads": {
+    "1": {
+     "selected": {
+      "params": {
+       "num_leaves": 31,
+       "min_data_in_leaf": 500,
+       "lambda_l2": 1.0
+      },
+      "rounds": 366,
+      "cv_mae": 0.8157866220936055
+     },
+     "grid_top3": [
+      {
+       "params": {
+        "num_leaves": 31,
+        "min_data_in_leaf": 500,
+        "lambda_l2": 1.0
+       },
+       "cv_mae": 0.8157866220936055
+      },
+      {
+       "params": {
+        "num_leaves": 15,
+        "min_data_in_leaf": 500,
+        "lambda_l2": 10.0
+       },
+       "cv_mae": 0.8160354997914627
+      },
+      {
+       "params": {
+        "num_leaves": 15,
+        "min_data_in_leaf": 1000,
+        "lambda_l2": 10.0
+       },
+       "cv_mae": 0.8169502092032784
+      }
+     ],
+     "loso": {
+      "overall": {
+       "n": 135144,
+       "mae_model": 0.8349860988432785,
+       "mae_c0": 0.9794653822753087,
+       "skill_vs_c0": 0.14750831019305988,
+       "skill_ci_lo": 0.13255368140473564,
+       "skill_ci_hi": 0.16334293057065388,
+       "delta_mae_vs_c0": -0.1444792834320302,
+       "delta_ci_lo": -0.16188943574288542,
+       "delta_ci_hi": -0.12865932250091663,
+       "n_days": 513
+      },
+      "by_set": {
+       "island": {
+        "n": 60683,
+        "mae_model": 0.7321439807236468,
+        "mae_c0": 0.7613390720368657,
+        "skill_vs_c0": 0.038347028788514814,
+        "skill_ci_lo": 0.01795749501017099,
+        "skill_ci_hi": 0.05976811467921241
+       },
+       "mainland": {
+        "n": 74461,
+        "mae_model": 0.918798675277299,
+        "mae_c0": 1.1572303717892747,
+        "skill_vs_c0": 0.20603650087693415,
+        "skill_ci_lo": 0.18905480919193612,
+        "skill_ci_hi": 0.22436046203892143
+       }
+      },
+      "by_region": {
+       "azores": {
+        "n": 36296,
+        "mae_model": 0.7376254400480454,
+        "mae_c0": 0.7938508099122369,
+        "skill_vs_c0": 0.07082611639636338
+       },
+       "madeira": {
+        "n": 24387,
+        "mae_model": 0.7239857387242877,
+        "mae_c0": 0.7129507488349764,
+        "skill_vs_c0": -0.015477913316373382
+       },
+       "mainland": {
+        "n": 74461,
+        "mae_model": 0.918798675277299,
+        "mae_c0": 1.1572303717892747,
+        "skill_vs_c0": 0.20603650087693415
+       }
+      },
+      "by_station": {
+       "POI0000LPBJ": {
+        "n": 12140,
+        "mae_model": 0.8680805088782886,
+        "mae_c0": 1.0632331394455716,
+        "skill_vs_c0": 0.18354641454182508
+       },
+       "POI0000LPCS": {
+        "n": 7411,
+        "mae_model": 0.817483266053099,
+        "mae_c0": 0.9850244921572876,
+        "skill_vs_c0": 0.17008838606363896
+       },
+       "POI0000LPLA": {
+        "n": 12204,
+        "mae_model": 0.7490350765172796,
+        "mae_c0": 0.7573424142872757,
+        "skill_vs_c0": 0.01096906447239454
+       },
+       "POI0000LPMA": {
+        "n": 12186,
+        "mae_model": 0.7453856124524217,
+        "mae_c0": 0.802536068685322,
+        "skill_vs_c0": 0.07121232111912623
+       },
+       "POI0000LPMR": {
+        "n": 11696,
+        "mae_model": 0.8250867404648198,
+        "mae_c0": 1.1544985692989262,
+        "skill_vs_c0": 0.2853289190597639
+       },
+       "POI0000LPMT": {
+        "n": 11726,
+        "mae_model": 0.8703878979230423,
+        "mae_c0": 1.101511352687157,
+        "skill_vs_c0": 0.20982394253158154
+       },
+       "POI0000LPOV": {
+        "n": 7146,
+        "mae_model": 1.0767102546420522,
+        "mae_c0": 1.327559896462692,
+        "skill_vs_c0": 0.18895542302010881
+       },
+       "POI0000LPPD": {
+        "n": 12092,
+        "mae_model": 0.6837215876580105,
+        "mae_c0": 0.8112183349986233,
+        "skill_vs_c0": 0.15716699418637914
+       },
+       "POMU0068515": {
+        "n": 12000,
+        "mae_model": 0.7803389550171923,
+        "mae_c0": 0.8134791721507736,
+        "skill_vs_c0": 0.04073886372033497
+       },
+       "POMU0068524": {
+        "n": 12201,
+        "mae_model": 0.7026121741598225,
+        "mae_c0": 0.6234755658420815,
+        "skill_vs_c0": -0.12692816311230581
+       },
+       "POMU0068545": {
+        "n": 12185,
+        "mae_model": 0.9648272218303808,
+        "mae_c0": 1.2003247848257859,
+        "skill_vs_c0": 0.196194868232755
+       },
+       "POMU0068554": {
+        "n": 12157,
+        "mae_model": 1.0291048870711195,
+        "mae_c0": 1.269131033824121,
+        "skill_vs_c0": 0.18912637100186536
+       }
+      }
+     }
+    },
+    "2": {
+     "selected": {
+      "params": {
+       "num_leaves": 15,
+       "min_data_in_leaf": 500,
+       "lambda_l2": 0.0
+      },
+      "rounds": 694,
+      "cv_mae": 0.8613550017540221
+     },
+     "grid_top3": [
+      {
+       "params": {
+        "num_leaves": 15,
+        "min_data_in_leaf": 500,
+        "lambda_l2": 0.0
+       },
+       "cv_mae": 0.8613550017540221
+      },
+      {
+       "params": {
+        "num_leaves": 31,
+        "min_data_in_leaf": 500,
+        "lambda_l2": 0.0
+       },
+       "cv_mae": 0.8621013435646144
+      },
+      {
+       "params": {
+        "num_leaves": 31,
+        "min_data_in_leaf": 1000,
+        "lambda_l2": 1.0
+       },
+       "cv_mae": 0.8628287207121245
+      }
+     ],
+     "loso": {
+      "overall": {
+       "n": 135144,
+       "mae_model": 0.8771247051632057,
+       "mae_c0": 1.0304461723512612,
+       "skill_vs_c0": 0.1487913403940433,
+       "skill_ci_lo": 0.1321825893082192,
+       "skill_ci_hi": 0.16695365734877507,
+       "delta_mae_vs_c0": -0.1533214671880555,
+       "delta_ci_lo": -0.17383987374741425,
+       "delta_ci_hi": -0.13494223784014422,
+       "n_days": 513
+      },
+      "by_set": {
+       "island": {
+        "n": 60683,
+        "mae_model": 0.7545134877301461,
+        "mae_c0": 0.7880225621056212,
+        "skill_vs_c0": 0.04252298853720349,
+        "skill_ci_lo": 0.019698190346468438,
+        "skill_ci_hi": 0.06590406769446704
+       },
+       "mainland": {
+        "n": 74461,
+        "mae_model": 0.9770483767159697,
+        "mae_c0": 1.2280125754419553,
+        "skill_vs_c0": 0.20436614717537804,
+        "skill_ci_lo": 0.18624010664683377,
+        "skill_ci_hi": 0.22457121394680177
+       }
+      },
+      "by_region": {
+       "azores": {
+        "n": 36296,
+        "mae_model": 0.763797948889087,
+        "mae_c0": 0.8303113222381915,
+        "skill_vs_c0": 0.08010654746921997
+       },
+       "madeira": {
+        "n": 24387,
+        "mae_model": 0.7406951089945528,
+        "mae_c0": 0.7250827647639321,
+        "skill_vs_c0": -0.021531809869599794
+       },
+       "mainland": {
+        "n": 74461,
+        "mae_model": 0.9770483767159697,
+        "mae_c0": 1.2280125754419553,
+        "skill_vs_c0": 0.20436614717537804
+       }
+      },
+      "by_station": {
+       "POI0000LPBJ": {
+        "n": 12140,
+        "mae_model": 0.9093595209248087,
+        "mae_c0": 1.1504714119713655,
+        "skill_vs_c0": 0.209576603588441
+       },
+       "POI0000LPCS": {
+        "n": 7411,
+        "mae_model": 0.8398012586558178,
+        "mae_c0": 1.0421728171023477,
+        "skill_vs_c0": 0.19418234205071938
+       },
+       "POI0000LPLA": {
+        "n": 12204,
+        "mae_model": 0.7966733533790163,
+        "mae_c0": 0.7882893098817549,
+        "skill_vs_c0": -0.010635744252981194
+       },
+       "POI0000LPMA": {
+        "n": 12186,
+        "mae_model": 0.7866478479326502,
+        "mae_c0": 0.8128210748317242,
+        "skill_vs_c0": 0.03220047770598533
+       },
+       "POI0000LPMR": {
+        "n": 11696,
+        "mae_model": 0.8884374525997302,
+        "mae_c0": 1.2151860184097865,
+        "skill_vs_c0": 0.2688876936204756
+       },
+       "POI0000LPMT": {
+        "n": 11726,
+        "mae_model": 0.9213686792057845,
+        "mae_c0": 1.1578275094875783,
+        "skill_vs_c0": 0.20422630171090317
+       },
+       "POI0000LPOV": {
+        "n": 7146,
+        "mae_model": 1.1409356764463578,
+        "mae_c0": 1.401608002851012,
+        "skill_vs_c0": 0.18598090612669194
+       },
+       "POI0000LPPD": {
+        "n": 12092,
+        "mae_model": 0.696941833612908,
+        "mae_c0": 0.865999263985045,
+        "skill_vs_c0": 0.19521659821532655
+       },
+       "POMU0068515": {
+        "n": 12000,
+        "mae_model": 0.7977323413494587,
+        "mae_c0": 0.8370861595044415,
+        "skill_vs_c0": 0.047012864456247194
+       },
+       "POMU0068524": {
+        "n": 12201,
+        "mae_model": 0.6947988646949333,
+        "mae_c0": 0.637452320826049,
+        "skill_vs_c0": -0.08996209127385613
+       },
+       "POMU0068545": {
+        "n": 12185,
+        "mae_model": 1.0478509013538164,
+        "mae_c0": 1.277833094528157,
+        "skill_vs_c0": 0.17997827271742572
+       },
+       "POMU0068554": {
+        "n": 12157,
+        "mae_model": 1.0999658066847897,
+        "mae_c0": 1.3467953112062543,
+        "skill_vs_c0": 0.18327172842649142
+       }
+      }
+     }
+    }
+   },
+   "oos_vs_c0_pass": true
+  },
+  "E6": {
+   "adds": [],
+   "features": [
+    "gfs_temp",
+    "gfs_rh",
+    "gfs_wind_speed",
+    "gfs_cloud",
+    "gfs_pressure",
+    "hour_sin",
+    "hour_cos",
+    "doy_sin",
+    "doy_cos",
+    "lat",
+    "lon",
+    "elevation",
+    "coast_km",
+    "bias_30d",
+    "bias_30d_hour"
+   ],
+   "target_mode": "gfs_plus_bias",
+   "hypothesis": "capacity/cv fix only (grouped CV, caps) isolates the training-procedure effect",
+   "leads": {
+    "1": {
+     "selected": {
+      "params": {
+       "num_leaves": 15,
+       "min_data_in_leaf": 500,
+       "lambda_l2": 0.0
+      },
+      "rounds": 412,
+      "cv_mae": 0.9134683689672478
+     },
+     "grid_top3": [
+      {
+       "params": {
+        "num_leaves": 15,
+        "min_data_in_leaf": 500,
+        "lambda_l2": 0.0
+       },
+       "cv_mae": 0.9134683689672478
+      },
+      {
+       "params": {
+        "num_leaves": 31,
+        "min_data_in_leaf": 500,
+        "lambda_l2": 10.0
+       },
+       "cv_mae": 0.9138393046255221
+      },
+      {
+       "params": {
+        "num_leaves": 31,
+        "min_data_in_leaf": 500,
+        "lambda_l2": 1.0
+       },
+       "cv_mae": 0.9139081035090626
+      }
+     ],
+     "loso": {
+      "overall": {
+       "n": 135144,
+       "mae_model": 0.9211946602672132,
+       "mae_c0": 0.9794653822753087,
+       "skill_vs_c0": 0.05949237519015926,
+       "skill_ci_lo": 0.04408079508298432,
+       "skill_ci_hi": 0.07615868425114639,
+       "delta_mae_vs_c0": -0.058270722008095466,
+       "delta_ci_lo": -0.07540871337603407,
+       "delta_ci_hi": -0.04275728167913453,
+       "n_days": 513
+      },
+      "by_set": {
+       "island": {
+        "n": 60683,
+        "mae_model": 0.7428852050624242,
+        "mae_c0": 0.7613390720368657,
+        "skill_vs_c0": 0.024238696859561593,
+        "skill_ci_lo": 0.008607117911482531,
+        "skill_ci_hi": 0.041132948587877416
+       },
+       "mainland": {
+        "n": 74461,
+        "mae_model": 1.0665103647325336,
+        "mae_c0": 1.1572303717892747,
+        "skill_vs_c0": 0.07839407715896063,
+        "skill_ci_lo": 0.05975816356135533,
+        "skill_ci_hi": 0.09872525600367135
+       }
+      },
+      "by_region": {
+       "azores": {
+        "n": 36296,
+        "mae_model": 0.7753409399488806,
+        "mae_c0": 0.7938508099122369,
+        "skill_vs_c0": 0.02331655990299053
+       },
+       "madeira": {
+        "n": 24387,
+        "mae_model": 0.6945802330101493,
+        "mae_c0": 0.7129507488349764,
+        "skill_vs_c0": 0.025766879205676108
+       },
+       "mainland": {
+        "n": 74461,
+        "mae_model": 1.0665103647325336,
+        "mae_c0": 1.1572303717892747,
+        "skill_vs_c0": 0.07839407715896063
+       }
+      },
+      "by_station": {
+       "POI0000LPBJ": {
+        "n": 12140,
+        "mae_model": 1.0202466125439065,
+        "mae_c0": 1.0632331394455716,
+        "skill_vs_c0": 0.040430010415289264
+       },
+       "POI0000LPCS": {
+        "n": 7411,
+        "mae_model": 0.9888946928583932,
+        "mae_c0": 0.9850244921572876,
+        "skill_vs_c0": -0.0039290400715108476
+       },
+       "POI0000LPLA": {
+        "n": 12204,
+        "mae_model": 0.8058713346702034,
+        "mae_c0": 0.7573424142872757,
+        "skill_vs_c0": -0.06407791174431665
+       },
+       "POI0000LPMA": {
+        "n": 12186,
+        "mae_model": 0.7718182355332323,
+        "mae_c0": 0.802536068685322,
+        "skill_vs_c0": 0.03827595338164713
+       },
+       "POI0000LPMR": {
+        "n": 11696,
+        "mae_model": 1.0239074674529978,
+        "mae_c0": 1.1544985692989262,
+        "skill_vs_c0": 0.1131149966909274
+       },
+       "POI0000LPMT": {
+        "n": 11726,
+        "mae_model": 1.0303382980564868,
+        "mae_c0": 1.101511352687157,
+        "skill_vs_c0": 0.06461400008001927
+       },
+       "POI0000LPOV": {
+        "n": 7146,
+        "mae_model": 1.1474629335110362,
+        "mae_c0": 1.327559896462692,
+        "skill_vs_c0": 0.1356601411593763
+       },
+       "POI0000LPPD": {
+        "n": 12092,
+        "mae_model": 0.7860651301770916,
+        "mae_c0": 0.8112183349986233,
+        "skill_vs_c0": 0.0310067015701444
+       },
+       "POMU0068515": {
+        "n": 12000,
+        "mae_model": 0.733485119497335,
+        "mae_c0": 0.8134791721507736,
+        "skill_vs_c0": 0.09833571084793824
+       },
+       "POMU0068524": {
+        "n": 12201,
+        "mae_model": 0.6174371874609083,
+        "mae_c0": 0.6234755658420815,
+        "skill_vs_c0": 0.009685028110151706
+       },
+       "POMU0068545": {
+        "n": 12185,
+        "mae_model": 1.052875960742227,
+        "mae_c0": 1.2003247848257859,
+        "skill_vs_c0": 0.12284077272049299
+       },
+       "POMU0068554": {
+        "n": 12157,
+        "mae_model": 1.2019826845799186,
+        "mae_c0": 1.269131033824121,
+        "skill_vs_c0": 0.05290891756217819
+       }
+      }
+     }
+    },
+    "2": {
+     "selected": {
+      "params": {
+       "num_leaves": 31,
+       "min_data_in_leaf": 500,
+       "lambda_l2": 10.0
+      },
+      "rounds": 564,
+      "cv_mae": 0.9595341613291051
+     },
+     "grid_top3": [
+      {
+       "params": {
+        "num_leaves": 31,
+        "min_data_in_leaf": 500,
+        "lambda_l2": 10.0
+       },
+       "cv_mae": 0.9595341613291051
+      },
+      {
+       "params": {
+        "num_leaves": 31,
+        "min_data_in_leaf": 500,
+        "lambda_l2": 0.0
+       },
+       "cv_mae": 0.96010079872851
+      },
+      {
+       "params": {
+        "num_leaves": 15,
+        "min_data_in_leaf": 500,
+        "lambda_l2": 1.0
+       },
+       "cv_mae": 0.9604619801299327
+      }
+     ],
+     "loso": {
+      "overall": {
+       "n": 135144,
+       "mae_model": 0.9697223166543826,
+       "mae_c0": 1.0304461723512612,
+       "skill_vs_c0": 0.058929672724505,
+       "skill_ci_lo": 0.039693586069182774,
+       "skill_ci_hi": 0.07938899545651196,
+       "delta_mae_vs_c0": -0.06072385569687866,
+       "delta_ci_lo": -0.08238833826151085,
+       "delta_ci_hi": -0.04063472046446075,
+       "n_days": 513
+      },
+      "by_set": {
+       "island": {
+        "n": 60683,
+        "mae_model": 0.7728113780534419,
+        "mae_c0": 0.7880225621056212,
+        "skill_vs_c0": 0.019302980376011636,
+        "skill_ci_lo": 0.00041265960311802087,
+        "skill_ci_hi": 0.03971065627466824
+       },
+       "mainland": {
+        "n": 74461,
+        "mae_model": 1.130197551839525,
+        "mae_c0": 1.2280125754419553,
+        "skill_vs_c0": 0.07965311232030914,
+        "skill_ci_lo": 0.0562262466418525,
+        "skill_ci_hi": 0.1041497112669278
+       }
+      },
+      "by_region": {
+       "azores": {
+        "n": 36296,
+        "mae_model": 0.8156092984947915,
+        "mae_c0": 0.8303113222381915,
+        "skill_vs_c0": 0.017706640087442382
+       },
+       "madeira": {
+        "n": 24387,
+        "mae_model": 0.7091137801390108,
+        "mae_c0": 0.7250827647639321,
+        "skill_vs_c0": 0.022023671504756148
+       },
+       "mainland": {
+        "n": 74461,
+        "mae_model": 1.130197551839525,
+        "mae_c0": 1.2280125754419553,
+        "skill_vs_c0": 0.07965311232030914
+       }
+      },
+      "by_station": {
+       "POI0000LPBJ": {
+        "n": 12140,
+        "mae_model": 1.1299799905881356,
+        "mae_c0": 1.1504714119713655,
+        "skill_vs_c0": 0.01781132600949842
+       },
+       "POI0000LPCS": {
+        "n": 7411,
+        "mae_model": 1.0429833612466295,
+        "mae_c0": 1.0421728171023477,
+        "skill_vs_c0": -0.0007777444690368895
+       },
+       "POI0000LPLA": {
+        "n": 12204,
+        "mae_model": 0.8453544224576099,
+        "mae_c0": 0.7882893098817549,
+        "skill_vs_c0": -0.07239107756569085
+       },
+       "POI0000LPMA": {
+        "n": 12186,
+        "mae_model": 0.7934671435635796,
+        "mae_c0": 0.8128210748317242,
+        "skill_vs_c0": 0.023810813803211706
+       },
+       "POI0000LPMR": {
+        "n": 11696,
+        "mae_model": 1.0684900202965406,
+        "mae_c0": 1.2151860184097865,
+        "skill_vs_c0": 0.1207189647435335
+       },
+       "POI0000LPMT": {
+        "n": 11726,
+        "mae_model": 1.0801834831942787,
+        "mae_c0": 1.1578275094875783,
+        "skill_vs_c0": 0.06706009803451862
+       },
+       "POI0000LPOV": {
+        "n": 7146,
+        "mae_model": 1.1796366238664984,
+        "mae_c0": 1.401608002851012,
+        "skill_vs_c0": 0.1583690864585544
+       },
+       "POI0000LPPD": {
+        "n": 12092,
+        "mae_model": 0.8223795471919909,
+        "mae_c0": 0.865999263985045,
+        "skill_vs_c0": 0.05036923079164113
+       },
+       "POMU0068515": {
+        "n": 12000,
+        "mae_model": 0.7785363534873939,
+        "mae_c0": 0.8370861595044415,
+        "skill_vs_c0": 0.06994477850608516
+       },
+       "POMU0068524": {
+        "n": 12201,
+        "mae_model": 0.6248641213658123,
+        "mae_c0": 0.637452320826049,
+        "skill_vs_c0": 0.019747672177150677
+       },
+       "POMU0068545": {
+        "n": 12185,
+        "mae_model": 1.1148425443200336,
+        "mae_c0": 1.277833094528157,
+        "skill_vs_c0": 0.12755229998821416
+       },
+       "POMU0068554": {
+        "n": 12157,
+        "mae_model": 1.2775193397688644,
+        "mae_c0": 1.3467953112062543,
+        "skill_vs_c0": 0.05143763930640877
+       }
+      }
+     }
+    }
+   },
+   "oos_vs_c0_pass": false
+  }
+ },
+ "dataset_2a_sha256": "4de70fad214e02c3c28d23984a3a4c5bf3ce762bd8333cb3daa0533e002ddec5",
+ "elapsed_s": 2008.3
+}

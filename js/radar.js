@@ -1086,12 +1086,12 @@ async function ncToggle(){
  stage('frames');
   try{
     const pl=place&&isFinite(place.lat)&&isFinite(place.lon)?{lat:place.lat,lon:place.lon}:c;
-    let res=await NC.forecast({lat:c.lat,lon:c.lng,alertLat:pl.lat,alertLon:pl.lon,grid:geom.grid,z:geom.z,horizon:6,verify:true,onStage:stage});
+    let res=await NC.forecast({lat:c.lat,lon:c.lng,alertLat:pl.lat,alertLon:pl.lon,grid:geom.grid,z:geom.z,horizon:6,verify:true,paint:true,onStage:stage});
     if(tok!==ncTok||!radarMap)return;
     /* a small phone patch can miss rain at the edges of the view (or the newest frame is dry while an
        older frame still shows rain) — retry once over a wider area before giving up */
     if(!res.ok&&res.why==='dry'){
-      res=await NC.forecast({lat:c.lat,lon:c.lng,alertLat:pl.lat,alertLon:pl.lon,grid:Math.min(4,geom.grid+1),z:Math.max(5,geom.z-1),horizon:6,verify:true,onStage:stage});
+      res=await NC.forecast({lat:c.lat,lon:c.lng,alertLat:pl.lat,alertLon:pl.lon,grid:Math.min(4,geom.grid+1),z:Math.max(5,geom.z-1),horizon:6,verify:true,paint:true,onStage:stage});
       if(tok!==ncTok||!radarMap)return;
     }
     if(!res.ok){
@@ -1102,7 +1102,7 @@ async function ncToggle(){
   }
   const urls=[],layers=[],nframes=[];
   for(let i=0;i<res.steps.length;i++){
-   const url=await NC.blobURL(NC.canvas(res,i));
+   const url=await NC.frameURL(res,i);
    if(!url)continue;
    urls.push(url);
    nframes.push({time:res.steps[i].time,fc:i>0});

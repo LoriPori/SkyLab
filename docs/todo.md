@@ -109,7 +109,7 @@ Derived from `fixme.md`. This checklist is reconciled against the current code o
 - [x] **WIND-03** `js/radar.js`: verify `setGrid` before generating wasm colour tiles.
 - [x] Add Plan 3/4 wasm landmines to `docs/agent.md` known-landmines section.
 - [x] Add two-cell / merge tracking coverage to `tools/test-nowcast-track.mjs`.
-- [ ] Plan 4 Phase 2: server-side cron push using the same Rust tracker (optional stretch, not implemented).
+- [x] Plan 4 Phase 2: server-side cron push using the same Rust tracker — implemented 2026-12-28 (STORM-01/02 below).
 
 ## 2026-12-23 deep sweep
 - [x] **ALERT-01** `js/alerts.js`: use existing `icon-192.png` for `skyNotify()` icon/badge defaults (was missing `manifest-icon-192.png`).
@@ -125,7 +125,7 @@ Derived from `fixme.md`. This checklist is reconciled against the current code o
 - [x] `js/nowcast.js` `build()` no longer runs `decode()`; reads `now/wet/max/unknown/raw` from the worker reply; dry newest frame short-circuits in the worker (`{dry:true}`).
 - [x] Tests: `tools/test-nowcast-decode.mjs`, `tools/test-nowcast-worker.mjs`, `tools/test-nowcast-integration.mjs`; `tools/test-nowcast-track.mjs` ABI check updated to 3.
 - [x] `sw.js` cache bumped to `skylab-v46`; `rust/nowcast/README.md` documents ABI 3 + decode.
-- [ ] Next performance step (not started): move `NC.canvasFrom()` (forecast frame painting, 6 × S² JS pixel loop on the main thread) into the worker/Rust too — see the perf survey.
+- [x] Next performance step: move `NC.canvasFrom()` (forecast frame painting, 6 × S² JS pixel loop on the main thread) into the worker/Rust too — done 2026-12-28 (PAINT-01..03 below, ABI 4).
 
 ## 2026-12-28 bug sweep
 - [x] **TERM-01** `js/core.js` / `js/landing.js` / `js/terminal.js`: lazy-load terminal on `#termBtn` / `[data-term]` clicks; idempotent `termOpen()`.
@@ -149,3 +149,22 @@ Derived from `fixme.md`. This checklist is reconciled against the current code o
 - [x] **API-06** `cloudflare/api/worker.js`: port the `SLA2` tile decoder (gzip + per-row uint16 delta decoding + bilinear sampling) from `js/atmos.js` into the public API worker; add `GFS_BASE` to `cloudflare/api/wrangler.toml`; cache manifests (5 min) and decoded tiles (LRU 6).
 - [x] **API-07** `cloudflare/api/worker.js`: add `GET /public/v1/gfs/profile?lat&lon&hour` (surface + 7 pressure levels 925–200 hPa, 0–72 h with interpolation), `GET /public/v1/ensemble?lat&lon&tz` (31-member daily rain chance ≥ 1 mm and TMAX/TMIN percentiles, up to 192 h) and `GET /public/v1/ensemble/z500?lat&lon&hour` (31-member 500 hPa heights + stats).
 - [x] **API-08** `api.html` / `js/api-docs.js` / `README.md`: add the "GFS profiles & ensemble" docs page, group the three new paths in the OpenAPI endpoint explorer, document parameters, response fields, units, caching and errors.
+
+## 2026-12-28 security audit remediation
+- [x] **SEC-03** `requireCron` + `CRON_SECRET` for scheduled photoday functions; workflows send header; SETUP.md documents it.
+- [x] **SEC-04** server-side image byte sniffing (`sniffImage`) + `bad_image` UI error.
+- [x] **SEC-05** daily selection judge fails closed; unreviewed uploads skipped without strikes.
+- [x] **SEC-06** `email_verified` exposed by `/api/auth/me` and checked strictly at upload.
+- [x] **SEC-07** validate workflow inputs via env vars (no shell interpolation).
+- [x] **SEC-08** untrack `.wrangler/` and `supabase/.temp/` caches, ignore them.
+- [x] **SEC-09** CSP on api.html/archive.html (incl. noscript style) + remove `/boot` HTML injection.
+- [x] **API-06** GFS/GEFS public API endpoints + docs/explorer grouping.
+- [x] **WASM-01** checked FFI bounds in Rust + wasm rebuild (`skylab-v58`).
+
+## 2026-12-28 server-side storm push + Rust frame painting (ABI 4)
+- [x] **PAINT-01** `rust/nowcast/src/paint.rs` + `skylab_paint_frames(dbz_ptr, S, n, out_ptr)` (ABI 4): exact port of `canvasFrom()` (76-entry palette + soft mosaic-edge fade); every output byte is written (transparent pixels too).
+- [x] **PAINT-02** `js/nowcast_worker.js`: `paintWasm()` paints `now` + forecast frames in Rust when `wantPaint`; PNG blobs via `OffscreenCanvas.convertToBlob` when available, RGBA buffers otherwise (transferred). `WASM_ABI = 4`; paint failures leave `painted` unset without killing the wasm engine.
+- [x] **PAINT-03** `js/nowcast.js` / `js/radar.js`: `NC.frameURL(res, step)` uses the worker's painted frames (blob or RGBA → canvas) and drops the RGBA reference after URL creation; radar requests `paint: true` (in the forecast cache key); `canvasFrom()` stays as the JS-engine fallback.
+- [x] **STORM-01** `cloudflare/storm.js`: server-side storm-cell push for the worker cron — PNG tile decode (`DecompressionStream` + PNG unfilter, RGB/RGBA), 2×2 z7 mosaic, `skylab_decode_frames` + `skylab_nowcast` tracking via the same `js/nowcast_wasm.wasm` (synced copy `cloudflare/nowcast_wasm.wasm`), localized EN/PT push copy.
+- [x] **STORM-02** `cloudflare/worker.js` / `cloudflare/wrangler.toml`: `CompiledWasm` import of the tracker, cron every 10 min (`scheduled()` keeps weather push/journal on the half hour), `WORKER_ORIGIN` so tiles go through the cached `/rv/` proxy, `push_storm_seen` table + 30 min per-device cooldown, 20 s scan budget.
+- [x] Tests: `tools/test-storm-server.mjs` (PNG filter types, wasm parity, end-to-end tracker → push, cooldown, dry radar, CompiledWasm Module path); paint parity in `tools/test-nowcast-decode.mjs`, worker and integration tests; `tools/build-wasm.mjs` syncs the cloudflare copy; `sw.js` cache bumped to `skylab-v59`.

@@ -4,8 +4,11 @@
    Since ABI 3 the worker also builds the tile mosaic (OffscreenCanvas) and decodes RGBA → dBZ in Rust
    (skylab_decode_frames), so no per-pixel work runs on this thread; the RGBA buffers are only built
    here when the worker has no OffscreenCanvas, and are transferred over for the same wasm decode.
+   Since ABI 4 the worker also paints the forecast frames in Rust (skylab_paint_frames) and, when it
+   can, encodes them as PNG blobs; NC.frameURL() just hands out the resulting object URLs and only
+   falls back to the JS canvasFrom() loop when the reply has no painted frames (JS engine fallback).
 
-   NC.forecast({lat,lon,grid,z,horizon,verify,wantRaw,onStage}) â†’ Promise<result>
+   NC.forecast({lat,lon,grid,z,horizon,verify,wantRaw,paint,onStage}) â†’ Promise<result>
    NC.canvas(result, step)      canvas with the forecast frame (transparent where there is no rain)
    NC.sample(result,lat,lon,step) â†’ mm/h
    NC.rainIn(result,lat,lon)    â†’ {startMin, stopMin, peak, wetNow}
@@ -262,7 +265,7 @@ async function build(o, key, stage) {
   const req = {
     type: 'nowcast', S, horizon: clamp(o.horizon | 0 || 6, 1, 12), verify: !!o.verify, debug: !!o.debug,
     track: true, placeLat, placeLon, radiusKm: +o.radiusKm || 15, minDbz: +o.minDbz || 35, maxEtaMin: +o.maxEtaMin || 60,
-    dtMin, geoZ: z, geoCx: cx, geoCy: cy, geoGrid: grid, wantRaw: !!o.wantRaw
+    dtMin, geoZ: z, geoCx: cx, geoCy: cy, geoGrid: grid, wantRaw: !!o.wantRaw, wantPaint: !!o.paint
   };
   const onStage = (st, done, total) => { if (stage) stage(st, done, total); };
 
@@ -283,9 +286,11 @@ async function build(o, key, stage) {
   if (!w.nValid) return { ok: false, why: 'nomotion', S, z, grid, cx, cy, dtMin, kmPerPx, nw, se, centre, at: Date.now(), ms: w.ms, tracks: [], alerts: [] };
   const damp = w.damp == null ? 1 : w.damp;
 
-  /* step 0 is “now” (the newest radar frame as decoded), then +10 … +60 min */
-  const steps = [{ min: 0, time: last, dbz: w.now }]
-    .concat((w.forecast || []).map((d, i) => ({ min: Math.round((i + 1) * dtMin), time: last + (i + 1) * dtMin * 60, dbz: d })));
+  /* step 0 is “now” (the newest radar frame as decoded), then +10 … +60 min.
+     `paint` is the frame already painted in the worker (Rust + palette): a PNG Blob when the
+     worker has OffscreenCanvas, an RGBA buffer otherwise, or null with the JS engine fallback. */
+  const steps = [{ min: 0, time: last, dbz: w.now, paint: w.painted ? w.painted[0] : null }]
+    .concat((w.forecast || []).map((d, i) => ({ min: Math.round((i + 1) * dtMin), time: last + (i + 1) * dtMin * 60, dbz: d, paint: w.painted ? w.painted[i + 1] : null })));
 
   return {
     ok: true, S, z, grid, cx, cy, dtMin, kmPerPx, at: Date.now(),
@@ -315,7 +320,7 @@ function forecast(o) {
   const cx = Math.max(0, Math.min(N - grid, Math.round(tx - grid / 2)));
   const cy = Math.max(0, Math.min(N - grid, Math.round(ty - grid / 2)));
   const pk = ((isFinite(+o.alertLat) ? +o.alertLat : +o.lat) || 0).toFixed(2) + ',' + ((isFinite(+o.alertLon) ? +o.alertLon : +o.lon) || 0).toFixed(2);
-  const key = z + '/' + cx + '/' + cy + '/' + grid + '/' + clamp(o.horizon | 0 || 6, 1, 12) + '/' + (o.verify ? 1 : 0) + '/' + (o.wantRaw ? 1 : 0) + '/' + pk;
+  const key = z + '/' + cx + '/' + cy + '/' + grid + '/' + clamp(o.horizon | 0 || 6, 1, 12) + '/' + (o.verify ? 1 : 0) + '/' + (o.wantRaw ? 1 : 0) + '/' + (o.paint ? 1 : 0) + '/' + pk;
   const c = cache.get(key);
   if (c && Date.now() - c.at < TTL) return Promise.resolve(c.res);
   if (inflight.has(key)) return inflight.get(key);
@@ -415,15 +420,36 @@ function canvasFrom(dbz, S) {
   return cv;
 }
 function canvas(res, step) { return canvasFrom(res.steps[step].dbz, res.S); }
+/* RGBA buffer painted in Rust → canvas (no JS pixel loop, just a native putImageData copy) */
+function canvasFromRGBA(rgba, S) {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = S;
+  const ctx = cv.getContext('2d'), img = ctx.createImageData(S, S);
+  img.data.set(rgba);
+  ctx.putImageData(img, 0, 0);
+  return cv;
+}
 function blobURL(cv) {
   return new Promise(res => {
     if (cv.toBlob) cv.toBlob(b => res(b ? URL.createObjectURL(b) : ''), 'image/png');
     else res(cv.toDataURL('image/png'));
   });
 }
+/* object URL for a forecast frame: the worker's PNG blob when available, else its RGBA buffer
+   through a canvas, else the legacy JS paint loop (only when the JS engine handled the forecast) */
+async function frameURL(res, step) {
+  const st = res && res.steps && res.steps[step];
+  if (!st) return '';
+  const p = st.paint;
+  if (p && typeof Blob !== 'undefined' && p instanceof Blob) {
+    try { const u = URL.createObjectURL(p); st.paint = null; return u; } catch (e) {}
+  }
+  if (p && p.length) { st.paint = null; return blobURL(canvasFromRGBA(p, res.S)); }
+  return blobURL(canvasFrom(st.dbz, res.S));
+}
 
 const NC = {
-  palette: PALETTE, mmh, tileXY, tileLat, decode, forecast, fit, sample, sampleArea, rainIn, canvas, canvasFrom, blobURL, pxOf, latLngOf,
+  palette: PALETTE, mmh, tileXY, tileLat, decode, forecast, fit, sample, sampleArea, rainIn, canvas, canvasFrom, canvasFromRGBA, frameURL, blobURL, pxOf, latLngOf,
   DBZ_MIN, DBZ_MAX, DBZ_BIAS, TILE, WURL
 };
 g.NC = NC;

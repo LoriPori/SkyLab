@@ -18,6 +18,7 @@
      {type:'nowcast', S, tiles:{ids,grid,z,cx,cy,S,base}, ...}
                                                       → worker fetches the tiles, composites the mosaic on an
                                                         OffscreenCanvas and decodes RGBA → dBZ in wasm
+     wantPaint: true                                  → also paint the forecast frames in Rust (reply.painted)
      {type:'nowcast', S, rgba:[RGBA buffers ×n], ...} → same, with the mosaic built by the main thread and
                                                         transferred over (no OffscreenCanvas in the worker)
      {type:'nowcast', S, frames:[Uint8Array dBZ (0 = no echo, 15..65), oldest→newest],
@@ -29,7 +30,9 @@
    step), model ('object'), nObj/objArea/objGM/objGF (echo population and its trends), tracks/alerts,
    verify{...} with the hindcast scores and the damping the verification settled on, plus the decode
    summary: now (newest decoded frame), wet, max, unknown and raw (RGBA of the newest frame, when
-   wantRaw). A dry newest frame short-circuits to {dry:true}.
+   wantRaw), and painted (forecast frames painted in Rust with the radar palette + soft edges —
+   PNG blobs when OffscreenCanvas can encode them, RGBA buffers otherwise). A dry newest frame
+   short-circuits to {dry:true}.
 
    Units: u,v are LEVEL-0 pixels per frame interval (level 0 = the S×S mosaic downsampled 2×,
    so one mosaic pixel = 0.5 level-0 pixels). x → east, y → south.
@@ -817,7 +820,7 @@ function analyze(clean, S, opt) {
    skylab_alloc(n) hands us a buffer, we write the frames + options straight into WASM memory,
    one skylab_nowcast(...) call does the whole job, then we copy the results out and free.
    The only import is env.now() = performance.now(), used for the timing stats. */
-const WASM_ABI = 3;
+const WASM_ABI = 4;
 const WASM_URL = (() => { try { return new URL('nowcast_wasm.wasm', self.location.href).href; } catch (e) { return 'js/nowcast_wasm.wasm'; } })();
 let WX = null, wasmP = null, wasmDead = false;
 function wasmEngine() {
@@ -834,7 +837,7 @@ function wasmEngine() {
       const { instance } = await WebAssembly.instantiate(buf, { env: { now: () => performance.now() } });
       const ex = instance.exports;
       if (!ex || typeof ex.skylab_nowcast !== 'function' || typeof ex.skylab_decode_frames !== 'function'
-        || typeof ex.skylab_abi !== 'function' || ex.skylab_abi() !== WASM_ABI) return null;
+        || typeof ex.skylab_paint_frames !== 'function' || typeof ex.skylab_abi !== 'function' || ex.skylab_abi() !== WASM_ABI) return null;
       WX = ex;
       return ex;
     } catch (e) { return null; }
@@ -875,6 +878,45 @@ function decodeWasm(ex, rgbaFrames, S) {
   }
 }
 function freePre(ex, pre) { try { if (pre && pre.ptr) ex.skylab_free(pre.ptr, pre.size); } catch (e) {} }
+/* Paint encoded dBZ frames to RGBA in Rust (skylab_paint_frames): the palette lookup and the
+   soft mosaic-edge fade that used to be a 6 × S² JS pixel loop on the main thread (canvasFrom).
+   Returns an array of Uint8ClampedArray RGBA buffers (caller transfers them). */
+function paintWasm(ex, frames, S) {
+  const n = frames.length, P = S * S, dbzSize = n * P, outSize = dbzSize * 4;
+  const dbz = ex.skylab_alloc(dbzSize), out = ex.skylab_alloc(outSize);
+  if (!dbz || !out) {
+    try { if (dbz) ex.skylab_free(dbz, dbzSize); if (out) ex.skylab_free(out, outSize); } catch (e) {}
+    throw new Error('wasm out of memory');
+  }
+  try {
+    const mem = new Uint8Array(ex.memory.buffer, dbz, dbzSize);
+    for (let k = 0; k < n; k++) mem.set(frames[k], k * P);
+    const rc = ex.skylab_paint_frames(dbz, S, n, out);
+    if (rc !== 0) throw new Error('wasm paint failed (' + rc + ')');
+    const buf = ex.memory.buffer, res = [];
+    for (let k = 0; k < n; k++) res.push(new Uint8ClampedArray(buf, out + k * P * 4, P * 4).slice());
+    return res;
+  } finally {
+    try { ex.skylab_free(dbz, dbzSize); } catch (e) {}
+    try { ex.skylab_free(out, outSize); } catch (e) {}
+  }
+}
+/* Encode painted RGBA frames to PNG blobs in the worker (OffscreenCanvas.convertToBlob) so the
+   main thread never touches pixels or the canvas encoder. Returns null when unavailable. */
+async function encodePainted(rgbaFrames, S) {
+  if (!HAS_OFFSCREEN || typeof ImageData === 'undefined') return null;
+  try {
+    const blobs = [];
+    for (const rgba of rgbaFrames) {
+      const cv = new OffscreenCanvas(S, S);
+      const ctx = cv.getContext('2d');
+      if (!ctx || typeof cv.convertToBlob !== 'function') return null;
+      ctx.putImageData(new ImageData(rgba, S, S), 0, 0);
+      blobs.push(await cv.convertToBlob({ type: 'image/png' }));
+    }
+    return blobs;
+  } catch (e) { return null; }
+}
 /* 32 × f32 option block; mirrors the defaults/edge cases of the JS `opt` object exactly.
    o[19..29] = Plan 4 tracking/ETA inputs (track flag, place, radius/thresholds, dt, mosaic geometry). */
 function optBlock(opt, horizon, verify, debug, d) {
@@ -1064,6 +1106,7 @@ async function runNowcast(d) {
     if (out.verify && out.verify.pred) transfer.push(out.verify.pred.buffer, out.verify.truth.buffer);
     transfer.push(out.now.buffer);
     if (out.raw) transfer.push(out.raw);
+    if (out.painted) for (const p of out.painted) { if (p && p.buffer && typeof p.byteLength === 'number') transfer.push(p.buffer); }
     postMessage(out, transfer);
   };
 
@@ -1071,6 +1114,14 @@ async function runNowcast(d) {
     try {
       const out = runWasm(ex, d, frames, pre);
       if (pre) freePre(ex, pre);
+      /* paint the forecast frames (now + horizon) in Rust when the caller wants images; a paint
+         failure must not kill the wasm engine — the main thread keeps its JS canvasFrom fallback */
+      if (d.wantPaint) {
+        try {
+          const rgba = paintWasm(ex, [dec.now, ...out.forecast], S);
+          out.painted = (await encodePainted(rgba, S)) || rgba;
+        } catch (e) { console.warn('[paint]', e && e.message); /* leave out.painted unset */ }
+      }
       finish(out);
       return;
     } catch (e) {

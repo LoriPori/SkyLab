@@ -1,10 +1,12 @@
-import { json } from "../_shared/http.ts";
+import { json, requireCron } from "../_shared/http.ts";
 import { supabase, STORAGE_BUCKET } from "../_shared/supabase.ts";
 import { judge } from "../_shared/gemini.ts";
 import { addStrike } from "../_shared/strikes.ts";
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("method", { status: 405 });
+  const denied = await requireCron(req);
+  if (denied) return denied;
   const today = new Date().toISOString().slice(0, 10);
 
   const { data: existing } = await supabase.from("daily_photos")
@@ -26,8 +28,15 @@ Deno.serve(async (req) => {
 
     const buf = await (await fetch(signed.signedUrl)).arrayBuffer();
     const b64 = toBase64(new Uint8Array(buf));
-    const mime = "image/webp";
+    const mime = p.storage_path.endsWith(".png") ? "image/png"
+      : p.storage_path.endsWith(".jpg") ? "image/jpeg" : "image/webp";
     const verdict = await judge(b64, mime);
+    // Judge unavailable: skip this candidate without rejecting the photo or
+    // striking the user; try the next one or fall back to Wikimedia.
+    if (verdict.error) {
+      console.error("[select] judge unavailable for", p.id, verdict.reason);
+      continue;
+    }
 
     await supabase.from("moderation_log")
       .insert({ photo_id: p.id, stage: "select", model: "gemini-1.5-flash", verdict });

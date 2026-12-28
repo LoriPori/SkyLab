@@ -1,0 +1,30 @@
+25 training stations, 390044 train rows, 203936 select rows
+lead 1 nl15_md200_l20.0: mean LOSO MAE 1.1628 (pooled 1.1636), mean iters 294.8, 0.0s
+lead 1 nl15_md200_l21.0: mean LOSO MAE 1.1624 (pooled 1.1631), mean iters 357.6, 16.5s
+lead 1 nl15_md500_l20.0: mean LOSO MAE 1.1608 (pooled 1.1616), mean iters 339.4, 40.3s
+lead 1 nl15_md500_l21.0: mean LOSO MAE 1.1614 (pooled 1.1621), mean iters 317.5, 39.4s
+lead 1 nl31_md200_l20.0: mean LOSO MAE 1.1580 (pooled 1.1585), mean iters 274.9, 40.3s
+lead 1 nl31_md200_l21.0: mean LOSO MAE 1.1600 (pooled 1.1607), mean iters 216.4, 35.3s
+lead 1 nl31_md500_l20.0: mean LOSO MAE 1.1588 (pooled 1.1595), mean iters 235.6, 36.7s
+lead 1 nl31_md500_l21.0: mean LOSO MAE 1.1585 (pooled 1.1591), mean iters 241.2, 37.2s
+lead 1 nl63_md200_l20.0: mean LOSO MAE 1.1554 (pooled 1.1562), mean iters 229.9, 43.9s
+lead 1 nl63_md200_l21.0: mean LOSO MAE 1.1591 (pooled 1.1603), mean iters 174.0, 37.5s
+lead 1 nl63_md500_l20.0: mean LOSO MAE 1.1576 (pooled 1.1582), mean iters 160.2, 35.4s
+lead 1 nl63_md500_l21.0: mean LOSO MAE 1.1572 (pooled 1.1579), mean iters 163.4, 36.2s
+-> lead 1 selected nl63_md200_l20.0 (1.1554)
+lead 2 nl15_md200_l20.0: mean LOSO MAE 1.2482 (pooled 1.2497), mean iters 264.6, 33.9s
+lead 2 nl15_md200_l21.0: mean LOSO MAE 1.2476 (pooled 1.2492), mean iters 302.0, 37.8s
+lead 2 nl15_md500_l20.0: mean LOSO MAE 1.2474 (pooled 1.2492), mean iters 303.4, 37.6s
+lead 2 nl15_md500_l21.0: mean LOSO MAE 1.2482 (pooled 1.2497), mean iters 282.9, 35.8s
+lead 2 nl31_md200_l20.0: mean LOSO MAE 1.2449 (pooled 1.2465), mean iters 220.6, 35.6s
+lead 2 nl31_md200_l21.0: mean LOSO MAE 1.2448 (pooled 1.2463), mean iters 181.0, 31.6s
+lead 2 nl31_md500_l20.0: mean LOSO MAE 1.2427 (pooled 1.2442), mean iters 216.2, 35.4s
+lead 2 nl31_md500_l21.0: mean LOSO MAE 1.2446 (pooled 1.2465), mean iters 202.4, 33.8s
+lead 2 nl63_md200_l20.0: mean LOSO MAE 1.2413 (pooled 1.2428), mean iters 167.0, 37.0s
+lead 2 nl63_md200_l21.0: mean LOSO MAE 1.2421 (pooled 1.2436), mean iters 168.3, 36.8s
+lead 2 nl63_md500_l20.0: mean LOSO MAE 1.2416 (pooled 1.2433), mean iters 160.7, 36.4s
+lead 2 nl63_md500_l21.0: mean LOSO MAE 1.2395 (pooled 1.2409), mean iters 162.6, 36.6s
+-> lead 2 selected nl63_md500_l21.0 (1.2395)
+lead 1: final fit 230 rounds, sha 0a25c0d31661…
+lead 2: final fit 163 rounds, sha 4c00ae768c07…
+wrote C:\Users\loure\Desktop\skylab\ml\artifacts_2b\config.json

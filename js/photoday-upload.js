@@ -6,8 +6,9 @@
   const NSFW_THRESHOLD = 0.5;
   let model = null, modelLoading = null, openEl = null;
 
-  const loadScript = src => new Promise((res, rej) => {
+  const loadScript = (src, integrity) => new Promise((res, rej) => {
     const s = document.createElement('script'); s.src = src; s.async = true;
+    if (integrity) { s.integrity = integrity; s.crossOrigin = 'anonymous'; }
     s.onload = res; s.onerror = () => { s.remove(); rej(new Error('load ' + src)); };
     document.head.appendChild(s);
   });
@@ -23,8 +24,10 @@
       return modelLoading;
     }
     modelLoading = (async () => {
-      if(!window.tf) await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js');
-      if(!window.nsfwjs) await loadScript('https://cdn.jsdelivr.net/npm/nsfwjs@2.4.2/dist/nsfwjs.min.js');
+      if(!window.tf) await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js',
+        'sha384-xc4sZTUOM2obsQR75Be0zGbt7Gb6mOVFJN4yBm30Xn0YQLDWIY+yrtFmLmIank6w');
+      if(!window.nsfwjs) await loadScript('https://cdn.jsdelivr.net/npm/nsfwjs@2.4.2/dist/nsfwjs.min.js',
+        'sha384-UNkr/FYUNN09PGfbBsfDOiD5ji8GMoWCNSLXL6mSlJ5N2PgXxaprH5zAisHyp2c6');
       model = await window.nsfwjs.load();
       return model;
     })().catch(e => { modelLoading = null; throw e; });
@@ -61,6 +64,7 @@
     rate_limited:['You can only upload 1 photo per 24 hours.','Só podes enviar 1 foto a cada 24 horas.'],
     flagged:['This photo was rejected by content moderation.','Esta foto foi rejeitada pela moderação de conteúdo.'],
     no_file:['No file chosen.','Nenhum ficheiro escolhido.'], too_large:['Image is too large (max 20 MB).','A imagem é demasiado grande (máx. 20 MB).'],
+    bad_image:['Invalid image format. Please choose a JPEG, PNG or WebP image.','Formato de imagem inválido. Escolhe uma imagem JPEG, PNG ou WebP.'],
     nsfw_detected:['This image looks inappropriate and was blocked on your device.','Esta imagem parece inapropriada e foi bloqueada no teu dispositivo.'],
     not_logged_in:['Sign in to upload.','Inicia sessão para enviar.'], unauthorized:['Sign in to upload.','Inicia sessão para enviar.'],
     "invalid JWT":['Server rejected the session token. Please sign out and sign in again.','O servidor rejeitou a sessão. Termina sessão e inicia-a de novo.'],

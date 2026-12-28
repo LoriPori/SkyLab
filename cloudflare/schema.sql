@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS users (
     password_salt TEXT,                              -- Salt criptográfico gerado, NULL se conta Google pura
     google_id TEXT UNIQUE,                           -- ID Google OAuth (sub), NULL se conta Email pura
     auth_provider TEXT NOT NULL DEFAULT 'email',     -- 'email', 'google' ou 'both'
+    email_verified INTEGER NOT NULL DEFAULT 0,       -- 1 após confirmação do código ou Google OAuth
     avatar_url TEXT,                                 -- URL do avatar/foto se existir
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP

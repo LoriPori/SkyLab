@@ -111,15 +111,17 @@ function makeMain(opts) {
    work (loadMosaic/decode) would throw */
 const A = makeMain({ offscreen: true });
 assert(typeof A.ctx.document === 'undefined', 'main context has no document (no main-thread canvas possible)');
-const ra = await A.NC.forecast({ lat: 38.72, lon: -9.14, grid: 2, z: 7, horizon: 2, verify: false, onStage: (s, a, b) => A.stages.push([s, a, b]) });
+const ra = await A.NC.forecast({ lat: 38.72, lon: -9.14, grid: 2, z: 7, horizon: 2, verify: false, paint: true, onStage: (s, a, b) => A.stages.push([s, a, b]) });
 assert(ra.ok === true, `offscreen path: forecast ok (${ra.ok ? 'ok' : ra.why})`);
 assert(ra.S === 512 && ra.steps.length === 3, `offscreen path: steps = now + 2 forecast (S ${ra.S}, steps ${ra.steps.length})`);
+assert(ra.steps.every(s => s.paint instanceof Uint8ClampedArray && s.paint.length === 512 * 512 * 4), 'offscreen path: every step carries the Rust-painted RGBA frame');
 const wetPx = ra.steps[0].dbz.reduce((a, v) => a + (v === 26 ? 1 : 0), 0);
 assert(ra.steps[0].dbz instanceof Uint8Array && ra.steps[0].dbz.length === 512 * 512 && wetPx > 0 && wetPx < 512 * 512, `step 0 is the decoded newest frame (${wetPx} wet px)`);
 assert(Math.abs(ra.wet - wetPx / (512 * 512)) < 1e-9 && ra.max === 15 && ra.unknown === 0, `decode summary carried (wet ${ra.wet.toFixed(4)}, max ${ra.max}, unknown ${ra.unknown})`);
 assert(ra.motion && ra.motion.nValid > 0, `optical flow ran (nValid ${ra.motion && ra.motion.nValid})`);
 assert(Array.isArray(ra.tracks) && Array.isArray(ra.alerts), 'tracks/alerts arrays present');
 assert(A.seen[0].type === 'caps' && A.seen[1].tiles && !A.seen[1].rgba, 'main sent caps then a tiles request (no RGBA upload)');
+assert(A.seen[1].wantPaint === true, 'radar requests painted forecast frames');
 assert(A.seen[1].tiles.ids.length === 6 && A.seen[1].tiles.base && A.seen[1].tiles.grid === 2, 'tile spec carries ids/grid/base');
 const st = A.stages.map(x => x[0]);
 assert(st[0] === 'frames' && st.includes('tiles') && st[st.length - 1] === 'flow', `stage sequence frames → tiles → flow (${st.join(',')})`);
@@ -128,7 +130,7 @@ assert(ra.raw === null, 'raw stays null unless wantRaw is set');
 
 /* B: fallback path — worker has no OffscreenCanvas → main builds the mosaic and transfers RGBA */
 const B = makeMain({ offscreen: false, mainCanvas: true });
-const rb = await B.NC.forecast({ lat: 38.72, lon: -9.14, grid: 2, z: 7, horizon: 2, verify: false });
+const rb = await B.NC.forecast({ lat: 38.72, lon: -9.14, grid: 2, z: 7, horizon: 2, verify: false, paint: true });
 assert(rb.ok === true, `fallback path: forecast ok (${rb.ok ? 'ok' : rb.why})`);
 assert(B.seen[0].type === 'caps' && B.seen[1].rgba && B.seen[1].rgba.length === 6 && !B.seen[1].tiles, 'fallback sent RGBA frames, no tile spec');
 const wetPx2 = rb.steps[0].dbz.reduce((a, v) => a + (v === 26 ? 1 : 0), 0);

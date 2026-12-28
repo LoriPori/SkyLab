@@ -31,7 +31,13 @@ Everything below uses the free tier. Replace every `<placeholder>` with your own
 ```bash
 mkdir skylab-worker && cd skylab-worker
 cp /path/to/worker.js ./worker.js
+cp /path/to/storm.js ./storm.js
+cp /path/to/nowcast_wasm.wasm ./nowcast_wasm.wasm
 ```
+
+`storm.js` is the server-side storm-cell tracker (the same Rust nowcast engine as the browser,
+compiled to `nowcast_wasm.wasm`) used by the cron trigger for storm push alerts. `wrangler.toml`
+imports it with a `CompiledWasm` rule (see step 3).
 
 ## 2. Create the D1 database
 
@@ -102,6 +108,12 @@ CREATE TABLE IF NOT EXISTS push_subs (
   last_alert INTEGER
 );
 
+-- Per-device cooldown for server-side storm-cell push alerts (Plan 4 Phase 2)
+CREATE TABLE IF NOT EXISTS push_storm_seen (
+  endpoint TEXT PRIMARY KEY,
+  ts INTEGER NOT NULL
+);
+
 -- Security layer
 CREATE TABLE IF NOT EXISTS sec_rate (
   key TEXT PRIMARY KEY,
@@ -143,9 +155,10 @@ Schema changes ship as idempotent SQL files in `cloudflare/migrations/`. On an e
 
 ```bash
 wrangler d1 execute skylab-db --remote --file=migrations/0001_user_prefs.sql
+wrangler d1 execute skylab-db --remote --file=migrations/0002_push_storm.sql
 ```
 
-`0001_user_prefs.sql` creates `user_prefs` (the table that stores each user's synced preferences as one CRDT document under key `_crdt`). The worker also runs the same `CREATE TABLE IF NOT EXISTS` automatically on the first `/api/prefs` request, so a database created from an older schema — or a fresh one — repairs itself without a manual step. Deploying a new worker never deletes D1 data: rows live in the D1 database, not in the Worker.
+`0001_user_prefs.sql` creates `user_prefs` (the table that stores each user's synced preferences as one CRDT document under key `_crdt`). The worker also runs the same `CREATE TABLE IF NOT EXISTS` automatically on the first `/api/prefs` request, so a database created from an older schema — or a fresh one — repairs itself without a manual step. `0002_push_storm.sql` creates `push_storm_seen`, the 30-minute per-device cooldown for server-side storm alerts; the worker also creates it lazily on the first cron storm scan. Deploying a new worker never deletes D1 data: rows live in the D1 database, not in the Worker.
 
 Verify what is stored for a user:
 
@@ -158,18 +171,27 @@ wrangler d1 execute skylab-db --remote --command "SELECT user_id, key, length(va
 ```toml
 name = "<your-worker-name>"
 main = "worker.js"
-compatibility_date = "2025-01-01"
+compatibility_date = "2026-09-30"
 
 [[d1_databases]]
 binding = "DB"                      # must be exactly "DB"
 database_name = "skylab-db"
 database_id = "<your-database-id>"
 
+[[rules]]
+type = "CompiledWasm"
+globs = ["**/*.wasm"]
+fallthrough = true
+
 [triggers]
-crons = ["*/30 * * * *"]            # push notifications + database cleanup
+crons = ["*/10 * * * *"]            # storm scan every 10 min; weather push/journal + cleanup on the half hour
+
+[vars]
+SITE_URL = "https://<your-username>.github.io/SkyLab/"
+WORKER_ORIGIN = "https://<your-worker-name>.<your-subdomain>.workers.dev"
 ```
 
-The cron trigger is required: it sends the weather notifications and purges expired sessions, codes and security events.
+The cron trigger is required: it runs the storm-cell scan every 10 minutes (fetching radar tiles through the worker's own cached `/rv/` proxy, using `WORKER_ORIGIN`), sends the weather push on the half hour and purges expired sessions, codes and security events. If `WORKER_ORIGIN` is unset the storm scan falls back to RainViewer's tile host directly.
 
 ## 4. Set the allowed origins
 
@@ -222,6 +244,7 @@ Without these, sign-up fails with a "could not send verification email" error.
 | `VAPID_PUBLIC` | variable | Public key, base64url |
 | `VAPID_SUBJECT` | variable | `mailto:<your-email>` |
 | `SITE_URL` | variable | URL opened when a notification is clicked |
+| `WORKER_ORIGIN` | variable | Your worker's own origin (e.g. `https://<name>.<subdomain>.workers.dev`); the cron storm scan fetches `/rv/` tiles through it to share the edge cache. Optional — direct RainViewer is used when unset. |
 
 Generate a VAPID key pair with this one-off script (`node vapid.mjs`):
 
@@ -241,6 +264,8 @@ console.log('VAPID_PRIVATE_JWK =', JSON.stringify(jwk));
 | `TURNSTILE_SECRET` | secret | Enables Cloudflare Turnstile on sign-up and sign-in |
 | `ALERT_WEBHOOK` | variable | Where security alerts go: an `https://ntfy.sh/<topic>` URL, a Discord webhook or a Slack webhook |
 | `TRUSTED_IPS` | secret | Comma-separated IPs exempt from honeypots and bans (put your own here; set with `wrangler secret put TRUSTED_IPS`, never commit it) |
+| `CRON_SECRET` | secret (Supabase + GitHub Actions) | Shared `x-cron-secret` header required by the scheduled photoday Edge Functions (`photoday-cleanup`, `photoday-select-daily`, `photoday-wikimedia`). Set the same value in Supabase secrets and as the `CRON_SECRET` GitHub Actions secret; admin calls fail closed if missing. |
+| `ALLOW_LOCAL_ORIGINS` | variable | Set to `1` to allow `http://localhost:*` / `127.0.0.1:5500` CORS origins during local development; leave unset in production. |
 | `TRIPWIRE_LOCKDOWN` | variable | Set to `1` to let distributed-attack tripwires trigger a full lockdown. Off by default, because it can be abused as a denial-of-service lever. |
 | `LOCKDOWN` | variable | Set to `1` to lock the whole system manually |
 | `DEBUG_ROUTES` | variable | Set to `1` to enable the `/gibs-layer` diagnostic route. Leave unset in production. |

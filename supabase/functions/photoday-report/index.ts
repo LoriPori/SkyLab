@@ -2,6 +2,7 @@ import { corsHeaders, json, requireUser } from "../_shared/http.ts";
 import { supabase } from "../_shared/supabase.ts";
 
 const VALID = new Set(["nsfw","not_weather","spam","copyright","other"]);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -13,13 +14,14 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch { return json({ error: "bad_request" }, 400); }
   const photo_id = String(body?.photo_id || "");
   const reason = String(body?.reason || "");
-  if (!photo_id || !VALID.has(reason)) return json({ error: "bad_request" }, 400);
+  if (!UUID.test(photo_id) || !VALID.has(reason)) return json({ error: "bad_request" }, 400);
 
   const { error: insErr } = await supabase.from("photo_reports")
     .insert({ photo_id, reporter_id: u.id, reason });
   if (insErr) {
     if (insErr.code === "23505") return json({ ok: true, duplicate: true });
-    return json({ error: insErr.message }, 500);
+    console.error("[photoday-report]", insErr.message);
+    return json({ error: "db_failed" }, 500);
   }
 
   const { count } = await supabase.from("photo_reports")

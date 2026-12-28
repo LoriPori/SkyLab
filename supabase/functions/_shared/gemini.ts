@@ -74,12 +74,20 @@ If you are unsure, default to safe=true. Do not hallucinate inappropriate conten
     return { safe: Boolean(parsed.safe), reason: String(parsed.reason || "ok") };
   } catch (e: any) {
     console.error("[gemini] Crash:", e.message);
-    // Fail-open so transient API issues don't ban users
+    // Fail-open only means "queue for daily selection" (no strike). The selection
+    // judge fails closed, so unreviewed uploads are never published.
     return { safe: true, reason: "api_error_fallback" };
   }
 }
 
-export type JudgeVerdict = { safe: boolean; weather_relevant: boolean; quality: number; reason: string };
+export type JudgeVerdict = {
+  safe: boolean;
+  weather_relevant: boolean;
+  quality: number;
+  reason: string;
+  // true = the judge could not run; never publish, and never penalise the user.
+  error?: boolean;
+};
 
 export async function judge(b64: string, mime: string): Promise<JudgeVerdict> {
   const prompt = `You are a content and quality judge for a weather-education app.
@@ -97,7 +105,7 @@ Reject (weather_relevant=false) for: photos where the sky/atmosphere is not the 
     let text = candidate?.content?.parts?.[0]?.text ?? "{}";
     text = text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
     if (!text) {
-      return { safe: true, weather_relevant: true, quality: 5, reason: "empty_response_fallback" };
+      return { safe: false, weather_relevant: false, quality: 0, reason: "empty_response_fallback", error: true };
     }
     const p = JSON.parse(text);
     return {
@@ -108,8 +116,8 @@ Reject (weather_relevant=false) for: photos where the sky/atmosphere is not the 
     };
   } catch (e) {
     console.error("[gemini:judge] Crash:", e);
-    // Fail-open: transient API issues must NOT strike users.
-    // quality=6 passes the >=5 selection gate.
-    return { safe: true, weather_relevant: true, quality: 6, reason: "judge_error_fallback" };
+    // Fail closed for publishing: an unreviewed photo must never become today's pick.
+    // The caller checks `error` and skips it without rejecting or striking the user.
+    return { safe: false, weather_relevant: false, quality: 0, reason: "judge_error_fallback", error: true };
   }
 }

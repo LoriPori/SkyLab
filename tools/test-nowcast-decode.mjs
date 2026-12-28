@@ -1,7 +1,9 @@
-/* Skylab · tools/test-nowcast-decode.mjs — Node parity test for skylab_decode_frames (ABI 3).
+/* Skylab · tools/test-nowcast-decode.mjs — Node parity test for skylab_decode_frames (ABI 3) and
+   skylab_paint_frames (ABI 4).
    Usage: node tools/test-nowcast-decode.mjs
    Compares the Rust/wasm RGBA → dBZ decode against the reference JS decode() in js/nowcast.js
-   (loaded in a VM context) on palette frames, canvas-premultiply jitter, noise and the stats. */
+   (loaded in a VM context) on palette frames, canvas-premultiply jitter, noise and the stats, and
+   compares the Rust frame painter against the reference canvasFrom() pixel loop. */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -96,7 +98,44 @@ try {
     let diff = 0; for (let i = 0; i < P; i++) if (got[i] !== ref[1].dbz[i]) diff++;
     assert(rc2 === 0 && diff === 0, `single-frame call with stats_ptr=0 decodes identically (${diff} diffs)`);
   } finally { ex.skylab_free(one, P); }
-  assert(ex.skylab_abi() === 3, 'ABI version is 3');
+  assert(ex.skylab_abi() === 4, 'ABI version is 4');
+
+  /* ---- skylab_paint_frames parity with the reference canvasFrom() loop ---- */
+  const palRgba = NC.palette.map(hex);
+  function refPaint(dbz, S) {
+    const out = new Uint8ClampedArray(S * S * 4), fade = Math.max(4, S * 0.055);
+    for (let y = 0; y < S; y++) {
+      const edgeY = Math.min(y, S - 1 - y) / fade;
+      for (let x = 0; x < S; x++) {
+        const v = dbz[y * S + x];
+        if (!v) continue;
+        const [r, g, b, a] = palRgba[v - 1], p = (y * S + x) * 4;
+        out[p] = r; out[p + 1] = g; out[p + 2] = b;
+        const edge = Math.min(edgeY, Math.min(x, S - 1 - x) / fade);
+        out[p + 3] = Math.round(a * Math.min(1, Math.max(0, edge * 1.35)));
+      }
+    }
+    return out;
+  }
+  const paintIn = [ref[0].dbz, ref[1].dbz, ref[2].dbz];
+  const pInPtr = ex.skylab_alloc(n * P), pOutPtr = ex.skylab_alloc(n * P * 4);
+  try {
+    const pm = new Uint8Array(ex.memory.buffer, pInPtr, n * P);
+    paintIn.forEach((f, k) => pm.set(f, k * P));
+    /* dirty the output first: paint must overwrite every byte, including transparent pixels */
+    new Uint8Array(ex.memory.buffer, pOutPtr, n * P * 4).fill(0xee);
+    const rp = ex.skylab_paint_frames(pInPtr, S, n, pOutPtr);
+    assert(rp === 0, `skylab_paint_frames returns 0 (${rp})`);
+    const got = new Uint8Array(ex.memory.buffer, pOutPtr, n * P * 4);
+    for (let k = 0; k < n; k++) {
+      const want = refPaint(paintIn[k], S);
+      let diff = 0;
+      for (let i = 0; i < P * 4; i++) if (got[k * P * 4 + i] !== want[i]) diff++;
+      assert(diff === 0, `paint frame ${k} (${names[k]}): RGBA identical to reference canvasFrom (${diff} diffs)`);
+    }
+  } finally {
+    ex.skylab_free(pInPtr, n * P); ex.skylab_free(pOutPtr, n * P * 4);
+  }
 } finally {
   ex.skylab_free(rgbaPtr, rgbaBytes); ex.skylab_free(outPtr, n * P); ex.skylab_free(statsPtr, n * 16);
 }

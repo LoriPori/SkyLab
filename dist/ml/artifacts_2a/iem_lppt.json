@@ -1,0 +1,39 @@
+{
+ "generated_at": "2026-12-25T22:24:34Z",
+ "station": "LPPT \u2014 Lisboa Portela (IEM ASOS network PT__ASOS)",
+ "source": "Iowa Environmental Mesonet ASOS archive (NOAA/NWS routine METARs, report_type=3)",
+ "url": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py",
+ "licence": "NOAA/NWS METAR data, US Government public domain; cite NOAA/NWS and IEM",
+ "conversions": {
+  "temperature": "(tmpf - 32) * 5/9, rounded to 0.1 C",
+  "dew_point_temperature": "(dwpf - 32) * 5/9, rounded to 0.1 C",
+  "relative_humidity": "100 * exp(17.625*Td/(243.04+Td) - 17.625*T/(243.04+T)), clipped 0..100",
+  "wind_speed": "sknt * 0.514444 (knots to m/s)",
+  "pressure": "alti * 33.86389 (inHg to hPa); mslp is empty in the IEM feed"
+ },
+ "caveat": "METAR temperatures are whole degrees Celsius (1 C resolution)",
+ "rows": 26063,
+ "first": "2024-01-01 00:00:00",
+ "last": "2026-12-25 22:00:00",
+ "written": [],
+ "coverage": {
+  "2024": {
+   "rows": 8784,
+   "hours": 8784,
+   "days": 366,
+   "hpd": 24.0
+  },
+  "2025": {
+   "rows": 8691,
+   "hours": 8688,
+   "days": 365,
+   "hpd": 23.8
+  },
+  "2026": {
+   "rows": 8588,
+   "hours": 8491,
+   "days": 355,
+   "hpd": 23.92
+  }
+ }
+}

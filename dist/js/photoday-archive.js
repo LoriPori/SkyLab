@@ -1,0 +1,17 @@
+(function(){"use strict";const a=t=>String(t||"").replace(/[&<>"']/g,e=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[e]),c=document.body&&document.body.dataset.page==="photoday-archive",s="lang";function p(){try{let t=localStorage.getItem(s);try{t=JSON.parse(t)}catch{}return t==="pt"||t==="en"?t:"en"}catch{return"en"}}let n=p();const o=(t,e)=>n==="pt"?e:t;function d(t){if(!t)return"";try{const e=new Date(String(t).length<=10?t+"T12:00:00":t);return isNaN(e)?String(t):e.toLocaleDateString(n==="pt"?"pt-PT":"en",{day:"numeric",month:"short",year:"numeric"})}catch{return String(t)}}function l(){c&&(document.querySelectorAll("[data-en][data-pt]").forEach(t=>{t.textContent=t.getAttribute(n==="pt"?"data-pt":"data-en")}),document.querySelectorAll("[data-en-aria][data-pt-aria]").forEach(t=>{t.setAttribute("aria-label",t.getAttribute(n==="pt"?"data-pt-aria":"data-en-aria"))}),document.documentElement.lang=n,document.title=o("Skylab \xB7 Photo of the Day archive","Skylab \xB7 Arquivo da Foto do Dia"),document.querySelectorAll("[data-archive-lang]").forEach(t=>{t.setAttribute("aria-pressed",String(t.dataset.archiveLang===n))}))}function h(t){const e=t==="pt"?"pt":"en";if(e===n){l();return}n=e;try{localStorage.setItem(s,JSON.stringify(n))}catch{}l(),c&&i()}async function i(){const t=document.getElementById("photoday-archive-grid");if(!t)return;if(!window.SkyLabPhoto){t.textContent=o("Archive unavailable.","Arquivo indispon\xEDvel.");return}if(await window.SkyLabPhoto.load(),!window.SkyLabPhoto.data&&navigator.onLine===!1){t.innerHTML=`<div class="pd-empty-state"><h3>${a(o("You appear to be offline","Pareces estar sem liga\xE7\xE3o"))}</h3><p>${a(o("The photo archive needs a connection the first time you open it.","O arquivo de fotos precisa de liga\xE7\xE3o na primeira vez que o abres."))}</p></div>`;return}const e=window.SkyLabPhoto.archive();if(!e.length){t.innerHTML=`
+        <div class="pd-empty-state">
+          <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.6; margin-bottom: 16px;">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <polyline points="21 15 16 10 5 21"></polyline>
+          </svg>
+          <h3>${a(o("No archived photos yet","Ainda n\xE3o h\xE1 fotos arquivadas"))}</h3>
+          <p>${a(o("The first Photo of the Day is live on the homepage. Check back tomorrow to see it here.","A primeira Foto do Dia est\xE1 na p\xE1gina inicial. Volta amanh\xE3 para a ver aqui."))}</p>
+          <a href="../" class="pd-back-btn" style="margin-top: 16px;">${a(o("Go to Homepage","Ir para a p\xE1gina inicial"))}</a>
+        </div>
+      `;return}t.innerHTML=e.map(r=>`
+      <a class="photoday-archive__item" href="${a(r.thumb)}" target="_blank" rel="noopener" aria-label="${a(d(r.date))}">
+        <img src="${a(r.thumb)}" alt="${a(o("Photo of the Day","Foto do Dia")+" \xB7 "+d(r.date))}" loading="lazy" decoding="async">
+        <span>${a(d(r.date))}</span>
+      </a>
+    `).join("")}c&&(l(),document.addEventListener("click",t=>{const e=t.target.closest&&t.target.closest("[data-archive-lang]");e&&h(e.dataset.archiveLang)}),document.readyState==="loading"?document.addEventListener("DOMContentLoaded",i,{once:!0}):i()),window.PhotodayArchive={mount:i,setLang:h,get lang(){return n}}})();

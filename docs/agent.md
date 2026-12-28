@@ -65,14 +65,17 @@ exactly your change.
 - Don't cache DOM lookups at module load for nodes created later (e.g. `#orb`) — M4.
 - `extras` is reassigned in `loadExtras`; mutate fields to preserve `station` — M3.
 - Avatar URLs go into CSS `url()` — escape or use `img.src` — L18.
-- `rust/nowcast` ABI is **3**: 32-float opts block + `tracks`/`alerts` buffers + `skylab_decode_frames`; bump `skylab_abi()` and `WASM_ABI` together.
-- `skylab_alloc` returns **uninitialised** memory — any wasm output buffer must be fully written (see `decode.rs` zero-fill) or read only up to the count written.
+- `rust/nowcast` ABI is **4**: 32-float opts block + `tracks`/`alerts` buffers + `skylab_decode_frames` + `skylab_paint_frames`; bump `skylab_abi()` and `WASM_ABI` together (and `STORM_WASM_ABI` in `cloudflare/storm.js`).
+- `skylab_alloc` returns **uninitialised** memory — any wasm output buffer must be fully written (see `decode.rs` zero-fill / `paint.rs`) or read only up to the count written.
 - Worker error replies must include the request `id` (`postMessage({id, error})`), or `call()` in `nowcast.js` waits for the 90 s timeout.
 - Nowcast mosaic/decode run in the worker: `NC.forecast` sends a tile spec (`tiles`) when the worker supports OffscreenCanvas, otherwise transfers RGBA buffers (`rgba`); `frames` is the legacy pre-encoded path. Stage progress arrives as `{type:'stage', id, stage, done, total}`.
+- Forecast-frame painting runs in Rust (`skylab_paint_frames`) only when the request sets `wantPaint` (`NC.forecast({paint:true})`, used by the radar); the reply's `painted` frames are PNG Blobs (worker OffscreenCanvas) or RGBA buffers (transferred). `NC.frameURL()` drops `step.paint` after making the URL; `canvasFrom()` is the JS-engine fallback only.
+- `cloudflare/nowcast_wasm.wasm` is a copy of `js/nowcast_wasm.wasm` used by the cron worker's server-side storm tracker (`cloudflare/storm.js`, imported via the `CompiledWasm` rule); `npm run build:wasm` writes both and `tools/test-storm-server.mjs` asserts they are byte-identical.
+- Worker cron is `*/10 * * * *`; `scheduled()` gates the weather push / journal jobs on `minute % 30 === 0` and runs the storm scan every 10 min. The storm scan fetches tiles through `WORKER_ORIGIN + /rv/...` (shared edge cache + RainViewer retry) and stores a 30-minute per-device cooldown in `push_storm_seen` (auto-created; no ALTER migration).
 - Nowcast tracker coordinates are **L0 (S/2) pixels**; full-res S px = 2×L0, and cell radius uses `res.kmPerPx`.
 - `rust/wind` wasm URL is resolved from `js/wind_engine.js`'s own script URL — don't hardcode `location.href`.
 - `windColour()` must confirm `WindEngine.setGrid(currentGrid)` before wasm tiles; otherwise fall back to the JS loop.
-- Rebuild wasm with `npm run build:wasm` (needs `cargo` on PATH) and bump `sw.js` cache when `js/*` or wasm changes.
+- Rebuild wasm with `npm run build:wasm` (needs `cargo` on PATH; writes `js/nowcast_wasm.wasm`, `js/wind_wasm.wasm` and `cloudflare/nowcast_wasm.wasm`) and bump `sw.js` cache when `js/*` or wasm changes.
 
 ## Definition of done
 - `node --check` passes for every touched JS file.

@@ -19,15 +19,18 @@
 //!
 //! Plus `skylab_decode_frames` (ABI 3): RainViewer RGBA frames → encoded dBZ bytes, so the
 //! worker can decode radar tiles straight into linear memory and hand the pointer to
-//! `skylab_nowcast` without any per-pixel work on the JS main thread.
+//! `skylab_nowcast` without any per-pixel work on the JS main thread, and
+//! `skylab_paint_frames` (ABI 4): encoded dBZ frames → RGBA with the radar palette + soft mosaic
+//! edges, moving forecast-frame painting off the main thread too.
 //!
-//! `skylab_abi()` returns the ABI version (3); the JS loader refuses any other value.
+//! `skylab_abi()` returns the ABI version (4); the JS loader refuses any other value.
 
 mod advect;
 mod decode;
 mod image;
 mod motion;
 mod objects;
+mod paint;
 mod track;
 mod verify;
 
@@ -55,6 +58,21 @@ fn now_ms() -> f64 {
 #[cfg(not(target_arch = "wasm32"))]
 fn now_ms() -> f64 {
     0.0
+}
+
+/// Upper bounds for untrusted FFI inputs. Every exported function validates its
+/// dimensions and uses checked arithmetic before constructing slices, so a forged
+/// or corrupted call can never wrap a length and cause an out-of-bounds access.
+const MAX_ALLOC: usize = 64 * 1024 * 1024; // 64 MiB
+const MAX_S: usize = 1024;
+const MAX_N: usize = 64;
+
+fn checked_layout(size: usize) -> Option<Layout> {
+    let size = if size == 0 { 1 } else { size }; // preserve 1-byte allocation for size 0
+    if size > MAX_ALLOC {
+        return None;
+    }
+    Layout::from_size_align(size, 8).ok()
 }
 
 /// Engine options (the `DEF` object of the JS worker, overridden per request).
@@ -245,14 +263,16 @@ fn write_scores(dst: &mut [f32], base: usize, sc: &Scores) {
 /// ABI version. Bump whenever the buffer layout below changes.
 #[no_mangle]
 pub extern "C" fn skylab_abi() -> u32 {
-    3
+    4
 }
 
 /// Allocate `size` bytes (8-byte aligned) in linear memory. Returns 0 on failure.
 #[no_mangle]
 pub extern "C" fn skylab_alloc(size: u32) -> u32 {
-    let size = if size == 0 { 1 } else { size } as usize;
-    unsafe { alloc(Layout::from_size_align_unchecked(size, 8)) as u32 }
+    match checked_layout(size as usize) {
+        Some(layout) => unsafe { alloc(layout) as u32 },
+        None => 0,
+    }
 }
 
 /// Free a buffer previously returned by `skylab_alloc` (same size!).
@@ -261,8 +281,9 @@ pub extern "C" fn skylab_free(ptr: u32, size: u32) {
     if ptr == 0 {
         return;
     }
-    let size = if size == 0 { 1 } else { size } as usize;
-    unsafe { dealloc(ptr as *mut u8, Layout::from_size_align_unchecked(size, 8)) };
+    if let Some(layout) = checked_layout(size as usize) {
+        unsafe { dealloc(ptr as *mut u8, layout) };
+    }
 }
 
 /// Decode RGBA radar frames (RainViewer Universal Blue) into encoded dBZ bytes.
@@ -284,21 +305,57 @@ pub extern "C" fn skylab_decode_frames(
 ) -> u32 {
     let s = s_in as usize;
     let n = n_in as usize;
-    if s < 16 || n == 0 {
+    if s < 16 || s > MAX_S || n == 0 || n > MAX_N {
         return 1;
     }
     if rgba_ptr == 0 || out_ptr == 0 {
         return 2;
     }
-    let p = s * s;
-    let rgba = unsafe { std::slice::from_raw_parts(rgba_ptr as *const u8, n * p * 4) };
-    let out = unsafe { std::slice::from_raw_parts_mut(out_ptr as *mut u8, n * p) };
+    let Some(p) = s.checked_mul(s) else { return 1 };
+    let Some(px) = p.checked_mul(n) else { return 1 };
+    let Some(rgba_len) = px.checked_mul(4) else { return 1 };
+    if rgba_len > MAX_ALLOC || px > MAX_ALLOC {
+        return 1;
+    }
+    let rgba = unsafe { std::slice::from_raw_parts(rgba_ptr as *const u8, rgba_len) };
+    let out = unsafe { std::slice::from_raw_parts_mut(out_ptr as *mut u8, px) };
     let stats = if stats_ptr != 0 {
-        Some(unsafe { std::slice::from_raw_parts_mut(stats_ptr as *mut f32, n * 4) })
+        let Some(stats_len) = n.checked_mul(4) else { return 1 };
+        Some(unsafe { std::slice::from_raw_parts_mut(stats_ptr as *mut f32, stats_len) })
     } else {
         None
     };
     decode::decode_frames(rgba, s, n, out, stats);
+    0
+}
+
+/// Paint encoded dBZ frames to RGBA with the radar palette and soft mosaic edges (ABI 4).
+///
+/// Inputs in linear memory:
+///   · `dbz_ptr`: `n × S × S` bytes — encoded frames (0 = no echo, byte = dBZ + 11)
+/// Output:
+///   · `out_ptr`: `n × S × S × 4` bytes RGBA — fully written (no echo → transparent black)
+///
+/// Returns 0 on success, 1 when the inputs are too small, 2 when a buffer is missing.
+#[no_mangle]
+pub extern "C" fn skylab_paint_frames(dbz_ptr: u32, s_in: u32, n_in: u32, out_ptr: u32) -> u32 {
+    let s = s_in as usize;
+    let n = n_in as usize;
+    if s < 16 || s > MAX_S || n == 0 || n > MAX_N {
+        return 1;
+    }
+    if dbz_ptr == 0 || out_ptr == 0 {
+        return 2;
+    }
+    let Some(p) = s.checked_mul(s) else { return 1 };
+    let Some(px) = p.checked_mul(n) else { return 1 };
+    let Some(out_len) = px.checked_mul(4) else { return 1 };
+    if px > MAX_ALLOC || out_len > MAX_ALLOC {
+        return 1;
+    }
+    let dbz = unsafe { std::slice::from_raw_parts(dbz_ptr as *const u8, px) };
+    let out = unsafe { std::slice::from_raw_parts_mut(out_ptr as *mut u8, out_len) };
+    paint::paint_frames(dbz, s, n, out);
     0
 }
 
@@ -343,7 +400,7 @@ pub extern "C" fn skylab_nowcast(
     let t0 = now_ms();
     let s = s_in as usize;
     let n = n_in as usize;
-    if s < 64 || n < 3 {
+    if s < 64 || s > MAX_S || n < 3 || n > MAX_N {
         return 1;
     }
     if frames_ptr == 0 || opts_ptr == 0 || stats_ptr == 0 || u_ptr == 0 || v_ptr == 0
@@ -351,9 +408,17 @@ pub extern "C" fn skylab_nowcast(
     {
         return 2;
     }
-    let p = s * s;
+    let Some(p) = s.checked_mul(s) else { return 1 };
+    let Some(raw_len) = p.checked_mul(n) else { return 1 };
+    if raw_len > MAX_ALLOC {
+        return 1;
+    }
     let opt = parse_opts(unsafe { std::slice::from_raw_parts(opts_ptr as *const f32, 32) });
     let horizon = opt.horizon;
+    let Some(fc_len) = horizon.checked_mul(p) else { return 1 };
+    if fc_len > MAX_ALLOC {
+        return 1;
+    }
 
     // ---- inputs ----
     let raw = unsafe { std::slice::from_raw_parts(frames_ptr as *const u8, n * p) };
@@ -499,7 +564,10 @@ pub extern "C" fn skylab_nowcast(
     stats[22] = n_tracks as f32;
     stats[23] = n_alerts as f32;
 
-    let gl = sl.gw * sl.gh;
+    let Some(gl) = sl.gw.checked_mul(sl.gh) else { return 1 };
+    if gl > MAX_ALLOC / 4 {
+        return 1;
+    }
     unsafe {
         let u = std::slice::from_raw_parts_mut(u_ptr as *mut f32, gl);
         u.copy_from_slice(&sl.u);

@@ -44,7 +44,8 @@ function tsEnsure(tries){
       tsWidgetId = window.turnstile.render(box, {
         sitekey: AUTH_CONFIG.turnstileSiteKey,
         theme: 'auto',
-        size: 'flexible'
+        size: 'flexible',
+        action: 'auth_form'
       });
     }
   }

@@ -1,4 +1,4 @@
-import { json } from "../_shared/http.ts";
+import { json, requireCron } from "../_shared/http.ts";
 import { supabase } from "../_shared/supabase.ts";
 
 const CATEGORIES = [
@@ -33,6 +33,8 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") {
     return new Response("method", { status: 405 });
   }
+  const denied = await requireCron(req);
+  if (denied) return denied;
 
   const shuffled = [...CATEGORIES].sort(() => Math.random() - 0.5);
   let totalAdded = 0;

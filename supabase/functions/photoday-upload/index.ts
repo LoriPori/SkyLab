@@ -1,6 +1,7 @@
 import { corsHeaders, json, requireUser } from "../_shared/http.ts";
 import { supabase, STORAGE_BUCKET } from "../_shared/supabase.ts";
 import { moderate } from "../_shared/gemini.ts";
+import { sniffImage } from "../_shared/image.ts";
 import { checkBan, addStrike, recordFirstSeen } from "../_shared/strikes.ts";
 
 Deno.serve(async (req) => {
@@ -29,9 +30,9 @@ Deno.serve(async (req) => {
       if (!seen.existed) return json({ error: "account_too_new", note: "first seen recorded, try again in 24h" }, 403);
     }
 
-    // Verified email OR Google.
+    // Verified email OR Google. /api/auth/me now exposes email_verified explicitly.
     const provider = u.raw.provider || u.raw.app_metadata?.provider;
-    const verified = !!(u.raw.email_verified || u.raw.emailVerified);
+    const verified = u.raw.email_verified === true || u.raw.email_verified === 1 || u.raw.emailVerified === true;
     if (provider !== "google" && !verified) return json({ error: "unverified" }, 403);
 
     // Rate limit: 1 upload / 24 h.
@@ -41,16 +42,22 @@ Deno.serve(async (req) => {
       .eq("user_id", u.id).gte("uploaded_at", dayAgo);
     if ((count ?? 0) >= 1) return json({ error: "rate_limited" }, 429);
 
+    // Reject oversized bodies before buffering the whole multipart payload.
+    const declared = Number(req.headers.get("content-length") || "0");
+    if (declared > 21 * 1024 * 1024) return json({ error: "too_large" }, 413);
+
     const form = await req.formData();
     const file = form.get("file") as File | null;
     if (!file) return json({ error: "no_file" }, 400);
     if (file.size > 20 * 1024 * 1024) return json({ error: "too_large" }, 413);
 
     const buf = new Uint8Array(await file.arrayBuffer());
+    const image = sniffImage(buf);
+    if (!image) return json({ error: "bad_image" }, 400);
+    const { mime, ext } = image;
     const b64 = toBase64(buf);
-    const mime = file.type || "image/jpeg";
 
-    // L2: Gemini moderation.
+    // L2: Gemini moderation (upload only queues; daily selection judges fail-closed).
     let verdict;
     try {
       verdict = await moderate(b64, mime);
@@ -65,17 +72,22 @@ Deno.serve(async (req) => {
     }
 
     const uuid = crypto.randomUUID();
-    const ext = mime.includes("webp") ? "webp" : mime.includes("png") ? "png" : "jpg";
     const path = `submissions/${u.id}/${uuid}.${ext}`;
     const { error: upErr } = await supabase.storage
       .from(STORAGE_BUCKET).upload(path, buf, { contentType: mime });
-    if (upErr) return json({ error: "storage_failed", detail: upErr.message }, 500);
+    if (upErr) {
+      console.error("[upload] storage:", upErr.message);
+      return json({ error: "storage_failed" }, 500);
+    }
 
     const handle = u.raw.username || u.raw.handle || u.raw.name || u.raw.display_name || null;
     const { data: row, error: insErr } = await supabase.from("photos")
       .insert({ user_id: u.id, storage_path: path, status: "pending", moderation: verdict, handle })
       .select().single();
-    if (insErr) return json({ error: "db_failed", detail: insErr.message }, 500);
+    if (insErr) {
+      console.error("[upload] db:", insErr.message);
+      return json({ error: "db_failed" }, 500);
+    }
 
     return json({ ok: true, id: row.id, status: "pending" });
   } catch (e) {

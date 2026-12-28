@@ -1,0 +1,3 @@
+WP6: rows 270288, stations 12, features 41 (from E5)
+  anomaly lead 1: best LOSO MAE 0.8509 (C0 0.9795, skill 13.13%) params={'num_leaves': 31, 'min_data_in_leaf': 500, 'lambda_l2': 0.0} rounds=363 -> anomaly_lead1.json
+exit 0

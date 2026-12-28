@@ -17,21 +17,25 @@ jobs:
           echo '```json' >> "$GITHUB_STEP_SUMMARY"
           curl -sS -X POST "$SUPABASE_URL/functions/v1/photoday-wikimedia" \
             -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
+            -H "x-cron-secret: $CRON_SECRET" \
             -H "Content-Type: application/json" | tee -a "$GITHUB_STEP_SUMMARY"
           echo '' >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
 
       - name: Select today's photo
         run: |
           curl -sS -X POST "$SUPABASE_URL/functions/v1/photoday-select-daily" \
             -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
+            -H "x-cron-secret: $CRON_SECRET" \
             -H "Content-Type: application/json"
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
 
       - name: Build manifest.json
         run: |

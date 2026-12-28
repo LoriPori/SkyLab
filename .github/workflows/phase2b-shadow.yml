@@ -58,16 +58,35 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
 
+      - name: Validate workflow inputs
+        shell: bash
+        env:
+          ISSUE_DATE: ${{ inputs.issue_date }}
+          BACKFILL_DAYS: ${{ inputs.backfill_days }}
+        run: |
+          end="$ISSUE_DATE"
+          if [ -z "$end" ]; then end="$(date -u +%F)"; fi
+          if ! [[ "$end" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || [ "$(date -u -d "$end" +%F 2>/dev/null || true)" != "$end" ]; then
+            echo "::error::issue_date must be a valid UTC date YYYY-MM-DD" >&2
+            exit 1
+          fi
+          days="$BACKFILL_DAYS"
+          if [ -z "$days" ]; then days="1"; fi
+          if ! [[ "$days" =~ ^[0-9]+$ ]] || [ "$days" -lt 1 ] || [ "$days" -gt 90 ]; then
+            echo "::error::backfill_days must be an integer from 1 to 90" >&2
+            exit 1
+          fi
+          echo "SHADOW_END=$end" >> "$GITHUB_ENV"
+          echo "SHADOW_DAYS=$days" >> "$GITHUB_ENV"
+
       - name: Compute C4 shadow issues and publish
         working-directory: ml
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
         run: |
-          end="${{ inputs.issue_date }}"
-          if [ -z "$end" ]; then end="$(date -u +%F)"; fi
-          days="${{ inputs.backfill_days }}"
-          if [ -z "$days" ]; then days="1"; fi
+          end="$SHADOW_END"
+          days="$SHADOW_DAYS"
           for i in $(seq "$days" -1 0); do
             d="$(date -u -d "$end - $i day" +%F)"
             echo "=== shadow issue $d ==="
@@ -80,6 +99,5 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
         run: |
-          end="${{ inputs.issue_date }}"
-          if [ -z "$end" ]; then end="$(date -u +%F)"; fi
+          end="$SHADOW_END"
           uv run --no-dev python phase2b_shadow.py score --cutoff "$end" --store --publish

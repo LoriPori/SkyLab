@@ -14,14 +14,19 @@
  * =========================================================================
  */
 
-const ALLOWED_RAW = [
-  'https://loripori.github.io',
+import NOWCAST_WASM from './nowcast_wasm.wasm';
+import { runStormPush as runStormPushScan } from './storm.js';
+
+const ALLOWED_PROD = ['https://loripori.github.io'];
+const LOCAL_ORIGINS = [
   'http://localhost:8000',
   'http://localhost:5500',
   'http://127.0.0.1:5500',
   'http://localhost:3000'
 ];
-const ALLOWED = ALLOWED_RAW.map(o => { try { return new URL(o).origin; } catch { return o; } });
+// Dev origins are only accepted when explicitly enabled via wrangler vars/secrets.
+const allowedOrigins = env => (env && (env.ALLOW_LOCAL_ORIGINS === '1' || env.DEV === '1'))
+  ? [...ALLOWED_PROD, ...LOCAL_ORIGINS] : ALLOWED_PROD;
 
 const SESSION_DAYS = 14;
 const MAX_SESSIONS_PER_USER = 10;
@@ -78,16 +83,21 @@ export default {
       res = await handle(request, env, ctx, url);
     } catch (e) {
       console.error('[fatal]', e && e.message);
-      res = jsonResponse({ error: 'Erro interno.' }, 500, makeCors(request.headers.get('Origin') || ''));
+      res = jsonResponse({ error: 'Erro interno.' }, 500, makeCors(request.headers.get('Origin') || '', env));
     }
     return harden(res, url);
   },
 
   async scheduled(event, env, ctx) {
     const now = Date.now();
+    const when = event && event.scheduledTime != null ? event.scheduledTime : now;
+    const halfHour = new Date(when).getUTCMinutes() % 30 === 0;    // cron runs every 10 min; weather push stays 30-min
     if (!(await getLockdown(env))) {                              // em lockdown não se envia nem se grava nada
-      ctx.waitUntil(runPush(env));
-      ctx.waitUntil(runJournal(env));
+      if (halfHour) {
+        ctx.waitUntil(runPush(env));
+        ctx.waitUntil(runJournal(env));
+      }
+      ctx.waitUntil(runStormPush(env));
     }
     ctx.waitUntil(env.DB.batch([
       env.DB.prepare("DELETE FROM sessions WHERE datetime(expires_at) < datetime('now')"),
@@ -104,7 +114,7 @@ export default {
 /* ======================================================================== */
 async function handle(request, env, ctx, url) {
   const origin = request.headers.get('Origin') || '';
-  const cors = makeCors(origin);
+  const cors = makeCors(origin, env);
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
 
   const ip = request.headers.get('CF-Connecting-IP') || '0.0.0.0';
@@ -133,7 +143,7 @@ async function handle(request, env, ctx, url) {
 
   // ---- ROTAS /api (exigem Origin do teu site) --------------------------
   if (p.startsWith('/api/')) {
-    if (!ALLOWED.includes(origin)) return jsonResponse({ error: 'Origem não permitida.' }, 403, cors);
+    if (!allowedOrigins(env).includes(origin)) return jsonResponse({ error: 'Origem não permitida.' }, 403, cors);
     if (!env.DB) return jsonResponse({ error: 'Serviço indisponível.' }, 503, cors);
 
     if (p === '/api/auth/signup' && m === 'POST') return routeSignup(sec, request);
@@ -320,14 +330,14 @@ async function handle(request, env, ctx, url) {
 /* ======================================================================== */
 /*  CORS + CABEÇALHOS DE SEGURANÇA                                           */
 /* ======================================================================== */
-function makeCors(origin) {
+function makeCors(origin, env) {
   const h = {
     'Vary': 'Origin',
     'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Access-Control-Max-Age': '86400'
   };
-  if (ALLOWED.includes(origin)) h['Access-Control-Allow-Origin'] = origin;   // origens não listadas não recebem nada
+  if (allowedOrigins(env).includes(origin)) h['Access-Control-Allow-Origin'] = origin;   // origens não listadas não recebem nada
   return h;
 }
 
@@ -690,7 +700,7 @@ async function requireAuth(sec, request) {
   }
   const th = await sha256Hex(token);
   const row = await env.DB.prepare(
-    `SELECT s.user_id, s.expires_at, u.id, u.username, u.email, u.auth_provider, u.avatar_url, u.created_at
+    `SELECT s.user_id, s.expires_at, u.id, u.username, u.email, u.auth_provider, u.avatar_url, u.email_verified, u.created_at
      FROM sessions s JOIN users u ON s.user_id = u.id WHERE s.token = ?`
   ).bind(th).first();
   if (!row) {
@@ -707,7 +717,7 @@ async function requireAuth(sec, request) {
   return { user: row, tokenHash: th };
 }
 
-const publicUser = u => ({ id: u.id, username: u.username, email: u.email, provider: u.auth_provider, avatar_url: u.avatar_url });
+const publicUser = u => ({ id: u.id, username: u.username, email: u.email, provider: u.auth_provider, avatar_url: u.avatar_url, email_verified: !!u.email_verified });
 
 /* ======================================================================== */
 /*  VERIFICAÇÃO DE EMAIL — código de 6 dígitos enviado pela conta Gmail      */
@@ -864,7 +874,7 @@ async function routeSignup(sec, request) {
   const b = await bodyOr(sec, request); if (b.res) return b.res;
   const { username, email, password } = b.body;
 
-  if (!(await verifyTurnstile(sec, b.body.cf_turnstile))) return jsonResponse({ error: 'Verificação anti-robô falhou.' }, 403, cors);
+  if (!(await verifyTurnstile(sec, b.body.cf_turnstile, 'auth_form'))) return jsonResponse({ error: 'Verificação anti-robô falhou.' }, 403, cors);
   if (!username || typeof username !== 'string' || !username.trim()) return jsonResponse({ error: 'O Username/ID é obrigatório.' }, 400, cors);
   const cleanUsername = username.trim();
   if (cleanUsername.length > 15) return jsonResponse({ error: 'O username não pode ter mais de 15 carateres.' }, 400, cors);
@@ -902,7 +912,7 @@ async function routeSignin(sec, request) {
   let r = await rateLimit(sec, 'signin', 10, 600e3); if (r) return r;
   const b = await bodyOr(sec, request); if (b.res) return b.res;
   const { identifier, password } = b.body;
-  if (!(await verifyTurnstile(sec, b.body.cf_turnstile))) return jsonResponse({ error: 'Verificação anti-robô falhou.' }, 403, cors);
+  if (!(await verifyTurnstile(sec, b.body.cf_turnstile, 'auth_form'))) return jsonResponse({ error: 'Verificação anti-robô falhou.' }, 403, cors);
   if (!identifier || !password || typeof identifier !== 'string' || typeof password !== 'string' || identifier.length > 254 || password.length > 128)
     return jsonResponse({ error: 'Por favor preenche todos os campos.' }, 400, cors);
 
@@ -953,7 +963,7 @@ async function routeGoogle(sec, request) {
           .bind(googleId, picture, user.id),
         env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id)
       ]);
-      user.google_id = googleId; user.auth_provider = 'google';
+      user.google_id = googleId; user.auth_provider = 'google'; user.email_verified = 1;
     }
   } else {
     const finalUsername = (typeof customUsername === 'string' ? customUsername : '').trim();
@@ -966,7 +976,7 @@ async function routeGoogle(sec, request) {
       await env.DB.prepare(`INSERT INTO users (id, username, email, google_id, auth_provider, avatar_url, email_verified) VALUES (?, ?, ?, ?, 'google', ?, 1)`)
         .bind(userId, finalUsername, email, googleId, picture).run();
     } catch (e) { return jsonResponse({ error: 'Não foi possível criar a conta.' }, 409, cors); }
-    user = { id: userId, username: finalUsername, email, auth_provider: 'google', avatar_url: picture };
+    user = { id: userId, username: finalUsername, email, auth_provider: 'google', avatar_url: picture, email_verified: 1 };
   }
   const token = await createSession(env, user.id);
   return jsonResponse({ success: true, token, user: publicUser(user) }, 200, cors);
@@ -1157,6 +1167,9 @@ async function routePushSub(sec, request, url) {
   if (!/(^|\.)(fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com|push\.apple\.com)$/.test(host))
     return jsonResponse({ error: 'Serviço de push não suportado.' }, 400, cors);
   if (!(Math.abs(+L.lat) <= 90) || !(Math.abs(+L.lon) <= 180)) return jsonResponse({ error: 'Localização inválida.' }, 400, cors);
+  // Never let a second account take over an endpoint already bound to someone else.
+  const owner = await env.DB.prepare('SELECT user_id FROM push_subs WHERE endpoint = ?').bind(ep).first();
+  if (owner && owner.user_id !== user.id) return jsonResponse({ error: 'Subscrição já registada.' }, 409, cors);
   const cnt = await env.DB.prepare('SELECT COUNT(*) AS c FROM push_subs WHERE user_id = ? AND endpoint != ?').bind(user.id, ep).first();
   if (cnt && cnt.c >= MAX_PUSH_SUBS_PER_USER) return jsonResponse({ error: 'Limite de dispositivos com notificações atingido.' }, 429, cors);
   await env.DB.prepare(`INSERT INTO push_subs(endpoint,user_id,p256dh,auth,lat,lon,name,lang,unit,created)
@@ -1291,6 +1304,17 @@ async function runPush(env){
     const j = await r.json(), arr = Array.isArray(j) ? j : [j];
     for(let n = 0; n < ch.length; n++) if(arr[n]) for(const s of groups.get(ch[n])) { try{ await maybeNotify(env, s, arr[n]); }catch(e){ console.warn('[push]', e.message); } }
   }
+}
+
+/* --- Plan 4 Phase 2: server-side storm-cell push (same Rust tracker as the browser) ---
+   storm.js fetches the newest RainViewer frames for each subscriber's tile block through the
+   public /rv/ proxy, decodes the PNG tiles, mosaics + decodes them in wasm and runs the Rust
+   tracker with the subscriber's place. One push per device per 30 min (push_storm_seen). */
+async function runStormPush(env) {
+  try {
+    const r = await runStormPushScan(env, { wasm: NOWCAST_WASM, sendPush });
+    if (r && r.sent) console.log('[storm] sent', r.sent, 'push(es) across', r.blocks, 'block(s)');
+  } catch (e) { console.warn('[storm]', e && e.message); }
 }
 
 /* ======================================================================== */

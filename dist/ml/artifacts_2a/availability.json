@@ -1,0 +1,1437 @@
+{
+ "generated_at": "2026-12-25T19:22:15Z",
+ "source": "https://previous-runs-api.open-meteo.com/v1/forecast",
+ "window": {
+  "start": "2024-01-01",
+  "end": "2026-12-22"
+ },
+ "stations": {
+  "mainland": "POMU0068545",
+  "azores": "POI0000LPLA",
+  "madeira": "POI0000LPMA"
+ },
+ "candidates": [
+  "temperature_2m",
+  "relative_humidity_2m",
+  "wind_speed_10m",
+  "wind_direction_10m",
+  "cloud_cover",
+  "cloud_cover_low",
+  "cloud_cover_mid",
+  "cloud_cover_high",
+  "pressure_msl",
+  "shortwave_radiation",
+  "dew_point_2m",
+  "soil_moisture_0_to_1cm",
+  "temperature_850hPa"
+ ],
+ "models": {
+  "gfs_global": {
+   "name": "GFS Global 0.25",
+   "resolution_km": 25,
+   "probe_region": "mainland",
+   "coverage": {
+    "mainland": {
+     "covered": true,
+     "status": 200,
+     "reason": null
+    },
+    "azores": {
+     "covered": true,
+     "status": 200,
+     "reason": null
+    },
+    "madeira": {
+     "covered": true,
+     "status": 200,
+     "reason": null
+    }
+   },
+   "archive_start": "2024-01-19T12:00",
+   "hours": 26088,
+   "variables": {
+    "temperature_2m": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 25644,
+      "null_rate": 0.017,
+      "first": "2024-01-19T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 25620,
+      "null_rate": 0.0179,
+      "first": "2024-01-20T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     }
+    },
+    "relative_humidity_2m": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 25644,
+      "null_rate": 0.017,
+      "first": "2024-01-19T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 25620,
+      "null_rate": 0.0179,
+      "first": "2024-01-20T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     }
+    },
+    "wind_speed_10m": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 25644,
+      "null_rate": 0.017,
+      "first": "2024-01-19T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 25620,
+      "null_rate": 0.0179,
+      "first": "2024-01-20T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     }
+    },
+    "wind_direction_10m": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 25644,
+      "null_rate": 0.017,
+      "first": "2024-01-19T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 25620,
+      "null_rate": 0.0179,
+      "first": "2024-01-20T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     }
+    },
+    "cloud_cover": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 25644,
+      "null_rate": 0.017,
+      "first": "2024-01-19T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 25620,
+      "null_rate": 0.0179,
+      "first": "2024-01-20T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     }
+    },
+    "cloud_cover_low": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 0,
+      "null_rate": 1.0,
+      "first": null,
+      "last": null,
+      "gaps": 26088,
+      "null_rate_after_start": 1.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 0,
+      "null_rate": 1.0,
+      "first": null,
+      "last": null,
+      "gaps": 26088,
+      "null_rate_after_start": 1.0
+     }
+    },
+    "cloud_cover_mid": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 0,
+      "null_rate": 1.0,
+      "first": null,
+      "last": null,
+      "gaps": 26088,
+      "null_rate_after_start": 1.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 0,
+      "null_rate": 1.0,
+      "first": null,
+      "last": null,
+      "gaps": 26088,
+      "null_rate_after_start": 1.0
+     }
+    },
+    "cloud_cover_high": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 0,
+      "null_rate": 1.0,
+      "first": null,
+      "last": null,
+      "gaps": 26088,
+      "null_rate_after_start": 1.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 0,
+      "null_rate": 1.0,
+      "first": null,
+      "last": null,
+      "gaps": 26088,
+      "null_rate_after_start": 1.0
+     }
+    },
+    "pressure_msl": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 25644,
+      "null_rate": 0.017,
+      "first": "2024-01-19T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 25620,
+      "null_rate": 0.0179,
+      "first": "2024-01-20T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     }
+    },
+    "shortwave_radiation": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 25644,
+      "null_rate": 0.017,
+      "first": "2024-01-19T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 25620,
+      "null_rate": 0.0179,
+      "first": "2024-01-20T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     }
+    },
+    "dew_point_2m": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 25644,
+      "null_rate": 0.017,
+      "first": "2024-01-19T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 25620,
+      "null_rate": 0.0179,
+      "first": "2024-01-20T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     }
+    },
+    "soil_moisture_0_to_1cm": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 0,
+      "null_rate": 1.0,
+      "first": null,
+      "last": null,
+      "gaps": 26088,
+      "null_rate_after_start": 1.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 0,
+      "null_rate": 1.0,
+      "first": null,
+      "last": null,
+      "gaps": 26088,
+      "null_rate_after_start": 1.0
+     }
+    }
+   }
+  },
+  "ecmwf_ifs025": {
+   "name": "ECMWF IFS 0.25 open data",
+   "resolution_km": 25,
+   "probe_region": "mainland",
+   "coverage": {
+    "mainland": {
+     "covered": true,
+     "status": 200,
+     "reason": null
+    },
+    "azores": {
+     "covered": true,
+     "status": 200,
+     "reason": null
+    },
+    "madeira": {
+     "covered": true,
+     "status": 200,
+     "reason": null
+    }
+   },
+   "archive_start": "2024-02-04T00:00",
+   "hours": 26088,
+   "variables": {
+    "temperature_2m": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 25272,
+      "null_rate": 0.0313,
+      "first": "2024-02-04T00:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 25248,
+      "null_rate": 0.0322,
+      "first": "2024-02-05T00:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     }
+    },
+    "relative_humidity_2m": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 24523,
+      "null_rate": 0.06,
+      "first": "2024-02-29T18:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 131,
+      "null_rate_after_start": 0.0053
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 24630,
+      "null_rate": 0.0559,
+      "first": "2024-03-01T18:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     }
+    },
+    "wind_speed_10m": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 25272,
+      "null_rate": 0.0313,
+      "first": "2024-02-04T00:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 25248,
+      "null_rate": 0.0322,
+      "first": "2024-02-05T00:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     }
+    },
+    "wind_direction_10m": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 25272,
+      "null_rate": 0.0313,
+      "first": "2024-02-04T00:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 25248,
+      "null_rate": 0.0322,
+      "first": "2024-02-05T00:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     }
+    },
+    "cloud_cover": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 25272,
+      "null_rate": 0.0313,
+      "first": "2024-02-04T00:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 25117,
+      "null_rate": 0.0372,
+      "first": "2024-02-05T00:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 131,
+      "null_rate_after_start": 0.0052
+     }
+    },
+    "cloud_cover_low": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 0,
+      "null_rate": 1.0,
+      "first": null,
+      "last": null,
+      "gaps": 26088,
+      "null_rate_after_start": 1.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 0,
+      "null_rate": 1.0,
+      "first": null,
+      "last": null,
+      "gaps": 26088,
+      "null_rate_after_start": 1.0
+     }
+    },
+    "cloud_cover_mid": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 0,
+      "null_rate": 1.0,
+      "first": null,
+      "last": null,
+      "gaps": 26088,
+      "null_rate_after_start": 1.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 0,
+      "null_rate": 1.0,
+      "first": null,
+      "last": null,
+      "gaps": 26088,
+      "null_rate_after_start": 1.0
+     }
+    },
+    "cloud_cover_high": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 0,
+      "null_rate": 1.0,
+      "first": null,
+      "last": null,
+      "gaps": 26088,
+      "null_rate_after_start": 1.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 0,
+      "null_rate": 1.0,
+      "first": null,
+      "last": null,
+      "gaps": 26088,
+      "null_rate_after_start": 1.0
+     }
+    },
+    "pressure_msl": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 25272,
+      "null_rate": 0.0313,
+      "first": "2024-02-04T00:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 25248,
+      "null_rate": 0.0322,
+      "first": "2024-02-05T00:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     }
+    },
+    "shortwave_radiation": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 24512,
+      "null_rate": 0.0604,
+      "first": "2024-03-06T16:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 24488,
+      "null_rate": 0.0613,
+      "first": "2024-03-07T16:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     }
+    },
+    "dew_point_2m": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 24523,
+      "null_rate": 0.06,
+      "first": "2024-02-29T18:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 131,
+      "null_rate_after_start": 0.0053
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 24630,
+      "null_rate": 0.0559,
+      "first": "2024-03-01T18:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     }
+    },
+    "soil_moisture_0_to_1cm": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 0,
+      "null_rate": 1.0,
+      "first": null,
+      "last": null,
+      "gaps": 26088,
+      "null_rate_after_start": 1.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 0,
+      "null_rate": 1.0,
+      "first": null,
+      "last": null,
+      "gaps": 26088,
+      "null_rate_after_start": 1.0
+     }
+    }
+   }
+  },
+  "icon_eu": {
+   "name": "DWD ICON-EU",
+   "resolution_km": 6.5,
+   "probe_region": "mainland",
+   "coverage": {
+    "mainland": {
+     "covered": true,
+     "status": 200,
+     "reason": null
+    },
+    "azores": {
+     "covered": false,
+     "status": 400,
+     "reason": "No data is available for this location"
+    },
+    "madeira": {
+     "covered": true,
+     "status": 200,
+     "reason": null
+    }
+   },
+   "archive_start": "2024-01-19T12:00",
+   "hours": 26088,
+   "variables": {
+    "temperature_2m": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 25644,
+      "null_rate": 0.017,
+      "first": "2024-01-19T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 25620,
+      "null_rate": 0.0179,
+      "first": "2024-01-20T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     }
+    },
+    "relative_humidity_2m": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 25549,
+      "null_rate": 0.0207,
+      "first": "2024-01-19T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 95,
+      "null_rate_after_start": 0.0037
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 25620,
+      "null_rate": 0.0179,
+      "first": "2024-01-20T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     }
+    },
+    "wind_speed_10m": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 25644,
+      "null_rate": 0.017,
+      "first": "2024-01-19T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 25620,
+      "null_rate": 0.0179,
+      "first": "2024-01-20T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     }
+    },
+    "wind_direction_10m": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 25644,
+      "null_rate": 0.017,
+      "first": "2024-01-19T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 25620,
+      "null_rate": 0.0179,
+      "first": "2024-01-20T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     }
+    },
+    "cloud_cover": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 25644,
+      "null_rate": 0.017,
+      "first": "2024-01-19T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 25525,
+      "null_rate": 0.0216,
+      "first": "2024-01-20T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 95,
+      "null_rate_after_start": 0.0037
+     }
+    },
+    "cloud_cover_low": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 0,
+      "null_rate": 1.0,
+      "first": null,
+      "last": null,
+      "gaps": 26088,
+      "null_rate_after_start": 1.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 0,
+      "null_rate": 1.0,
+      "first": null,
+      "last": null,
+      "gaps": 26088,
+      "null_rate_after_start": 1.0
+     }
+    },
+    "cloud_cover_mid": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 0,
+      "null_rate": 1.0,
+      "first": null,
+      "last": null,
+      "gaps": 26088,
+      "null_rate_after_start": 1.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 0,
+      "null_rate": 1.0,
+      "first": null,
+      "last": null,
+      "gaps": 26088,
+      "null_rate_after_start": 1.0
+     }
+    },
+    "cloud_cover_high": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 0,
+      "null_rate": 1.0,
+      "first": null,
+      "last": null,
+      "gaps": 26088,
+      "null_rate_after_start": 1.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 0,
+      "null_rate": 1.0,
+      "first": null,
+      "last": null,
+      "gaps": 26088,
+      "null_rate_after_start": 1.0
+     }
+    },
+    "pressure_msl": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 25549,
+      "null_rate": 0.0207,
+      "first": "2024-01-19T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 95,
+      "null_rate_after_start": 0.0037
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 25620,
+      "null_rate": 0.0179,
+      "first": "2024-01-20T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     }
+    },
+    "shortwave_radiation": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 25644,
+      "null_rate": 0.017,
+      "first": "2024-01-19T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 25525,
+      "null_rate": 0.0216,
+      "first": "2024-01-20T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 95,
+      "null_rate_after_start": 0.0037
+     }
+    },
+    "dew_point_2m": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 25549,
+      "null_rate": 0.0207,
+      "first": "2024-01-19T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 95,
+      "null_rate_after_start": 0.0037
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 25620,
+      "null_rate": 0.0179,
+      "first": "2024-01-20T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     }
+    },
+    "soil_moisture_0_to_1cm": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 0,
+      "null_rate": 1.0,
+      "first": null,
+      "last": null,
+      "gaps": 26088,
+      "null_rate_after_start": 1.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 0,
+      "null_rate": 1.0,
+      "first": null,
+      "last": null,
+      "gaps": 26088,
+      "null_rate_after_start": 1.0
+     }
+    }
+   }
+  },
+  "icon_global": {
+   "name": "DWD ICON Global",
+   "resolution_km": 13,
+   "probe_region": "mainland",
+   "coverage": {
+    "mainland": {
+     "covered": true,
+     "status": 200,
+     "reason": null
+    },
+    "azores": {
+     "covered": true,
+     "status": 200,
+     "reason": null
+    },
+    "madeira": {
+     "covered": true,
+     "status": 200,
+     "reason": null
+    }
+   },
+   "archive_start": "2024-01-19T12:00",
+   "hours": 26088,
+   "variables": {
+    "temperature_2m": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 25567,
+      "null_rate": 0.02,
+      "first": "2024-01-19T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 77,
+      "null_rate_after_start": 0.003
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 25620,
+      "null_rate": 0.0179,
+      "first": "2024-01-20T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     }
+    },
+    "relative_humidity_2m": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 25644,
+      "null_rate": 0.017,
+      "first": "2024-01-19T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 25543,
+      "null_rate": 0.0209,
+      "first": "2024-01-20T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 77,
+      "null_rate_after_start": 0.003
+     }
+    },
+    "wind_speed_10m": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 25644,
+      "null_rate": 0.017,
+      "first": "2024-01-19T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 25620,
+      "null_rate": 0.0179,
+      "first": "2024-01-20T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     }
+    },
+    "wind_direction_10m": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 25644,
+      "null_rate": 0.017,
+      "first": "2024-01-19T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 25620,
+      "null_rate": 0.0179,
+      "first": "2024-01-20T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     }
+    },
+    "cloud_cover": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 25567,
+      "null_rate": 0.02,
+      "first": "2024-01-19T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 77,
+      "null_rate_after_start": 0.003
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 25543,
+      "null_rate": 0.0209,
+      "first": "2024-01-20T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 77,
+      "null_rate_after_start": 0.003
+     }
+    },
+    "cloud_cover_low": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 0,
+      "null_rate": 1.0,
+      "first": null,
+      "last": null,
+      "gaps": 26088,
+      "null_rate_after_start": 1.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 0,
+      "null_rate": 1.0,
+      "first": null,
+      "last": null,
+      "gaps": 26088,
+      "null_rate_after_start": 1.0
+     }
+    },
+    "cloud_cover_mid": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 0,
+      "null_rate": 1.0,
+      "first": null,
+      "last": null,
+      "gaps": 26088,
+      "null_rate_after_start": 1.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 0,
+      "null_rate": 1.0,
+      "first": null,
+      "last": null,
+      "gaps": 26088,
+      "null_rate_after_start": 1.0
+     }
+    },
+    "cloud_cover_high": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 0,
+      "null_rate": 1.0,
+      "first": null,
+      "last": null,
+      "gaps": 26088,
+      "null_rate_after_start": 1.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 0,
+      "null_rate": 1.0,
+      "first": null,
+      "last": null,
+      "gaps": 26088,
+      "null_rate_after_start": 1.0
+     }
+    },
+    "pressure_msl": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 25644,
+      "null_rate": 0.017,
+      "first": "2024-01-19T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 25620,
+      "null_rate": 0.0179,
+      "first": "2024-01-20T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 0,
+      "null_rate_after_start": 0.0
+     }
+    },
+    "shortwave_radiation": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 25567,
+      "null_rate": 0.02,
+      "first": "2024-01-19T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 77,
+      "null_rate_after_start": 0.003
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 25543,
+      "null_rate": 0.0209,
+      "first": "2024-01-20T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 77,
+      "null_rate_after_start": 0.003
+     }
+    },
+    "dew_point_2m": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 25567,
+      "null_rate": 0.02,
+      "first": "2024-01-19T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 77,
+      "null_rate_after_start": 0.003
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 25543,
+      "null_rate": 0.0209,
+      "first": "2024-01-20T12:00",
+      "last": "2026-12-22T23:00",
+      "gaps": 77,
+      "null_rate_after_start": 0.003
+     }
+    },
+    "soil_moisture_0_to_1cm": {
+     "previous_day1": {
+      "n": 26088,
+      "nonnull": 0,
+      "null_rate": 1.0,
+      "first": null,
+      "last": null,
+      "gaps": 26088,
+      "null_rate_after_start": 1.0
+     },
+     "previous_day2": {
+      "n": 26088,
+      "nonnull": 0,
+      "null_rate": 1.0,
+      "first": null,
+      "last": null,
+      "gaps": 26088,
+      "null_rate_after_start": 1.0
+     }
+    }
+   }
+  }
+ },
+ "pressure_level": {
+  "gfs_global": {
+   "variable": "temperature_850hPa",
+   "station": "POMU0068545",
+   "previous_day1": {
+    "supported": false,
+    "status": 400,
+    "reason": "Invalid value: Cannot initialize SurfacePressureAndHeightVariable<VariableAndPreviousDay, VariableOrSpread<ForecastPressureVariable>, ForecastHeightVariable> from invalid String value temperature_850hPa_previous_day1"
+   },
+   "previous_day2": {
+    "supported": false,
+    "status": 400,
+    "reason": "Invalid value: Cannot initialize SurfacePressureAndHeightVariable<VariableAndPreviousDay, VariableOrSpread<ForecastPressureVariable>, ForecastHeightVariable> from invalid String value temperature_850hPa_previous_day2"
+   },
+   "day0_supported": true
+  },
+  "ecmwf_ifs025": {
+   "variable": "temperature_850hPa",
+   "station": "POMU0068545",
+   "previous_day1": {
+    "supported": false,
+    "status": 400,
+    "reason": "Invalid value: Cannot initialize SurfacePressureAndHeightVariable<VariableAndPreviousDay, VariableOrSpread<ForecastPressureVariable>, ForecastHeightVariable> from invalid String value temperature_850hPa_previous_day1"
+   },
+   "previous_day2": {
+    "supported": false,
+    "status": 400,
+    "reason": "Invalid value: Cannot initialize SurfacePressureAndHeightVariable<VariableAndPreviousDay, VariableOrSpread<ForecastPressureVariable>, ForecastHeightVariable> from invalid String value temperature_850hPa_previous_day2"
+   },
+   "day0_supported": true
+  },
+  "icon_eu": {
+   "variable": "temperature_850hPa",
+   "station": "POMU0068545",
+   "previous_day1": {
+    "supported": false,
+    "status": 400,
+    "reason": "Invalid value: Cannot initialize SurfacePressureAndHeightVariable<VariableAndPreviousDay, VariableOrSpread<ForecastPressureVariable>, ForecastHeightVariable> from invalid String value temperature_850hPa_previous_day1"
+   },
+   "previous_day2": {
+    "supported": false,
+    "status": 400,
+    "reason": "Invalid value: Cannot initialize SurfacePressureAndHeightVariable<VariableAndPreviousDay, VariableOrSpread<ForecastPressureVariable>, ForecastHeightVariable> from invalid String value temperature_850hPa_previous_day2"
+   },
+   "day0_supported": true
+  },
+  "icon_global": {
+   "variable": "temperature_850hPa",
+   "station": "POMU0068545",
+   "previous_day1": {
+    "supported": false,
+    "status": 400,
+    "reason": "Invalid value: Cannot initialize SurfacePressureAndHeightVariable<VariableAndPreviousDay, VariableOrSpread<ForecastPressureVariable>, ForecastHeightVariable> from invalid String value temperature_850hPa_previous_day1"
+   },
+   "previous_day2": {
+    "supported": false,
+    "status": 400,
+    "reason": "Invalid value: Cannot initialize SurfacePressureAndHeightVariable<VariableAndPreviousDay, VariableOrSpread<ForecastPressureVariable>, ForecastHeightVariable> from invalid String value temperature_850hPa_previous_day2"
+   },
+   "day0_supported": true
+  }
+ },
+ "features": {
+  "temperature_2m": {
+   "usable": true,
+   "archive_start": "2024-02-04T00:00",
+   "models": {
+    "ecmwf_ifs025": {
+     "null_rate_after_start": 0.0
+    },
+    "gfs_global": {
+     "null_rate_after_start": 0.0
+    },
+    "icon_eu": {
+     "null_rate_after_start": 0.0
+    },
+    "icon_global": {
+     "null_rate_after_start": 0.003
+    }
+   },
+   "max_null_rate_after_start": 0.003,
+   "reason": null
+  },
+  "relative_humidity_2m": {
+   "usable": true,
+   "archive_start": "2024-02-29T18:00",
+   "models": {
+    "ecmwf_ifs025": {
+     "null_rate_after_start": 0.0053
+    },
+    "gfs_global": {
+     "null_rate_after_start": 0.0
+    },
+    "icon_eu": {
+     "null_rate_after_start": 0.0037
+    },
+    "icon_global": {
+     "null_rate_after_start": 0.003
+    }
+   },
+   "max_null_rate_after_start": 0.0053,
+   "reason": null
+  },
+  "wind_speed_10m": {
+   "usable": true,
+   "archive_start": "2024-02-04T00:00",
+   "models": {
+    "ecmwf_ifs025": {
+     "null_rate_after_start": 0.0
+    },
+    "gfs_global": {
+     "null_rate_after_start": 0.0
+    },
+    "icon_eu": {
+     "null_rate_after_start": 0.0
+    },
+    "icon_global": {
+     "null_rate_after_start": 0.0
+    }
+   },
+   "max_null_rate_after_start": 0.0,
+   "reason": null
+  },
+  "wind_direction_10m": {
+   "usable": true,
+   "archive_start": "2024-02-04T00:00",
+   "models": {
+    "ecmwf_ifs025": {
+     "null_rate_after_start": 0.0
+    },
+    "gfs_global": {
+     "null_rate_after_start": 0.0
+    },
+    "icon_eu": {
+     "null_rate_after_start": 0.0
+    },
+    "icon_global": {
+     "null_rate_after_start": 0.0
+    }
+   },
+   "max_null_rate_after_start": 0.0,
+   "reason": null
+  },
+  "cloud_cover": {
+   "usable": true,
+   "archive_start": "2024-02-04T00:00",
+   "models": {
+    "ecmwf_ifs025": {
+     "null_rate_after_start": 0.0052
+    },
+    "gfs_global": {
+     "null_rate_after_start": 0.0
+    },
+    "icon_eu": {
+     "null_rate_after_start": 0.0037
+    },
+    "icon_global": {
+     "null_rate_after_start": 0.003
+    }
+   },
+   "max_null_rate_after_start": 0.0052,
+   "reason": null
+  },
+  "cloud_cover_low": {
+   "usable": false,
+   "archive_start": null,
+   "models": {
+    "ecmwf_ifs025": {
+     "null_rate_after_start": 1.0
+    },
+    "gfs_global": {
+     "null_rate_after_start": 1.0
+    },
+    "icon_eu": {
+     "null_rate_after_start": 1.0
+    },
+    "icon_global": {
+     "null_rate_after_start": 1.0
+    }
+   },
+   "max_null_rate_after_start": 1.0,
+   "reason": "absent from the previous-runs archive in ecmwf_ifs025, gfs_global, icon_eu, icon_global"
+  },
+  "cloud_cover_mid": {
+   "usable": false,
+   "archive_start": null,
+   "models": {
+    "ecmwf_ifs025": {
+     "null_rate_after_start": 1.0
+    },
+    "gfs_global": {
+     "null_rate_after_start": 1.0
+    },
+    "icon_eu": {
+     "null_rate_after_start": 1.0
+    },
+    "icon_global": {
+     "null_rate_after_start": 1.0
+    }
+   },
+   "max_null_rate_after_start": 1.0,
+   "reason": "absent from the previous-runs archive in ecmwf_ifs025, gfs_global, icon_eu, icon_global"
+  },
+  "cloud_cover_high": {
+   "usable": false,
+   "archive_start": null,
+   "models": {
+    "ecmwf_ifs025": {
+     "null_rate_after_start": 1.0
+    },
+    "gfs_global": {
+     "null_rate_after_start": 1.0
+    },
+    "icon_eu": {
+     "null_rate_after_start": 1.0
+    },
+    "icon_global": {
+     "null_rate_after_start": 1.0
+    }
+   },
+   "max_null_rate_after_start": 1.0,
+   "reason": "absent from the previous-runs archive in ecmwf_ifs025, gfs_global, icon_eu, icon_global"
+  },
+  "pressure_msl": {
+   "usable": true,
+   "archive_start": "2024-02-04T00:00",
+   "models": {
+    "ecmwf_ifs025": {
+     "null_rate_after_start": 0.0
+    },
+    "gfs_global": {
+     "null_rate_after_start": 0.0
+    },
+    "icon_eu": {
+     "null_rate_after_start": 0.0037
+    },
+    "icon_global": {
+     "null_rate_after_start": 0.0
+    }
+   },
+   "max_null_rate_after_start": 0.0037,
+   "reason": null
+  },
+  "shortwave_radiation": {
+   "usable": true,
+   "archive_start": "2024-03-06T16:00",
+   "models": {
+    "ecmwf_ifs025": {
+     "null_rate_after_start": 0.0
+    },
+    "gfs_global": {
+     "null_rate_after_start": 0.0
+    },
+    "icon_eu": {
+     "null_rate_after_start": 0.0037
+    },
+    "icon_global": {
+     "null_rate_after_start": 0.003
+    }
+   },
+   "max_null_rate_after_start": 0.0037,
+   "reason": null
+  },
+  "dew_point_2m": {
+   "usable": true,
+   "archive_start": "2024-02-29T18:00",
+   "models": {
+    "ecmwf_ifs025": {
+     "null_rate_after_start": 0.0053
+    },
+    "gfs_global": {
+     "null_rate_after_start": 0.0
+    },
+    "icon_eu": {
+     "null_rate_after_start": 0.0037
+    },
+    "icon_global": {
+     "null_rate_after_start": 0.003
+    }
+   },
+   "max_null_rate_after_start": 0.0053,
+   "reason": null
+  },
+  "soil_moisture_0_to_1cm": {
+   "usable": false,
+   "archive_start": null,
+   "models": {
+    "ecmwf_ifs025": {
+     "null_rate_after_start": 1.0
+    },
+    "gfs_global": {
+     "null_rate_after_start": 1.0
+    },
+    "icon_eu": {
+     "null_rate_after_start": 1.0
+    },
+    "icon_global": {
+     "null_rate_after_start": 1.0
+    }
+   },
+   "max_null_rate_after_start": 1.0,
+   "reason": "absent from the previous-runs archive in ecmwf_ifs025, gfs_global, icon_eu, icon_global"
+  },
+  "temperature_850hPa": {
+   "usable": false,
+   "archive_start": null,
+   "models": {},
+   "max_null_rate_after_start": null,
+   "reason": "no previous_day variant in the previous-runs archive"
+  }
+ },
+ "summary": {
+  "usable_features": [
+   "temperature_2m",
+   "relative_humidity_2m",
+   "wind_speed_10m",
+   "wind_direction_10m",
+   "cloud_cover",
+   "pressure_msl",
+   "shortwave_radiation",
+   "dew_point_2m"
+  ],
+  "excluded": {
+   "cloud_cover_low": "absent from the previous-runs archive in ecmwf_ifs025, gfs_global, icon_eu, icon_global",
+   "cloud_cover_mid": "absent from the previous-runs archive in ecmwf_ifs025, gfs_global, icon_eu, icon_global",
+   "cloud_cover_high": "absent from the previous-runs archive in ecmwf_ifs025, gfs_global, icon_eu, icon_global",
+   "soil_moisture_0_to_1cm": "absent from the previous-runs archive in ecmwf_ifs025, gfs_global, icon_eu, icon_global",
+   "temperature_850hPa": "no previous_day variant in the previous-runs archive"
+  }
+ },
+ "notes": [
+  "icon_eu has no data for azores: HTTP 400 (No data is available for this location)",
+  "gfs_global archive starts 2024-01-19T12:00 inside the 2024-01-01 window",
+  "ecmwf_ifs025 archive starts 2024-02-04T00:00 inside the 2024-01-01 window",
+  "icon_eu archive starts 2024-01-19T12:00 inside the 2024-01-01 window",
+  "icon_global archive starts 2024-01-19T12:00 inside the 2024-01-01 window",
+  "gfs_global: temperature_850hPa has no previous_day variant (HTTP 400); day 0 exists",
+  "ecmwf_ifs025: temperature_850hPa has no previous_day variant (HTTP 400); day 0 exists",
+  "icon_eu: temperature_850hPa has no previous_day variant (HTTP 400); day 0 exists",
+  "icon_global: temperature_850hPa has no previous_day variant (HTTP 400); day 0 exists",
+  "day-0 only in every model (all-null with a previous_day suffix): cloud_cover_high, cloud_cover_low, cloud_cover_mid, soil_moisture_0_to_1cm",
+  "usable but with archive gaps: cloud_cover 0.52%, dew_point_2m 0.53%, pressure_msl 0.37%, relative_humidity_2m 0.53%, shortwave_radiation 0.37%, temperature_2m 0.30%"
+ ]
+}

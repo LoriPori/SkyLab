@@ -1,0 +1,275 @@
+{
+ "candidates_within_km": 419,
+ "max_km": 300.0,
+ "min_hours_per_day": 18,
+ "seed": 42,
+ "train_share": 0.7,
+ "elev_split_m": 600.0,
+ "selected": 26,
+ "es_train": 18,
+ "es_test": 8,
+ "high_elevation_train": 6,
+ "high_elevation_test": 3,
+ "stations": [
+  {
+   "ghcn_id": "SPI0000LEBA",
+   "name": "CORDOBA",
+   "lat": 37.842,
+   "lon": -4.8489,
+   "elevation": 90.5,
+   "h2024": 8727,
+   "h2025": 8632,
+   "split": "es_train"
+  },
+  {
+   "ghcn_id": "SPI0000LEBG",
+   "name": "BURGOS",
+   "lat": 42.3576,
+   "lon": -3.6208,
+   "elevation": 897.6,
+   "h2024": 8710,
+   "h2025": 8617,
+   "split": "es_train"
+  },
+  {
+   "ghcn_id": "SPI0000LECO",
+   "name": "A CORUNA",
+   "lat": 43.3021,
+   "lon": -8.3773,
+   "elevation": 98.4,
+   "h2024": 8739,
+   "h2025": 8721,
+   "split": "es_test"
+  },
+  {
+   "ghcn_id": "SPI0000LEGT",
+   "name": "GETAFE",
+   "lat": 40.2941,
+   "lon": -3.7238,
+   "elevation": 618.4,
+   "h2024": 8729,
+   "h2025": 8574,
+   "split": "es_test"
+  },
+  {
+   "ghcn_id": "SPI0000LELN",
+   "name": "LEON",
+   "lat": 42.589,
+   "lon": -5.6556,
+   "elevation": 916.2,
+   "h2024": 8730,
+   "h2025": 8615,
+   "split": "es_train"
+  },
+  {
+   "ghcn_id": "SPI0000LEMO",
+   "name": "MORON AB",
+   "lat": 37.1749,
+   "lon": -5.6159,
+   "elevation": 86.9,
+   "h2024": 8724,
+   "h2025": 8241,
+   "split": "es_train"
+  },
+  {
+   "ghcn_id": "SPI0000LESA",
+   "name": "SALAMANCA",
+   "lat": 40.9521,
+   "lon": -5.502,
+   "elevation": 791.0,
+   "h2024": 8727,
+   "h2025": 8585,
+   "split": "es_train"
+  },
+  {
+   "ghcn_id": "SPI0000LEST",
+   "name": "SANTIAGO",
+   "lat": 42.8963,
+   "lon": -8.4151,
+   "elevation": 369.7,
+   "h2024": 8733,
+   "h2025": 8719,
+   "split": "es_train"
+  },
+  {
+   "ghcn_id": "SPI0000LEVD",
+   "name": "VALLADOLID",
+   "lat": 41.7061,
+   "lon": -4.8519,
+   "elevation": 845.8,
+   "h2024": 8737,
+   "h2025": 8705,
+   "split": "es_train"
+  },
+  {
+   "ghcn_id": "SPI0000LEVX",
+   "name": "VIGO",
+   "lat": 42.2318,
+   "lon": -8.6268,
+   "elevation": 260.6,
+   "h2024": 8738,
+   "h2025": 8725,
+   "split": "es_train"
+  },
+  {
+   "ghcn_id": "SPI0000LEXJ",
+   "name": "SANTANDER",
+   "lat": 43.4271,
+   "lon": -3.82,
+   "elevation": 4.9,
+   "h2024": 8741,
+   "h2025": 8719,
+   "split": "es_test"
+  },
+  {
+   "ghcn_id": "SPM00008001",
+   "name": "LA CORUNA",
+   "lat": 43.3667,
+   "lon": -8.4167,
+   "elevation": 67.0,
+   "h2024": 8486,
+   "h2025": 8394,
+   "split": "es_train"
+  },
+  {
+   "ghcn_id": "SPM00008008",
+   "name": "LUGO/ROZAS",
+   "lat": 43.1167,
+   "lon": -7.45,
+   "elevation": 446.0,
+   "h2024": 8326,
+   "h2025": 8334,
+   "split": "es_train"
+  },
+  {
+   "ghcn_id": "SPM00008044",
+   "name": "PONTEVEDRA",
+   "lat": 42.4333,
+   "lon": -8.6167,
+   "elevation": 108.0,
+   "h2024": 8219,
+   "h2025": 8430,
+   "split": "es_train"
+  },
+  {
+   "ghcn_id": "SPM00008048",
+   "name": "ORENSE",
+   "lat": 42.3333,
+   "lon": -7.8667,
+   "elevation": 147.0,
+   "h2024": 7924,
+   "h2025": 7775,
+   "split": "es_train"
+  },
+  {
+   "ghcn_id": "SPM00008053",
+   "name": "PONFERRADA",
+   "lat": 42.5667,
+   "lon": -6.6,
+   "elevation": 550.0,
+   "h2024": 8100,
+   "h2025": 8107,
+   "split": "es_train"
+  },
+  {
+   "ghcn_id": "SPM00008130",
+   "name": "ZAMORA",
+   "lat": 41.5167,
+   "lon": -5.7333,
+   "elevation": 667.0,
+   "h2024": 8330,
+   "h2025": 8266,
+   "split": "es_test"
+  },
+  {
+   "ghcn_id": "SPM00008141",
+   "name": "VALLADOLID",
+   "lat": 41.6333,
+   "lon": -4.75,
+   "elevation": 735.0,
+   "h2024": 8405,
+   "h2025": 8477,
+   "split": "es_train"
+  },
+  {
+   "ghcn_id": "SPM00008215",
+   "name": "NAVACERRADA PUERTO",
+   "lat": 40.8,
+   "lon": -4.0167,
+   "elevation": 1888.0,
+   "h2024": 8381,
+   "h2025": 8254,
+   "split": "es_train"
+  },
+  {
+   "ghcn_id": "SPM00008261",
+   "name": "CACERES",
+   "lat": 39.4667,
+   "lon": -6.3333,
+   "elevation": 405.0,
+   "h2024": 8083,
+   "h2025": 8450,
+   "split": "es_test"
+  },
+  {
+   "ghcn_id": "SPM00008383",
+   "name": "HUELVA",
+   "lat": 37.2833,
+   "lon": -6.9167,
+   "elevation": 20.0,
+   "h2024": 8132,
+   "h2025": 8154,
+   "split": "es_test"
+  },
+  {
+   "ghcn_id": "SPM00060320",
+   "name": "CEUTA",
+   "lat": 35.9167,
+   "lon": -5.35,
+   "elevation": 88.0,
+   "h2024": 8642,
+   "h2025": 8561,
+   "split": "es_test"
+  },
+  {
+   "ghcn_id": "SPMU0098023",
+   "name": "SANTANDER SPAIN",
+   "lat": 43.47,
+   "lon": -3.78,
+   "elevation": 66.0,
+   "h2024": 8372,
+   "h2025": 8454,
+   "split": "es_train"
+  },
+  {
+   "ghcn_id": "SPMU0098221",
+   "name": "MADRID SPAIN (BARAJAS)",
+   "lat": 40.47,
+   "lon": -3.57,
+   "elevation": 601.0,
+   "h2024": 8733,
+   "h2025": 8729,
+   "split": "es_test"
+  },
+  {
+   "ghcn_id": "SPMU0098391",
+   "name": "SEVILLA SPAIN",
+   "lat": 37.42,
+   "lon": -5.9,
+   "elevation": 27.0,
+   "h2024": 8729,
+   "h2025": 8723,
+   "split": "es_train"
+  },
+  {
+   "ghcn_id": "SPW00013025",
+   "name": "ROTA NAS",
+   "lat": 36.65,
+   "lon": -6.35,
+   "elevation": 25.6,
+   "h2024": 8246,
+   "h2025": 8712,
+   "split": "es_train"
+  }
+ ]
+}

@@ -1,0 +1,130 @@
+{
+ "generated_at": "2026-12-25T20:07:30Z",
+ "expected_files": 72,
+ "files_present": 72,
+ "missing": [],
+ "files_ok": 72,
+ "file_issues": [],
+ "max_null_rate_per_model": {
+  "gfs_global": 0.0179,
+  "ecmwf_ifs025": 0.0322,
+  "icon_eu": 0.0179,
+  "icon_global": 0.02
+ },
+ "parity_bad_stations": [],
+ "elevation_mismatches_vs_v1": [],
+ "parity_summary": {
+  "POI0000LPBJ": {
+   "common_hours": 26064,
+   "temperature_2m_previous_day1": 0,
+   "temperature_2m_previous_day2": 0
+  },
+  "POMU0068575": {
+   "common_hours": 8520,
+   "temperature_2m_previous_day1": 0,
+   "temperature_2m_previous_day2": 0
+  },
+  "POI0000LPCS": {
+   "common_hours": 26064,
+   "temperature_2m_previous_day1": 0,
+   "temperature_2m_previous_day2": 0
+  },
+  "POM00008570": {
+   "common_hours": 8520,
+   "temperature_2m_previous_day1": 0,
+   "temperature_2m_previous_day2": 0
+  },
+  "POM00008548": {
+   "common_hours": 8520,
+   "temperature_2m_previous_day1": 0,
+   "temperature_2m_previous_day2": 0
+  },
+  "POMU0068554": {
+   "common_hours": 26064,
+   "temperature_2m_previous_day1": 0,
+   "temperature_2m_previous_day2": 0
+  },
+  "POM00008535": {
+   "common_hours": 8520,
+   "temperature_2m_previous_day1": 0,
+   "temperature_2m_previous_day2": 0
+  },
+  "POI0000LPMR": {
+   "common_hours": 26064,
+   "temperature_2m_previous_day1": 0,
+   "temperature_2m_previous_day2": 0
+  },
+  "POI0000LPMT": {
+   "common_hours": 26064,
+   "temperature_2m_previous_day1": 0,
+   "temperature_2m_previous_day2": 0
+  },
+  "POI0000LPOV": {
+   "common_hours": 26064,
+   "temperature_2m_previous_day1": 0,
+   "temperature_2m_previous_day2": 0
+  },
+  "POM00008568": {
+   "common_hours": 8520,
+   "temperature_2m_previous_day1": 0,
+   "temperature_2m_previous_day2": 0
+  },
+  "POM00008571": {
+   "common_hours": 8520,
+   "temperature_2m_previous_day1": 0,
+   "temperature_2m_previous_day2": 0
+  },
+  "POMU0068545": {
+   "common_hours": 26064,
+   "temperature_2m_previous_day1": 0,
+   "temperature_2m_previous_day2": 0
+  },
+  "POM00008546": {
+   "common_hours": 8520,
+   "temperature_2m_previous_day1": 0,
+   "temperature_2m_previous_day2": 0
+  },
+  "POM00008533": {
+   "common_hours": 8520,
+   "temperature_2m_previous_day1": 0,
+   "temperature_2m_previous_day2": 0
+  },
+  "POM00008541": {
+   "common_hours": 8520,
+   "temperature_2m_previous_day1": 0,
+   "temperature_2m_previous_day2": 0
+  },
+  "POM00008551": {
+   "common_hours": 8520,
+   "temperature_2m_previous_day1": 0,
+   "temperature_2m_previous_day2": 0
+  },
+  "POMU0068566": {
+   "common_hours": 8520,
+   "temperature_2m_previous_day1": 0,
+   "temperature_2m_previous_day2": 0
+  },
+  "POM00008560": {
+   "common_hours": 8520,
+   "temperature_2m_previous_day1": 0,
+   "temperature_2m_previous_day2": 0
+  }
+ },
+ "after_start_summary": {
+  "gfs_global": {
+   "max_null_rate_after_start": 0.0
+  },
+  "ecmwf_ifs025": {
+   "max_null_rate_after_start": 0.0
+  },
+  "icon_eu": {
+   "max_null_rate_after_start": 0.0
+  },
+  "icon_global": {
+   "max_null_rate_after_start": 0.003
+  }
+ },
+ "parity_total_mismatches": 0,
+ "parity_common_hours_min": 8520,
+ "ok": true
+}

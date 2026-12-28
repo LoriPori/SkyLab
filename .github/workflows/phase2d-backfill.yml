@@ -59,17 +59,34 @@ jobs:
         working-directory: ml
         run: uv run --no-dev python backfill_2d_gefs.py --check-source
 
+      - name: Validate workflow inputs
+        shell: bash
+        env:
+          MODE: ${{ inputs.mode }}
+          THREADS: ${{ inputs.threads }}
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          case "$MODE" in pilot|full) ;; *) echo "::error::mode must be pilot or full" >&2; exit 1 ;; esac
+          if ! [[ "$THREADS" =~ ^[0-9]+$ ]] || [ "$THREADS" -lt 1 ] || [ "$THREADS" -gt 64 ]; then
+            echo "::error::threads must be an integer from 1 to 64" >&2
+            exit 1
+          fi
+          case "$PUBLISH" in true|false) ;; *) echo "::error::publish must be true or false" >&2; exit 1 ;; esac
+          echo "MODE=$MODE" >> "$GITHUB_ENV"
+          echo "THREADS=$THREADS" >> "$GITHUB_ENV"
+          echo "PUBLISH=$PUBLISH" >> "$GITHUB_ENV"
+
       - name: Print work plan
         working-directory: ml
-        run: uv run --no-dev python backfill_2d_gefs.py --mode ${{ inputs.mode }} --dry-run
+        run: uv run --no-dev python backfill_2d_gefs.py --mode "$MODE" --dry-run
 
       - name: Backfill GEFS spread (development only)
         if: ${{ inputs.dry_run != true }}
         working-directory: ml
-        run: >-
-          uv run --no-dev python backfill_2d_gefs.py
-          --mode ${{ inputs.mode }} --threads ${{ inputs.threads }}
-          ${{ inputs.publish && '--publish' || '' }}
+        run: |
+          flags=()
+          if [ "$PUBLISH" = "true" ]; then flags+=(--publish); fi
+          uv run --no-dev python backfill_2d_gefs.py --mode "$MODE" --threads "$THREADS" "${flags[@]}"
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}

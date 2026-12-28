@@ -4,11 +4,22 @@ compatibility_date = "2026-09-30"
 preview_urls = false
 
 [triggers]
-crons = ["*/30 * * * *"]
+# Every 10 min (radar frame cadence). The weather push / journal jobs still run on the half hour
+# only (scheduled() gates them on minute % 30 === 0); the storm-cell scan runs every 10 min.
+crons = ["*/10 * * * *"]
+
+# The Rust nowcast tracker is compiled to wasm and imported by the worker for server-side storm push.
+[[rules]]
+type = "CompiledWasm"
+globs = ["**/*.wasm"]
+fallthrough = true
 
 [vars]
 GFS_BASE = "https://pxwlmgzepmgjccecjkkf.supabase.co/storage/v1/object/public/gfs"
 SITE_URL = "https://loripori.github.io/SkyLab/"
+# Own worker origin: the cron fetches radar tiles through the public /rv/ proxy so they share its
+# edge cache (and its RainViewer retry/cool-down) instead of hitting RainViewer directly.
+WORKER_ORIGIN = "https://aged-mountain-a883.lourencoalvesfonseca2011.workers.dev"
 VAPID_PUBLIC = "BEi3m1XgxB1Euxl0vZvvr2qBs2-YC9aOIAGY6hbzcE87F7t7wbbfI92nzogYBV5NUleOfPqATyfiG3JKoW0hEyg"
 VAPID_SUBJECT = "https://loripori.github.io/SkyLab"
 

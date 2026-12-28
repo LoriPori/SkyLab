@@ -1,0 +1,17 @@
+WP5 input rows: 270288, stations: 12
+E0 C0 lead 1: {'n': 135144, 'mae_c0': 0.9794653822753084, 'mae_raw_gfs': 1.2785761854022375, 'by_set': {'island': 0.7613390720368657, 'mainland': 1.1572303717892745}, 'by_region': {'azores': 0.7938508099122369, 'madeira': 0.7129507488349764, 'mainland': 1.1572303717892745}}
+E0 C0 lead 2: {'n': 135144, 'mae_c0': 1.030446172351261, 'mae_raw_gfs': 1.3257118333037352, 'by_set': {'island': 0.7880225621056212, 'mainland': 1.2280125754419553}, 'by_region': {'azores': 0.8303113222381915, 'madeira': 0.7250827647639321, 'mainland': 1.2280125754419553}}
+E1 lead 1: MAE 0.863 vs C0 0.979 skill 11.915% CI[10.206%, 13.665%] params={'num_leaves': 31, 'min_data_in_leaf': 1000, 'lambda_l2': 10.0} rounds=436
+E1 lead 2: MAE 0.910 vs C0 1.030 skill 11.661% CI[9.702%, 13.743%] params={'num_leaves': 31, 'min_data_in_leaf': 500, 'lambda_l2': 1.0} rounds=559
+E2 lead 1: MAE 0.851 vs C0 0.979 skill 13.084% CI[11.408%, 14.840%] params={'num_leaves': 31, 'min_data_in_leaf': 500, 'lambda_l2': 1.0} rounds=404
+E2 lead 2: MAE 0.901 vs C0 1.030 skill 12.522% CI[10.605%, 14.579%] params={'num_leaves': 31, 'min_data_in_leaf': 500, 'lambda_l2': 10.0} rounds=818
+E3 lead 1: MAE 0.857 vs C0 0.979 skill 12.540% CI[10.898%, 14.231%] params={'num_leaves': 31, 'min_data_in_leaf': 500, 'lambda_l2': 1.0} rounds=574
+E3 lead 2: MAE 0.912 vs C0 1.030 skill 11.471% CI[9.669%, 13.403%] params={'num_leaves': 15, 'min_data_in_leaf': 1000, 'lambda_l2': 0.0} rounds=576
+E4 lead 1: MAE 0.892 vs C0 0.979 skill 8.941% CI[7.158%, 10.820%] params={'num_leaves': 15, 'min_data_in_leaf': 500, 'lambda_l2': 0.0} rounds=708
+E4 lead 2: MAE 0.932 vs C0 1.030 skill 9.551% CI[7.699%, 11.563%] params={'num_leaves': 31, 'min_data_in_leaf': 500, 'lambda_l2': 1.0} rounds=579
+E5 lead 1: MAE 0.835 vs C0 0.979 skill 14.751% CI[13.255%, 16.334%] params={'num_leaves': 31, 'min_data_in_leaf': 500, 'lambda_l2': 1.0} rounds=366
+E5 lead 2: MAE 0.877 vs C0 1.030 skill 14.879% CI[13.218%, 16.695%] params={'num_leaves': 15, 'min_data_in_leaf': 500, 'lambda_l2': 0.0} rounds=694
+E6 lead 1: MAE 0.921 vs C0 0.979 skill 5.949% CI[4.408%, 7.616%] params={'num_leaves': 15, 'min_data_in_leaf': 500, 'lambda_l2': 0.0} rounds=412
+E6 lead 2: MAE 0.970 vs C0 1.030 skill 5.893% CI[3.969%, 7.939%] params={'num_leaves': 31, 'min_data_in_leaf': 500, 'lambda_l2': 10.0} rounds=564
+done in 2008.3 s -> C:\Users\loure\Desktop\skylab\ml\artifacts_2a\experiments.json
+exit 0

@@ -11,7 +11,9 @@ jobs:
       - name: Call cleanup
         run: |
           curl -fsS -X POST "$SUPABASE_URL/functions/v1/photoday-cleanup" \
-            -H "Authorization: Bearer $SERVICE_ROLE_KEY"
+            -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
+            -H "x-cron-secret: $CRON_SECRET"
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}

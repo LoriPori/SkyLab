@@ -27,7 +27,11 @@ function fcDayMeans(latest){
     if(row.fallback)c.fb++;else c.bias+=(+row.bias||0);
   }
   return [...byId.values()].map(s=>{
-    for(const k of Object.keys(s.lead)){const c=s.lead[k];c.gfs/=c.n;c.temp/=c.n;c.bias=c.n>c.fb?c.bias/(c.n-c.fb):null}
+    for(const k of Object.keys(s.lead)){
+      const c=s.lead[k];
+      c.gfs=c.n?c.gfs/c.n:0;c.temp=c.n?c.temp/c.n:0;
+      c.bias=c.n>c.fb?c.bias/(c.n-c.fb):null;
+    }
     return s;
   }).sort((a,b)=>a.name.localeCompare(b.name,'pt'));
 }
@@ -158,7 +162,7 @@ let lxFcToken=0,lxFcBusy=null;
 async function lxFcGet(path){
   let err;
   for(const base of [FC_WORKER,FC_BUCKET]){
-    try{const r=await fetch(base+path,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}catch(e){err=e}
+    try{const r=await fetch(base+path,{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}catch(e){err=e}
   }
   throw err;
 }

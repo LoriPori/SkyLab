@@ -24,10 +24,11 @@ function lxApiSection(){
   <div class="lx-api-copy">
    <p class="lx-overline">${T2('FOR DEVELOPERS · PUBLIC API','PARA PROGRAMADORES · API PÚBLICA')}</p>
    <h2 id="lxApiTitle">${T2('The sky, as JSON.','O céu, em JSON.')}</h2>
-   <p>${T2('Atmospheric calculations and SkyCAST station forecasts, served as plain JSON. Every endpoint is one GET request with your key in the X-API-Key header — free with a SkyLab account, 60 requests a minute.','Cálculos atmosféricos e previsões das estações SkyCAST, servidos em JSON simples. Cada endpoint é um pedido GET com a tua chave no cabeçalho X-API-Key — gratuito com uma conta SkyLab, 60 pedidos por minuto.')}</p>
+   <p>${T2('Atmospheric calculations, SkyCAST station forecasts, GFS profiles and GEFS ensemble data, served as plain JSON. Every endpoint is one GET request with your key in the X-API-Key header — free with a SkyLab account, 60 requests a minute.','Cálculos atmosféricos, previsões das estações SkyCAST, perfis GFS e dados do conjunto GEFS, servidos em JSON simples. Cada endpoint é um pedido GET com a tua chave no cabeçalho X-API-Key — gratuito com uma conta SkyLab, 60 pedidos por minuto.')}</p>
    <ul class="lx-api-list">
     <li>${T2('Dew point, wet bulb, LCL, air density and potential temperature','Ponto de orvalho, bolbo húmido, LCL, densidade do ar e temperatura potencial')}</li>
     <li>${T2('24 h and 48 h SkyCAST temperatures for 19 Portuguese stations','Temperaturas SkyCAST a 24 h e 48 h para 19 estações portuguesas')}</li>
+    <li>${T2('GFS vertical soundings and 31-member GEFS rain, temperature and 500 hPa guidance','Perfis verticais GFS e orientação do conjunto GEFS de 31 membros para chuva, temperatura e 500 hPa')}</li>
     <li>${T2('30-day verification scores and a live OpenAPI description','Pontuações de verificação de 30 dias e uma descrição OpenAPI em direto')}</li>
    </ul>
    <a class="lx-api-cta" href="api.html">${T2('Read the API docs','Ler a documentação da API')} ${LX_ARROW}</a>
