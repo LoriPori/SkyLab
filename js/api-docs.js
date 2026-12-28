@@ -75,9 +75,16 @@ function showPage(id, opts = {}) {
 const msg = document.getElementById('keymsg'), newKey = document.getElementById('newkey'), list = document.getElementById('keylist');
 const newKeyBox = document.getElementById('newkeybox'), newKeyVal = document.getElementById('newkeyval');
 const keyInput = document.getElementById('apikey');
-let token = null;
-try { token = localStorage.getItem('skylab_auth_token'); } catch { /* storage blocked: treated as signed out */ }
-if (token && token.startsWith('dcy.')) token = null;   // decoy token: treat as signed out
+function readToken() {
+  try {
+    const raw = localStorage.getItem('skylab_auth_token');
+    if (!raw) return null;
+    let v = raw;
+    if (v[0] === '"') { try { v = JSON.parse(v); } catch { /* keep raw */ } }   // the app stores prefs JSON-encoded
+    return typeof v === 'string' && v && !v.startsWith('dcy.') ? v : null;     // decoy token: treat as signed out
+  } catch { return null; }
+}
+let token = readToken();
 
 try {
   const saved = sessionStorage.getItem('skylab_api_demo_key');
@@ -158,13 +165,18 @@ async function refresh() {
 
 let authBusy = false;
 async function authEnter() {
+  token = readToken();
   if (!token) { signedOut(); return; }
   if (authBusy) return;
   authBusy = true;
   msg.className = 'status'; msg.textContent = 'Checking your sign-in…';
   try { await refresh(); }
   catch (err) {
-    if (err.status !== 401) { msg.className = 'status err'; msg.textContent = `Couldn’t load your keys: ${err.message}`; }
+    if (err.status !== 401) {
+      msg.className = 'status err';
+      msg.replaceChildren(`Couldn’t load your keys: ${err.message} `,
+        $('button', { type: 'button', className: 'retry', textContent: 'Try again', onclick: () => authEnter() }));
+    }
   } finally { authBusy = false; }
 }
 
