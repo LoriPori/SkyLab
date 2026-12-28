@@ -86,14 +86,6 @@ function readToken() {
 }
 let token = readToken();
 
-try {
-  const saved = sessionStorage.getItem('skylab_api_demo_key');
-  if (saved && keyInput) keyInput.value = saved;
-} catch { /* storage blocked */ }
-if (keyInput) keyInput.addEventListener('input', () => {
-  try { sessionStorage.setItem('skylab_api_demo_key', keyInput.value.trim()); } catch { /* ignore */ }
-});
-
 function signedOut() {
   token = null;
   newKey.hidden = true; newKeyBox.hidden = true; list.replaceChildren();
@@ -187,10 +179,7 @@ newKey.onsubmit = async e => {
   try {
     const { key } = await api('POST', '', { name: newKey.elements.label.value.trim() });
     newKeyBox.hidden = false; newKeyVal.textContent = key;
-    if (keyInput) {
-      keyInput.value = key;
-      try { sessionStorage.setItem('skylab_api_demo_key', key); } catch { /* ignore */ }
-    }
+    if (keyInput) keyInput.value = key;   // kept in memory for this page only; never persisted to storage
     newKey.reset();
     await refresh();
     msg.className = 'status ok'; msg.textContent = 'Key created. Copy it now — it is shown only once.';
@@ -281,7 +270,7 @@ function endpointCard(path, op) {
     e.preventDefault();
     button.disabled = true; out.classList.remove('in');
     try {
-      const r = await fetch(address(), { headers: { 'X-API-Key': (keyInput && keyInput.value.trim()) || '' } });
+      const r = await fetch(address(), { headers: { 'X-API-Key': (keyInput && keyInput.value.trim()) || '' }, signal: AbortSignal.timeout(15000) });
       let body;
       try { body = await r.json(); } catch { body = await r.text(); }
       out.textContent = `HTTP ${r.status}\n${typeof body === 'string' ? body : JSON.stringify(body, null, 2)}`;

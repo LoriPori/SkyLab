@@ -584,6 +584,7 @@ function lxScrollReveal(root) {
   lxTelemetryInterval = setInterval(function () { if (root.isConnected && !document.hidden) lxTelemetry(root); }, 600000);
 }
 function lxOpenTerminal() {
+  if (typeof termOpenLazy === 'function') { termOpenLazy(); return; }
   const go = function () {
     if (typeof termOpen === 'function') termOpen();
     else if ($('#termBtn')) $('#termBtn').click();

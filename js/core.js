@@ -175,6 +175,31 @@ const SkyLazy=(()=>{
  return { ensure, on, has:n=>!!done[n] };
 })();
 
+/* Terminal entry point: terminal.js is lazy-loaded, so the top-bar button and footer link must
+   trigger the loader instead of waiting for terminal.js to attach its own handlers. */
+let termOpening=false;
+function termOpenLazy(importedHistory){
+ if(typeof termOpen==='function') return termOpen(importedHistory);
+ if(typeof SkyLazy==='undefined') return false;
+ if(termOpening) return true;
+ termOpening=true;
+ SkyLazy.ensure('terminal').then(function(){
+  termOpening=false;
+  if(typeof termOpen==='function') termOpen(importedHistory);
+ }).catch(function(e){
+  termOpening=false;
+  console.warn('[terminal]',e);
+  if(typeof toast==='function') toast(T2('Terminal could not be loaded. Try again.','Não foi possível carregar o terminal. Tenta outra vez.'));
+ });
+ return true;
+}
+document.addEventListener('click',e=>{
+ const t=e.target&&e.target.closest&&e.target.closest('#termBtn, [data-term]');
+ if(!t||typeof termOpen==='function') return;   // terminal.js owns its handlers once loaded
+ if(t.matches('[data-term]')) e.preventDefault();
+ termOpenLazy();
+});
+
 /* Preferences & Accessibility page: lazy-loaded on first open */
 function openPrefsPage(){
  const open=function(){ if(window.SkyPrefsPage&&typeof window.SkyPrefsPage.open==='function') window.SkyPrefsPage.open(); };

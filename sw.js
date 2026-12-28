@@ -1,4 +1,4 @@
-const C='skylab-v51';   // sobe sempre que mudares index.html / styles.css / js/: apaga a cache antiga no 'activate'
+const C='skylab-v52';   // sobe sempre que mudares index.html / styles.css / js/: apaga a cache antiga no 'activate'
 const KEEP=/^skylab-atmos/;   // cache dos tiles GFS (gerida pelo js/atmos.js, não pelo SW): nunca a apagues aqui
 /* Critical shell precached on install; every other same-origin static asset is cached on first use. */
 const SHELL=['./','index.html','styles.css','landing.css','terminal-deck.css','early.js','js/core.js','js/crdt.js','js/theme.js','js/i18n.js','js/data.js','js/forecast.js','js/landing.js','js/warnings.js','js/account.js','js/start.js','js/nowcast_worker.js','js/nowcast_wasm.wasm','js/wind_wasm.wasm','fonts/schibsted-grotesk.woff2'];
@@ -20,10 +20,16 @@ self.addEventListener('fetch',e=>{
  /* HTML + the daily photo manifest stay fresh (network-first, cached copy as offline fallback). */
  /* cache:'no-store' bypasses GitHub Pages' 10-min HTTP cache: a freshly deployed index.html must never pair with assets from another deployment */
  if(isHtmlRequest(e.request,u)||isSeasonal(u)||isApiAsset(u)){
+  const isPage=e.request.mode==='navigate'||u.pathname.endsWith('/')||/\.html?$/i.test(u.pathname);
   e.respondWith(fetch(e.request,{cache:'no-store'}).then(r=>{
     if(r.ok&&r.status===200){const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp)).catch(()=>{})}
     return r;
-   }).catch(()=>caches.match(e.request).then(r=>r||caches.match('index.html')||Response.error())));
+   }).catch(async()=>{
+    const hit=await caches.match(e.request);
+    if(hit) return hit;
+    if(isPage) return (await caches.match('index.html'))||Response.error();
+    return (await caches.match(e.request,{ignoreSearch:true}))||Response.error();
+   }));
   return;
  }
  /* Versioned static assets (JS, CSS, fonts, images, icons) are served cache-first. */

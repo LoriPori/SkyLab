@@ -2207,6 +2207,10 @@ function termOpen(importedHistory){
   toast(LANG==='pt'?'Terminal restrito a utilizadores registados. Inicia sessão.':'Terminal restricted to registered users. Please sign in.');
   return;
  }
+ if(termIsOpen && !Array.isArray(importedHistory)){
+  const i=$('#cliIn'); if(i) i.focus();
+  return true;
+ }
  if(Array.isArray(importedHistory)){
   const history=importedHistory.filter(x=>typeof x==='string').slice(-(SkyTerm.CFG.histMax||200));
   lsSet('termHist',history);

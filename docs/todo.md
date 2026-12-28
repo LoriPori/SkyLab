@@ -126,3 +126,9 @@ Derived from `fixme.md`. This checklist is reconciled against the current code o
 - [x] Tests: `tools/test-nowcast-decode.mjs`, `tools/test-nowcast-worker.mjs`, `tools/test-nowcast-integration.mjs`; `tools/test-nowcast-track.mjs` ABI check updated to 3.
 - [x] `sw.js` cache bumped to `skylab-v46`; `rust/nowcast/README.md` documents ABI 3 + decode.
 - [ ] Next performance step (not started): move `NC.canvasFrom()` (forecast frame painting, 6 × S² JS pixel loop on the main thread) into the worker/Rust too — see the perf survey.
+
+## 2026-12-28 bug sweep
+- [x] **TERM-01** `js/core.js` / `js/landing.js` / `js/terminal.js`: lazy-load terminal on `#termBtn` / `[data-term]` clicks; idempotent `termOpen()`.
+- [x] **SEC-01** `js/api-docs.js`: stop storing API keys in `sessionStorage`; memory-only input value; versioned docs assets + SW cache bump.
+- [x] **API-01** `js/api-docs.js`: add timeout to endpoint-explorer requests.
+- [x] **SW-01** `sw.js`: offline fallback returns cached asset/`Response.error()` instead of `index.html` for non-page network-first requests.
