@@ -173,3 +173,7 @@ Derived from `fixme.md`. This checklist is reconciled against the current code o
 - [x] **I18N-01** `js/api-i18n.js`: language bar with 12 tinted country-code chips (EN, PT, RU, ES, FR, DE, IT, NL, PL, TR, JA, ZH); choice persisted in `skylab_api_lang` and auto-detected from `navigator.language`.
 - [x] **I18N-02** `js/api-i18n.js`: hand-authored European Portuguese dictionary (UI strings + 60 whole-sentence templates with `⟦N⟧` placeholders for inline `<code>`), instant and offline; Chrome built-in Translator API (on-device language packs, 30 s cap, cached in `skylab_api_i18n_v9`) handles the other 10 languages with an English fallback and status note on unsupported browsers.
 - [x] **I18N-03** `api.html` / `css/api.css` / `js/api-docs.js`: `#langbar` between header and layout, chips with per-language `--tint` via `color-mix` (light + dark), dynamic UI re-translated after key/pager/endpoint renders; `sw.js` treats `js/api-i18n.js` as an API asset (network-first).
+
+## 2026-12-28 Cloudflare Pages build failure
+- [x] **DEPLOY-01** `tools/build.mjs`: skip `ml/` in the build and fail on any asset over 25 MiB; rebuilt `dist/` without `dist/ml` (1,656 stale ML files removed from the deploy output).
+- [x] **DEPLOY-02** Pages project: build command `npm run build`, output `dist`; untrack `dist/` and ignore it; document in SETUP.md.

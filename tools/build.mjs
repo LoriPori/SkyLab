@@ -8,8 +8,9 @@ import { transform } from 'esbuild';
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 const OUT = join(ROOT, 'dist');
-const SKIP = new Set(['.git', '.github', '.workbuddy-ai', '.kilo', 'node_modules', 'dist', 'tools', 'docs', 'features', 'PYTHON', 'cloudflare', 'supabase', 'screenshots', 'rust', 'package.json', 'package-lock.json']);
+const SKIP = new Set(['.git', '.github', '.workbuddy-ai', '.kilo', 'node_modules', 'dist', 'tools', 'docs', 'features', 'PYTHON', 'cloudflare', 'supabase', 'screenshots', 'rust', 'ml', 'package.json', 'package-lock.json']);
 const SKIP_FILES = new Set(['README.md', 'SETUP.md', 'SETUP-EMAIL.md', 'SECURITY.md', 'VERSIONS.md', 'LICENSE', 'force_push.txt']);
+const MAX_ASSET_BYTES = 25 * 1024 * 1024; // Cloudflare Pages hard limit per file
 
 async function walk(dir, out = []) {
   for (const name of await readdir(dir)) {
@@ -44,6 +45,10 @@ for (const src of files) {
     await writeFile(dest, res.code);
     css++;
   } else {
+    const size = (await stat(src)).size;
+    if (size > MAX_ASSET_BYTES) {
+      throw new Error(`[build] ${rel} is ${(size / 1048576).toFixed(1)} MiB — Cloudflare Pages only supports files up to 25 MiB. Add its directory to SKIP in tools/build.mjs.`);
+    }
     await cp(src, dest);
     other++;
   }
