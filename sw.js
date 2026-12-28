@@ -13,7 +13,7 @@ const isHtmlRequest=(req,u)=>req.mode==='navigate'||/\.html?$/i.test(u.pathname)
 /* Seasonal assets change often; keep them fresh so a pushed xmas update isn't stuck behind the cache. */
 const isSeasonal=u=>/\/xmas\.(js|css)$/i.test(u.pathname);
 /* API docs page + its CSS/JS must always come from the same deploy (api.html is network-first). */
-const isApiAsset=u=>/\/api-docs\.js$|\/css\/api\.css$/.test(u.pathname);
+const isApiAsset=u=>/\/api-(?:docs|i18n)\.js$|\/css\/api\.css$/.test(u.pathname);
 self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url);
  if(e.request.method!=='GET'||u.origin!==location.origin)return; // never cache weather, radar or pollen

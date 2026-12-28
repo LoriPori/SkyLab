@@ -8,7 +8,7 @@
 <title>SkyLab API documentation</title>
 <meta name="description" content="Documentation for the SkyLab API: atmospheric calculations, SkyCAST station forecasts, GFS profiles and GEFS ensemble data as JSON. Free with a SkyLab account.">
 <link rel="icon" href="favicon.ico">
-<link rel="stylesheet" href="css/api.css?v=8">
+<link rel="stylesheet" href="css/api.css?v=9">
 <noscript><style>.doc-page[hidden]{display:block!important}.pager{display:none}</style></noscript>
 </head>
 <body>
@@ -22,6 +22,14 @@
     <code id="base"></code>
   </div>
 </header>
+
+<div class="langbar" id="langbar">
+  <div class="wrap langbar-inner">
+    <span class="lang-label" id="langLabel">Language</span>
+    <div class="lang-chips" id="langChips" role="group" aria-label="Documentation language"></div>
+    <span class="lang-status" id="langStatus" role="status" aria-live="polite"></span>
+  </div>
+</div>
 
 <div class="wrap layout">
   <aside class="side">
@@ -682,7 +690,8 @@ fallback   = raw GFS when that station-hour cell has fewer than 10 samples</code
   </div>
 </footer>
 
-<script src="js/api-docs.js?v=8"></script>
+<script src="js/api-i18n.js?v=9"></script>
+<script src="js/api-docs.js?v=9"></script>
 </body>
 </html>
 <!-- "Man has such a predilection for systems and abstract deductions that he is ready to distort the truth intentionally."

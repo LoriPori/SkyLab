@@ -41,6 +41,33 @@ h1{font-size:clamp(2.2rem,5.4vw,4rem);line-height:1;letter-spacing:-.035em;margi
 body>header p:not(.eyebrow){margin:0 0 18px;max-width:52ch;color:#c7dcef;font-size:1.02rem}
 body>header code{display:inline-block;max-width:100%;overflow-wrap:anywhere;color:var(--high);font-size:.86rem}
 
+/* ── Language bar & country tags ────────────────────────────────────── */
+.langbar{background:var(--panel);border-bottom:1px solid var(--line)}
+.langbar-inner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.lang-label{font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-right:2px}
+.lang-chips{display:flex;flex-wrap:wrap;gap:6px}
+.lang-chip{
+  --chip-bg:color-mix(in srgb,var(--tint,#3b82f6) 14%,var(--panel));
+  --chip-ink:color-mix(in srgb,var(--tint,#3b82f6) 62%,var(--ink));
+  display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:26px;padding:0 8px;
+  border:1px solid color-mix(in srgb,var(--tint,#3b82f6) 30%,var(--line));
+  border-radius:5px;background:var(--chip-bg);color:var(--chip-ink);
+  font-family:var(--mono);font-size:.7rem;font-weight:700;letter-spacing:.06em;
+  cursor:pointer;transition:transform .12s,box-shadow .12s,border-color .12s;
+}
+.lang-chip:hover{transform:translateY(-1px);border-color:var(--tint)}
+.lang-chip[aria-pressed="true"]{
+  --chip-bg:color-mix(in srgb,var(--tint,#3b82f6) 28%,var(--panel));
+  color:var(--ink);border-color:var(--tint);box-shadow:0 0 0 2px color-mix(in srgb,var(--tint,#3b82f6) 22%,transparent)
+}
+@media(prefers-color-scheme:dark){
+  .lang-chip{--chip-bg:color-mix(in srgb,var(--tint,#3b82f6) 24%,var(--panel));--chip-ink:color-mix(in srgb,var(--tint,#3b82f6) 42%,var(--ink))}
+  .lang-chip[aria-pressed="true"]{--chip-bg:color-mix(in srgb,var(--tint,#3b82f6) 40%,var(--panel))}
+}
+.lang-status{margin-left:auto;font-size:.76rem;color:var(--muted);font-family:var(--mono)}
+.lang-status:empty{display:none}
+@media(max-width:780px){.lang-status{margin-left:0;flex-basis:100%}}
+
 /* ── Layout ─────────────────────────────────────────────────────────── */
 .layout{display:grid;grid-template-columns:228px minmax(0,1fr);gap:52px;padding-top:38px;padding-bottom:56px;align-items:start}
 .side{position:sticky;top:22px;max-height:calc(100vh - 44px);overflow:auto;padding-right:4px}

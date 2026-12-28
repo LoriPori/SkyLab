@@ -27,7 +27,8 @@ function copyBtn(getText, className = 'copy-btn') {
   b.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(getText()); b.textContent = 'Copied'; }
     catch { b.textContent = 'Copy failed'; }
-    setTimeout(() => { b.textContent = 'Copy'; }, 1500);
+    window.apiTranslate?.(b);
+    setTimeout(() => { b.textContent = 'Copy'; window.apiTranslate?.(b); }, 1500);
   });
   return b;
 }
@@ -52,6 +53,7 @@ function renderPager(idx) {
   if (next) pager.append($('a', { className: 'pager-link next', href: '#/' + next[0] },
     $('span', { textContent: 'Next →' }), $('b', { textContent: next[1] })));
   pager.hidden = !prev && !next;
+  window.apiTranslate?.(pager);
 }
 
 function showPage(id, opts = {}) {
@@ -65,7 +67,11 @@ function showPage(id, opts = {}) {
   const sel = document.getElementById('pageSelect');
   if (sel) sel.value = page;
   const idx = PAGE_IDS.indexOf(page);
-  document.title = PAGES[idx][1] + ' · SkyLab API docs';
+  const title = PAGES[idx][1];
+  document.title = title + ' · SkyLab API docs';
+  window.apiTranslateText?.(title).then(t => {
+    if (t && t !== title && currentPage() === page) document.title = t + ' · SkyLab API docs';
+  });
   renderPager(idx);
   if (page === 'authentication') authEnter();
   if (page === 'endpoints') endpointsEnter();
@@ -94,6 +100,7 @@ function signedOut() {
   newKey.hidden = true; newKeyBox.hidden = true; newKeyVal.textContent = ''; list.replaceChildren();
   msg.className = 'status signed-out';
   msg.replaceChildren('To create a key, ', $('a', { href: './', textContent: 'sign in on SkyLab' }), ', then come back to this page.');
+  window.apiTranslate?.(document.querySelector('.keys-panel'));
 }
 
 async function api(method, query = '', body) {
@@ -138,6 +145,7 @@ function revokeBtn(k) {
       if (err.status !== 401) { msg.className = 'status err'; msg.textContent = err.message; }
       b.disabled = false; b.textContent = 'Revoke'; b.classList.remove('confirm');
     }
+    window.apiTranslate?.(document.querySelector('.keys-panel'));
   };
   return b;
 }
@@ -156,6 +164,7 @@ async function refresh() {
   msg.textContent = ks.length
     ? `Signed in. ${ks.length} of 3 keys in use — revoke one to free a slot.`
     : 'Signed in. No keys yet — create your first key below.';
+  window.apiTranslate?.(document.querySelector('.keys-panel'));
 }
 
 let authBusy = false;
@@ -172,6 +181,7 @@ async function authEnter() {
       msg.replaceChildren(`Couldn’t load your keys: ${err.message} `,
         $('button', { type: 'button', className: 'retry', textContent: 'Try again', onclick: () => authEnter() }));
     }
+    window.apiTranslate?.(document.querySelector('.keys-panel'));
   } finally { authBusy = false; }
 }
 
@@ -190,13 +200,15 @@ newKey.onsubmit = async e => {
     if (err.status !== 401) { msg.className = 'status err'; msg.textContent = err.message; }
   }
   button.disabled = false; button.textContent = 'Create key';
+  window.apiTranslate?.(document.querySelector('.keys-panel'));
 };
 
 const copyNew = document.getElementById('copynewkey');
 if (copyNew) copyNew.onclick = async () => {
   try { await navigator.clipboard.writeText(newKeyVal.textContent); copyNew.textContent = 'Copied'; }
   catch { copyNew.textContent = 'Copy failed'; }
-  setTimeout(() => { copyNew.textContent = 'Copy'; }, 1500);
+  window.apiTranslate?.(copyNew);
+  setTimeout(() => { copyNew.textContent = 'Copy'; window.apiTranslate?.(copyNew); }, 1500);
 };
 
 /* ---------- endpoint explorer (OpenAPI-driven) ---------- */
@@ -230,11 +242,13 @@ async function loadEndpoints() {
       for (const [path, op] of items) out.append(endpointCard(path, op));
     }
     box.replaceChildren(out);
+    window.apiTranslate?.(box);
   } catch (e) {
     box.replaceChildren(
       $('p', { className: 'status err', textContent: `The endpoint list didn’t load (${e.message}).` }),
       $('button', { type: 'button', className: 'retry', textContent: 'Try again', onclick: () => loadEndpoints() })
     );
+    window.apiTranslate?.(box);
   }
 }
 
@@ -300,6 +314,7 @@ function endpointCard(path, op) {
       delete out.dataset.status;
     }
     out.hidden = false; button.disabled = false; void out.offsetWidth; out.classList.add('in');
+    window.apiTranslate?.(out);
   };
   form.append(button);
   update();
