@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; upgrade-insecure-requests">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>SkyLab — Security Policy</title>
+  <link rel="icon" href="favicon.ico" sizes="32x32">
+  <meta name="theme-color" content="#33b0ea">
+  <link rel="stylesheet" href="css/terms.css">
+  <script src="js/terms-theme.js" defer></script>
+  <script src="js/security.js" defer></script>
+</head>
+<body class="terms-page">
+  <div class="terms-shell">
+    <header class="pv-bar terms-bar">
+      <a class="pv-back" href="index.html"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span data-en="Back to SkyLab" data-pt="Voltar ao SkyLab">Back to SkyLab</span></a>
+      <div class="pv-logo"><span class="lg" aria-hidden="true"></span>SkyLab</div>
+      <div class="pv-seg" role="group" aria-label="Language / Idioma">
+        <button type="button" data-pv-lang="pt" aria-pressed="false">PT</button>
+        <button type="button" data-pv-lang="en" aria-pressed="true">EN</button>
+      </div>
+    </header>
+
+    <main class="pv-main terms-main">
+      <div class="terms-content" data-language="en" lang="en">
+        <section class="pv-hero"><p class="pv-kicker">Security · responsible disclosure</p><h1>Security Policy</h1><p class="pv-lead">SkyLab handles user accounts, so security reports are taken seriously.</p></section>
+        <section class="pv-card card"><h2><span class="pv-n">01</span>Reporting a vulnerability</h2>
+          <p><strong>Please do not open a public issue or pull request.</strong> Email <a href="mailto:skylab.support@gmail.com?subject=Security%3A%20">skylab.support@gmail.com</a> with the subject <code>Security: &lt;short summary&gt;</code>, including the impact, steps to reproduce, the affected component and, if you would like credit, your name.</p>
+        </section>
+        <section class="pv-card card"><h2><span class="pv-n">02</span>What to expect</h2>
+          <p>An acknowledgement within 7 days, a status update once the report is assessed, and a fix or an explanation. This is a one-person project, so reports are handled on a best-effort basis.</p>
+        </section>
+        <section class="pv-card card"><h2><span class="pv-n">03</span>Scope</h2>
+          <p>In scope: the web app, the Photo of the Day pages, the Cloudflare Worker and its API, authentication and user data, and the forecast pipeline. Out of scope: third-party services, traffic-volume denial of service, scanner output with no demonstrated impact, and social engineering.</p>
+        </section>
+        <section class="pv-card card"><h2><span class="pv-n">04</span>Testing guidelines</h2>
+          <p>Test only against your own account and data, avoid degrading the service, and allow reasonable time for a fix before disclosure. Good-faith research that follows this policy will not be pursued legally.</p>
+        </section>
+        <section class="pv-card card"><h2><span class="pv-n">05</span>Full policy</h2>
+          <p>Only the latest deployed version receives security fixes. <a href="https://github.com/loripori/SkyLab/blob/HEAD/SECURITY.md" target="_blank" rel="noopener noreferrer">Read the full policy on GitHub</a>.</p>
+        </section>
+      </div>
+      <div class="terms-content" data-language="pt" lang="pt" hidden>
+        <section class="pv-hero"><p class="pv-kicker">Segurança · divulgação responsável</p><h1>Política de Segurança</h1><p class="pv-lead">O SkyLab gere contas de utilizador, por isso os relatórios de segurança são levados a sério.</p></section>
+        <section class="pv-card card"><h2><span class="pv-n">01</span>Comunicar uma vulnerabilidade</h2>
+          <p><strong>Não abras uma issue nem um pull request público.</strong> Envia um e-mail para <a href="mailto:skylab.support@gmail.com?subject=Security%3A%20">skylab.support@gmail.com</a> com o assunto <code>Security: &lt;resumo curto&gt;</code>, indicando o impacto, os passos para reproduzir, o componente afetado e, se quiseres ser creditado, o teu nome.</p>
+        </section>
+        <section class="pv-card card"><h2><span class="pv-n">02</span>O que esperar</h2>
+          <p>Confirmação de receção em 7 dias, um ponto de situação após a análise e uma correção ou uma explicação. É um projeto de uma só pessoa, por isso a resposta é dada na medida do possível.</p>
+        </section>
+        <section class="pv-card card"><h2><span class="pv-n">03</span>Âmbito</h2>
+          <p>Incluído: a aplicação web, as páginas da Foto do Dia, o Cloudflare Worker e a sua API, a autenticação e os dados dos utilizadores, e o sistema de previsão. Excluído: serviços de terceiros, negação de serviço por volume de tráfego, resultados de scanners sem impacto demonstrado e engenharia social.</p>
+        </section>
+        <section class="pv-card card"><h2><span class="pv-n">04</span>Regras para testes</h2>
+          <p>Testa apenas com a tua própria conta e os teus dados, evita degradar o serviço e dá um prazo razoável para a correção antes de divulgar. A investigação de boa-fé que siga esta política não será alvo de ação legal.</p>
+        </section>
+        <section class="pv-card card"><h2><span class="pv-n">05</span>Política completa</h2>
+          <p>Só a versão publicada mais recente recebe correções de segurança. <a href="https://github.com/loripori/SkyLab/blob/HEAD/SECURITY.md" target="_blank" rel="noopener noreferrer">Lê a política completa no GitHub (em inglês)</a>.</p>
+        </section>
+      </div>
+    </main>
+
+    <footer class="terms-footer"><p>© 2026 SkyLab</p></footer>
+  </div>
+</body>
+</html>
+
+<!-- "Be wary then; best safety lies in fear." — William Shakespeare, Hamlet, Act 1, Scene 3 -->
