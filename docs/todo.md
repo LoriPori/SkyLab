@@ -133,3 +133,4 @@ Derived from `fixme.md`. This checklist is reconciled against the current code o
 - [x] **API-01** `js/api-docs.js`: add timeout to endpoint-explorer requests.
 - [x] **SW-01** `sw.js`: offline fallback returns cached asset/`Response.error()` instead of `index.html` for non-page network-first requests.
 - [x] **API-02** `js/api-docs.js` / `api.html`: validate the API key format (`sky_[a-f0-9]{48}`) before "Send request"; reject invalid input client-side with a clear message and focus the field.
+- [x] **API-03** `js/api-docs.js` / `api.html`: distinguish client format validation from server key verification; label 401 responses clearly.

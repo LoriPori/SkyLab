@@ -75,7 +75,7 @@ function showPage(id, opts = {}) {
 const msg = document.getElementById('keymsg'), newKey = document.getElementById('newkey'), list = document.getElementById('keylist');
 const newKeyBox = document.getElementById('newkeybox'), newKeyVal = document.getElementById('newkeyval');
 const keyInput = document.getElementById('apikey');
-const KEY_RE = /^sky_[a-f0-9]{48}$/;
+const KEY_RE = /^sky_[a-f0-9]{48}$/;   // format check only; the API worker verifies the key hash against D1
 if (keyInput) keyInput.addEventListener('input', () => keyInput.removeAttribute('aria-invalid'));
 function readToken() {
   try {
@@ -272,7 +272,7 @@ function endpointCard(path, op) {
     e.preventDefault();
     const key = (keyInput && keyInput.value.trim()) || '';
     if (!KEY_RE.test(key)) {
-      out.textContent = 'Enter a valid API key before sending: sky_ followed by 48 lowercase hexadecimal characters.';
+      out.textContent = 'Key format is invalid: expected sky_ followed by 48 lowercase hexadecimal characters.\nThe API still verifies whether the key exists when you send a request.';
       delete out.dataset.status;
       out.hidden = false; button.disabled = false; void out.offsetWidth; out.classList.add('in');
       if (keyInput) { keyInput.setAttribute('aria-invalid', 'true'); keyInput.focus(); }
@@ -284,8 +284,12 @@ function endpointCard(path, op) {
       const r = await fetch(address(), { headers: { 'X-API-Key': key }, signal: AbortSignal.timeout(15000) });
       let body;
       try { body = await r.json(); } catch { body = await r.text(); }
-      out.textContent = `HTTP ${r.status}\n${typeof body === 'string' ? body : JSON.stringify(body, null, 2)}`;
+      const shown = typeof body === 'string' ? body : JSON.stringify(body, null, 2);
+      out.textContent = r.status === 401
+        ? `HTTP 401 — the API rejected this key (unknown or revoked).\n${shown}`
+        : `HTTP ${r.status}\n${shown}`;
       out.dataset.status = String(r.status);
+      if (r.status === 401 && keyInput) keyInput.setAttribute('aria-invalid', 'true');
     } catch {
       out.textContent = 'Request failed. Check your connection and try again.';
       delete out.dataset.status;
