@@ -93,7 +93,7 @@ td code{white-space:nowrap}
 .table-wrap td code{font-size:.82em}
 
 /* ── Cards & callouts ───────────────────────────────────────────────── */
-.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:26px 0 8px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:26px 0 8px}
 .card{display:block;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:inherit;text-decoration:none;transition:border-color .15s,transform .15s,box-shadow .15s}
 .card:hover{border-color:var(--line-2);transform:translateY(-2px);box-shadow:0 10px 24px rgba(9,28,54,.09)}
 .card-tag{display:block;font-family:var(--mono);font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--high);margin-bottom:8px}
