@@ -262,13 +262,31 @@ function lxObserveTerminal(root) {
   const win = $('.lx-terminal-window', root);
   if (!win) return;
   if (typeof SkyTerm !== 'undefined') { lxInitTerminal(root); return; }
-  const trigger = function () { lxEnsureTerminal(root); };
+  let started = false;
+  const trigger = function () {
+    if (started) return;
+    started = true;
+    lxEnsureTerminal(root);
+  };
   win.addEventListener('pointerdown', trigger);
   win.addEventListener('focusin', trigger);
+  /* Warm the bundle and the Lisbon context while the browser is idle, so the inline terminal is
+     already populated before the section scrolls into view. Loading it only when the section
+     approached meant the output appeared mid-scroll and the window grew under the reader.
+     Slow / save-data connections still wait for the observer below. */
+  const conn = navigator.connection;
+  const slow = !!(conn && (conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '')));
+  if (!slow) {
+    const warm = function () {
+      if (!started && root.isConnected && main.classList.contains('lnd')) trigger();
+    };
+    if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 2500 });
+    else setTimeout(warm, 1400);
+  }
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) { if (entry.isIntersecting) { io.disconnect(); trigger(); } });
-    }, { rootMargin: '400px 0px' });
+    }, { rootMargin: '700px 0px' });
     io.observe(win);
   } else setTimeout(trigger, 1200);
 }
@@ -297,13 +315,14 @@ function lxObservePhotoday(root) {
   } else setTimeout(lxEnsurePhotoday, 1200);
 }
 function lxInitTerminal(root) {
-  if (lxLandingTerminal) return;
+  if (!root || !root.isConnected) return;
   /* SkyTerm is a top-level `const` in terminal.js (a global lexical binding, not a window property),
      so `window.SkyTerm` is always undefined. Checking it here silently skipped this whole init:
      the input had no keydown handler and its transparent text had no highlight layer. */
   if (typeof SkyTerm === 'undefined' || typeof SkyTerm.Terminal !== 'function') return;
   const outEl = $('#lxTermOutput', root), inEl = $('#lxTermInput', root);
   if (!outEl || !inEl) return;
+  if (lxLandingTerminal && lxLandingTerminal.outEl === outEl) return;
   lxLandingTerminal = new SkyTerm.Terminal({ outEl: outEl, inEl: inEl, psEl: $('#lxTermPs1', root), scrollEl: $('#lxTermBody', root), historyKey: 'lxTermHistory', submitHandler: function (line, terminal) { return lxSubmitLandingCommand(line, terminal, root); } });
   lxUpdateTerminalAccess(root);
   const bodyEl = $('#lxTermBody', root);
