@@ -13,6 +13,25 @@
  var T2=function(en,pt){return lang()==='pt'?pt:en};
  var HAT='<svg class="xm-ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23C5 13 11 5 22 5c-1 3 0 6 3 8l2 10z" fill="#d6303a"/><path d="M5 22h22a3 3 0 0 1 0 6H5a3 3 0 0 1 0-6z" fill="#fff" stroke="#c9d8e6" stroke-width="1"/><circle cx="24.500" cy="6" r="3.800" fill="#fff" stroke="#c9d8e6" stroke-width="1"/></svg>';
  function el(tag,cls,h){var e=doc.createElement(tag);if(cls)e.className=cls;if(h!=null)e.innerHTML=h;return e}
+ /* Photo of the Day is not seasonal (Implementation Plan v3 §11): no DOM walker,
+    snow flake or top light strip may alter anything inside it. */
+ var EXCLUDE='#photoday, .photoday-hero, .photoday-archive';
+ function excluded(node){try{return !!(node&&node.closest&&node.closest(EXCLUDE))}catch(e){return false}}
+ function excludedRects(){
+  var out=[],nodes=doc.querySelectorAll(EXCLUDE);
+  for(var i=0;i<nodes.length;i++){
+   var r=nodes[i].getBoundingClientRect();
+   if(r.width>0&&r.height>0)out.push(r);
+  }
+  return out;
+ }
+ function hitsExcluded(x,y,z,rects){
+  for(var i=0;i<rects.length;i++){
+   var r=rects[i];
+   if(x+z/2>r.left&&x-z/2<r.right&&y+z/2>r.top&&y-z/2<r.bottom)return true;
+  }
+  return false;
+ }
 
  /* ---------- frases ---------- */
  var LINES={en:['Cold outside? A perfect excuse for hot chocolate.','Somewhere, a very punctual sleigh is checking the forecast.','Every snowflake is unique. Santa checked.','Wrap up warm: the elves say it is mitten weather.','Cookies for Santa, carrots for the reindeer.','Snow muffles sound, which is why the world feels so quiet today.','North Pole forecast: festive, with a high chance of cheer.','Hanging lights outside? Check the wind first.','The first commercial Christmas card appeared in London in 1843.','Rudolph reports a 100% chance of a guiding light tonight.','Merry Christmas from all of us at Skylab!'],
@@ -44,7 +63,7 @@
   if(!cv)return;var dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);
   var n=still?0:(mobile()?80:200);while(flakes.length<n)flakes.push(mk(W,H));flakes.length=n;
  }
- function paintFlakes(c,arr,w,h,dt,t,globe){
+ function paintFlakes(c,arr,w,h,dt,t,globe,skip){
   var wind=Math.sin(t*.13)*16+Math.sin(t*.37)*9,box=!globe&&floor.cv?floor.cv.getBoundingClientRect():null;
   for(var i=0;i<arr.length;i++){var f=arr[i];f.y+=f.v*dt*(globe?.55:1);f.x+=(Math.sin(t*.9+f.p)*f.s*18+(globe?0:wind*(.3+f.z)))*dt;f.a+=dt*f.s;
    if(!globe){var mx=f.x-mouse.x,my=f.y-mouse.y,d=mx*mx+my*my;if(d<4900&&d>1){var k=(1-Math.sqrt(d)/70)*140*dt/Math.sqrt(d);f.x+=mx*k;f.y+=my*k}}
@@ -52,13 +71,16 @@
    if(f.y>h+12){arr[i]=mk(w,h,true);continue}if(f.x<-12)f.x=w+12;if(f.x>w+12)f.x=-12;
    if(globe){var dx=f.x-w/2,dy=f.y-h/2;if(dx*dx+dy*dy>w*w/4)continue}
    c.globalAlpha=.45+f.z*.55;var z=f.r*(f.c?3.6:2.4);
+   if(skip&&hitsExcluded(f.x,f.y,z,skip))continue;
    if(f.c){c.save();c.translate(f.x,f.y);c.rotate(f.a);c.drawImage(sprites[1],-z/2,-z/2,z,z);c.restore()}else c.drawImage(sprites[0],f.x-z/2,f.y-z/2,z,z)}
   c.globalAlpha=1;
  }
  function loop(ts){
   requestAnimationFrame(loop);
   if(doc.hidden){last=ts;return}if(ts-last<15)return;var real=Math.min(.05,(ts-last)/1000),dt=still?0:real;last=ts;var t=ts/1000;
-  cx.clearRect(0,0,W,H);paintFlakes(cx,flakes,W,H,dt,t,false);floor.step(real);
+  var skip=excludedRects(),lights=doc.querySelector('.xm-lights');
+  if(lights)lights.style.visibility=(skip.some(function(r){return r.top<20&&r.bottom>0})?'hidden':'');
+  cx.clearRect(0,0,W,H);paintFlakes(cx,flakes,W,H,dt,t,false,skip);floor.step(real);
   var g=doc.getElementById('gwrap');
   if(g){
    if(!gcv||!g.contains(gcv)){gcv=el('canvas','xm-gs');gcv.setAttribute('aria-hidden','true');g.appendChild(gcv);gfl=[]}
@@ -191,7 +213,7 @@
  })();
 
  function buildField(){
-  var ft=doc.querySelector('footer');if(!ft||ft.parentNode.classList.contains('xm-field'))return;
+  var ft=doc.querySelector('footer');if(!ft||excluded(ft)||ft.parentNode.classList.contains('xm-field'))return;
   var f=el('div','xm-field'+(ft.classList.contains('skylab-footer')?' xm-field--skylab':''));ft.parentNode.insertBefore(f,ft);
   f.appendChild(el('div','xm-bg'));
   var c=el('canvas','xm-floor');c.setAttribute('role','img');c.setAttribute('aria-label',T2('Snow you can play with: hold the left button to make and carry snowballs, then stack them into snowmen','Neve para brincar: mantém o botão esquerdo para fazer e levar bolas de neve e empilha-as em bonecos de neve'));
@@ -333,8 +355,8 @@ var raf=0,tick=0;
  var dressQ=0;
  function dress(){
   dressQ=0;
-  var o=doc.getElementById('orb');if(o&&!o.querySelector('.xm-oh'))o.appendChild(el('i','xm-oh',hatSVG()));
-  var l=doc.querySelector('#logo .lg');if(l&&!l.querySelector('.xm-lh'))l.appendChild(el('i','xm-lh',hatSVG()));
+  var o=doc.getElementById('orb');if(o&&!excluded(o)&&!o.querySelector('.xm-oh'))o.appendChild(el('i','xm-oh',hatSVG()));
+  var l=doc.querySelector('#logo .lg');if(l&&!excluded(l)&&!l.querySelector('.xm-lh'))l.appendChild(el('i','xm-lh',hatSVG()));
  }
  function dressSoon(){if(!dressQ)dressQ=requestAnimationFrame(dress)}   // a app volta a desenhar o orbe quando muda de separador/lugar: agrupa os pedidos
 
@@ -354,7 +376,7 @@ var raf=0,tick=0;
  /* ---------- botões ---------- */
  function addButtons(){
   var ha=doc.querySelector('.header-actions');
-  if(ha&&!doc.getElementById('xmSanta')){var b=el('button','pill xm-santa',HAT+'<span class="xm-l"></span>');b.id='xmSanta';b.type='button';b.querySelector('.xm-l').textContent=T2('Track Santa','Pai Natal');b.onclick=openSanta;ha.insertBefore(b,doc.getElementById('hbtn')||ha.firstChild)}
+  if(ha&&!excluded(ha)&&!doc.getElementById('xmSanta')){var b=el('button','pill xm-santa',HAT+'<span class="xm-l"></span>');b.id='xmSanta';b.type='button';b.querySelector('.xm-l').textContent=T2('Track Santa','Pai Natal');b.onclick=openSanta;ha.insertBefore(b,doc.getElementById('hbtn')||ha.firstChild)}
   if(!doc.getElementById('xmFab')){var f=el('button','xm-fab',HAT+'<span></span>');f.id='xmFab';f.type='button';f.lastChild.textContent=T2('Track Santa','Pai Natal');f.onclick=openSanta;doc.body.appendChild(f)}
  }
  function relabel(){var a=doc.querySelector('#xmSanta .xm-l'),b=doc.querySelector('#xmFab span:last-child');if(a)a.textContent=T2('Track Santa','Pai Natal');if(b)b.textContent=T2('Track Santa','Pai Natal');}

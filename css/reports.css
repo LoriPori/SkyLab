@@ -1,0 +1,25 @@
+/* Skylab · reports.css — crowdsourced report card and form */
+#crowd{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;justify-content:space-between;margin:0 0 14px;padding:16px 18px;border-radius:22px;background:rgba(255,255,255,.85);color:var(--ink);text-shadow:none}
+html.is-mobile #crowd{margin:0}
+#crowd .cr-info{flex:1 1 220px;font-size:14.5px}
+#crowd ul{list-style:none;padding:0;margin-top:4px}
+#crowd li span{display:inline-block;width:1.8em}
+#crowd p{margin-top:2px;color:var(--mut)}
+.cr-btn,#crDialog button{min-height:44px;padding:10px 18px;border-radius:999px;font-weight:700;border:1px solid var(--acc)}
+.cr-btn,#crDialog [data-cr="send"]{background:var(--acc);color:#fff}
+#crowd .cr-btn:focus-visible,#crDialog :focus-visible{outline:2px solid var(--acc)}
+#crDialog{margin:auto;width:min(440px,calc(100vw - 28px));max-height:calc(100dvh - 40px);overflow:auto;padding:22px;border:0;border-radius:26px;background:#fff;color:var(--ink);text-shadow:none}
+#crDialog::backdrop{background:rgba(8,24,48,.55)}
+#crDialog h2{font:400 28px/1.15 var(--serif)}
+#crDialog p{margin-top:8px;font-size:14px;color:var(--mut)}
+#crDialog .cr-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+#crDialog label{display:flex;gap:8px;align-items:center;min-height:48px;padding:8px 12px;border:1px solid rgba(20,49,79,.18);border-radius:14px;cursor:pointer;font-size:14.5px}
+#crDialog label:has(input:checked){border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+#crDialog input{accent-color:var(--acc)}
+#crDialog .cr-err{min-height:1.4em;color:#a32020}
+#crDialog .cr-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:8px}
+#crDialog button:disabled{opacity:.5;cursor:default}
+
+/* "Sometime we see a cloud that's dragonish;
+    A vapour sometime like a bear or lion."
+   — William Shakespeare, Antony and Cleopatra, Act 4, Scene 14 */

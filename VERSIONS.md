@@ -155,4 +155,10 @@ surface plus a large reliability pass across data, radar and sync.
   29 immutable `fc/history` files, exact parity), confirm-window readout and
   tripwire (`ml/phase2c_live.py`), dormant C4 cutover tooling
   (`ml/cutover_c4.py`), and a closed CPU-only LightGBM decision.
+- Photo of the Day Phases 9–10 closed out: `docs/PHOTODAY.md` operations
+  runbook, Photo of the Day moderation/abuse section in `SECURITY.md`,
+  environment variables and secrets in `SETUP.md`, PWA archive shortcut in
+  `manifest.webmanifest`, offline photo caching in `sw.js`, privacy notice
+  licensing/takedown bullets, and Christmas-mode isolation guards in
+  `xmas.js` (verified by screenshot and terminal-output diffs).
 - See `docs/fixme.md` and `docs/todo.md`.

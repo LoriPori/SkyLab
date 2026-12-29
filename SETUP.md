@@ -310,6 +310,25 @@ Generate the token with `openssl rand -hex 32`. Do not use it anywhere else.
 1. Create a widget in the Cloudflare dashboard (Turnstile).
 2. Add the site key to the front end and run `wrangler secret put TURNSTILE_SECRET`.
 
+### Photo of the Day (Supabase)
+
+The daily photo pipeline lives in Supabase Edge Functions, with two scheduled GitHub Actions workflows (`.github/workflows/photoday-select.yml` at 00:00 UTC, `photoday-cleanup.yml` at 00:05 UTC). Full operator runbook: [`docs/PHOTODAY.md`](docs/PHOTODAY.md).
+
+**Supabase Edge Function secrets** (`supabase secrets set <NAME>=<value>`):
+
+| Name | Purpose |
+|---|---|
+| `PROJECT_URL`, `PROJECT_SERVICE_ROLE_KEY` | Supabase project URL and service-role key for REST/storage admin |
+| `GEMINI_API_KEY` | Upload moderation (`gemini-2.0-flash`) and selection judge (`gemini-1.5-flash`) |
+| `CRON_SECRET` | Shared `x-cron-secret` header required by `photoday-select-daily`, `photoday-wikimedia` and `photoday-cleanup` (fail closed); must match the GitHub Actions secret |
+| `AUTH_WORKER_URL` | Cloudflare Worker base URL used by `/api/auth/me` to authenticate uploads |
+| `WIKIMEDIA_USER_AGENT` | User-Agent required by the Wikimedia Commons API |
+| `BAN_WORKER_URL`, `BAN_WORKER_TOKEN` | Optional legacy worker ban adapter |
+
+**GitHub Actions secrets:** `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `CRON_SECRET` (the first two are shared with the forecast workflows).
+
+Schema and storage: apply `supabase/migrations/001_photoday_schema.sql`, `002_photoday_rls.sql` and `003_photoday_cleanup.sql` in order, create the `photo-of-day` bucket as **private**, and deploy the functions with `supabase functions deploy <name>` for each folder under `supabase/functions/`. The `daily/` folder is public-read; `submissions/` stays private.
+
 ## Security operations
 
 **Lockdown.** In lockdown every route returns `503` and every session is deleted. There is deliberately no unlock endpoint. To unlock:

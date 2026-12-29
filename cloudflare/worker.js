@@ -15,6 +15,7 @@
  */
 
 import NOWCAST_WASM from './nowcast_wasm.wasm';
+import { routeReportsRead, routeReportsWrite, cleanupReports, ensureReportTables } from './reports.js';
 import { runStormPush as runStormPushScan } from './storm.js';
 
 const ALLOWED_PROD = ['https://loripori.github.io'];
@@ -99,6 +100,7 @@ export default {
       }
       ctx.waitUntil(runStormPush(env));
     }
+    ctx.waitUntil(cleanupReports(env).catch(e => console.warn('[cron] reports', e.message)));
     ctx.waitUntil(env.DB.batch([
       env.DB.prepare("DELETE FROM sessions WHERE datetime(expires_at) < datetime('now')"),
       env.DB.prepare('DELETE FROM sec_rate WHERE reset_at < ?').bind(now),
@@ -161,6 +163,7 @@ async function handle(request, env, ctx, url) {
     if (p === '/api/journal/report' && m === 'GET') return routeJournalReport(sec, request, url);
     if ((p === '/api/push/subscribe' || p === '/api/push/unsubscribe') && m === 'POST') return routePushSub(sec, request, url);
     if (p === '/api/push/test' && m === 'POST') return routePushTest(sec, request);
+    if (p === '/api/reports' && m === 'POST') return routeReportsWrite(sec, request, { jsonResponse, requireAuth, rateLimit, bodyOr, sendPush });
     return jsonResponse({ error: 'Not found' }, 404, cors);
   }
 
@@ -173,6 +176,7 @@ async function handle(request, env, ctx, url) {
   }
 
   if (p === '/storms') return stormsRoute(cors);
+  if (p === '/reports' && m === 'GET') return routeReportsRead(url, env, cors, jsonResponse);
 
   if (p === '/colormap' || p === '/v1/colormap') {
     for (const name of ['IMERG_Precipitation_Rate_30min', 'IMERG_Precipitation_Rate', 'IMERG_Rain_Rate']) {
@@ -1004,7 +1008,10 @@ async function routeDelete(sec, request) {
   const a = await requireAuth(sec, request); if (a.res) return a.res;
   const userId = a.user.user_id;
   await ensureKeysTable(env);
+  await ensureReportTables(env);
   await env.DB.batch([
+    env.DB.prepare('DELETE FROM weather_reports WHERE user_id = ?').bind(userId),
+    env.DB.prepare('DELETE FROM report_push_seen WHERE endpoint IN (SELECT endpoint FROM push_subs WHERE user_id = ?)').bind(userId),
     env.DB.prepare('DELETE FROM api_keys WHERE user_id = ?').bind(userId),
     env.DB.prepare('DELETE FROM push_subs WHERE user_id = ?').bind(userId),
     env.DB.prepare('DELETE FROM email_codes WHERE email = ? OR user_id = ?').bind(String(a.user.email).toLowerCase(), userId),
