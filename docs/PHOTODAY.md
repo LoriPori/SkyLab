@@ -137,7 +137,7 @@ Deploy functions with `supabase functions deploy <name>`; apply migrations in or
 - [x] `SECURITY.md` — moderation policy, strike ladder, abuse contact, link to this runbook.
 - [x] `SETUP.md` — Photo of the Day env vars, secrets and deploy commands.
 - [x] `manifest.webmanifest` — Photo of the Day archive shortcut.
-- [x] `sw.js` (`skylab-v61`) — `photoday/manifest.json` precached, `skylab-photoday` cache for today's photo and up to 30 archive thumbs, preserved by `KEEP` across seasonal cache resets; offline load shows cached today's photo.
+- [x] `sw.js` (`skylab-v62`) — `photoday/manifest.json` precached, `skylab-photoday` cache for today's photo and up to 30 archive thumbs, preserved by `KEEP` across seasonal cache resets; offline load shows cached today's photo.
 - [x] `xmas.js` — `EXCLUDE` guards on DOM walkers and snow/light-strip painting for `#photoday, .photoday-hero, .photoday-archive`.
 - [x] `xmas.css` — audited: all rules are scoped under `html.xmas` or `.xm-*` / `#xm-*`; none match `#photoday` or `.photoday-*`.
 - [x] QA: `#photoday` screenshot diff and terminal `photo` output diff (xmas on/off) — see §11.
@@ -145,11 +145,14 @@ Deploy functions with `supabase functions deploy <name>`; apply migrations in or
 
 ## 11. QA results (xmas isolation)
 
-Verified with headless Chrome (CDP) against a local static server on 29 Dec 2026:
+Verified with headless Chrome (CDP, 1400x1000, DPR 1) against a local static server on 29 Dec 2026, comparing `?xmas=0` and `?xmas=1`:
 
-- `?xmas=0` vs `?xmas=1`: `#photoday` element screenshots compared pixel-by-pixel (PNG decode) — **identical**.
-- Terminal `photo` command output with xmas on/off — **byte-identical** (`photo: module not loaded` in the isolated harness, i.e. xmas does not alter the command path).
-- `node --check js/privacy.js xmas.js sw.js` — pass; `manifest.webmanifest` valid JSON.
+- **Geometry and computed styles — identical.** `#photoday` rect `x=241 y=2826 900x506`; content box, child positions and section geometry match to the sub-pixel; computed styles (font family/size/weight, colour, opacity, transform, text-shadow, letter-spacing) of `.photoday-hero__eyebrow`, `.photoday-hero__title` and `.photoday-hero__credit` are byte-identical in both modes.
+- **Screenshot diff — glyph antialiasing only.** `#photoday` screenshots (900x506, page coordinates, PNG decoded and compared per pixel): 7251 of 455400 pixels differ, all inside the text block (bbox `[39,375]-[431,464]`, max channel delta 131). The differing pixels are text edges: in `?xmas=0` the text uses LCD subpixel antialiasing (mean chroma 53.0, R/B fringes), in `?xmas=1` Chrome falls back to grayscale antialiasing (mean chroma 9.4). The hero's photo, gradient and rounded corners are pixel-identical; no snow, light-strip, Santa or button pixel lands on the hero. The switch is a page-wide rendering mode of the Christmas theme (fixed gradient background plus fixed full-viewport canvases), not an overlay or a style change: hiding the snow canvas, hiding the light strip, hiding both, neutralising the aurora filter or overriding `background-attachment` / `background-color` does not remove it, and `--disable-lcd-text` in **both** modes leaves 39 pixels differing by 1/255 (blending rounding). Not worked around in `xmas.css`: the switch is Chromium-level and any override would change text rendering for the whole page.
+- **Overlay exclusion in `xmas.js`.** `EXCLUDE = '#photoday, .photoday-hero, .photoday-archive'`: snowflakes whose bounding box overlaps the hero are skipped in `paintFlakes`, the light strip is hidden whenever the hero's top edge is within the first 20 px of the viewport, and the DOM walkers (`buildField`, `dress`, `addButtons`) skip excluded nodes. At the centred-hero scroll position the light strip is visible (it does not overlap the hero) and the captured frame shows no overlay pixels inside the hero.
+- **Terminal `photo` command — byte-identical with xmas on/off:**
+  `2026-12-28 — 3T Ranch, Douglas, Arizona` / `credit: Kevin Dooley · CC BY 2.0` / `url: https://commons.wikimedia.org/wiki/File:3T_Ranch_09-25-21_by_Kevin_Dooley.jpg`.
+- `node --check js/privacy.js xmas.js sw.js` — pass; `manifest.webmanifest` valid JSON; `git diff xmas.css` empty (no theme changes).
 
 ## 12. Deviations from `features/photo-day/plan.md`
 
