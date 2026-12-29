@@ -1,4 +1,4 @@
-const C='skylab-v62';   // sobe sempre que mudares index.html / styles.css / js/: apaga a cache antiga no 'activate'
+const C='skylab-v64';   // sobe sempre que mudares index.html / styles.css / js/: apaga a cache antiga no 'activate'
 const KEEP=/^skylab-(atmos|photoday)/;   // caches dos tiles GFS (js/atmos.js) e da foto do dia: não são sazonais, nunca apagar
 const PD='skylab-photoday';   // Photo of the Day media (Supabase public bucket), independent of seasonal cache resets
 /* Critical shell precached on install; every other same-origin static asset is cached on first use. */
@@ -33,7 +33,7 @@ const isHtmlRequest=(req,u)=>req.mode==='navigate'||/\.html?$/i.test(u.pathname)
 /* Seasonal assets change often; keep them fresh so a pushed xmas update isn't stuck behind the cache. */
 const isSeasonal=u=>/\/xmas\.(js|css)$/i.test(u.pathname);
 /* API docs page + its CSS/JS must always come from the same deploy (api.html is network-first). */
-const isApiAsset=u=>/\/api-(?:docs|i18n)\.js$|\/css\/api\.css$/.test(u.pathname);
+const isApiAsset=u=>/\/api-(?:docs|i18n)\.js$|\/css\/api\.css$|\/i18n\/api\/[a-z]+\.json$/.test(u.pathname);
 self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url);
  if(e.request.method!=='GET')return;

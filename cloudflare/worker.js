@@ -2525,28 +2525,75 @@ async function routeKeys(sec, request, url) {
 /* ======================================================================== */
 /*  TRADUÇÃO DA DOCUMENTAÇÃO DA API (Workers AI + cache no edge)             */
 /* ======================================================================== */
-const TRANSLATE_LANGS = new Set(['ru', 'es', 'fr', 'de', 'it', 'nl', 'pl', 'tr', 'ja', 'zh']);
-const TRANSLATE_MAX_ITEMS = 160;
-const TRANSLATE_MAX_CHARS = 600;
-const TRANSLATE_MAX_TOTAL = 24000;
+const TRANSLATE_MODEL = '@cf/openai/gpt-oss-20b';
+const TRANSLATE_MODEL_TAG = 'gpt-oss-20b-v1';
+const TRANSLATE_LANGS = {
+  pt: 'European Portuguese', ru: 'Russian', es: 'Spanish', fr: 'French', de: 'German',
+  it: 'Italian', nl: 'Dutch', pl: 'Polish', tr: 'Turkish', ja: 'Japanese', zh: 'Simplified Chinese'
+};
+const TRANSLATE_MAX_ITEMS = 200;
+const TRANSLATE_MAX_CHARS = 1200;
+const TRANSLATE_MAX_TOTAL = 60000;
+const TRANSLATE_BATCH_ITEMS = 16;
+const TRANSLATE_BATCH_CHARS = 6000;
 const TRANSLATE_CACHE_TTL = 2592000;   // 30 dias por string traduzida
+const TRANSLATE_PH = /\{\{\d+\}\}/g;
+const placeholderSeq = s => (String(s).match(TRANSLATE_PH) || []).join(' ');
+
+async function translateWithAI(env, langName, entries) {
+  const sys = `You are a professional technical translator for the SkyLab weather API documentation. Translate every English string into ${langName}.
+Return ONLY a JSON object mapping each input id (as a string) to its ${langName} translation. No markdown, no explanations.
+Rules:
+- Placeholders like {{0}}, {{1}}, {{2}} mark inline code or links. Keep every placeholder exactly as written: same number, same order, no spaces inside, never translate or drop it.
+- Keep product and technical names unchanged: SkyLab, SkyCAST, GFS, GEFS, Open-Meteo, NOAA, NCEP, GHCNh, GitHub, HTTP, JSON, OpenAPI, Cache-Control, X-API-Key, GET, OPTIONS, CORS, curl.
+- Keep code, URLs, field names, numbers, units and symbols (←, →, ·, °C, hPa, mm, g/kg) unchanged.
+- Use natural, idiomatic, concise technical ${langName}.`;
+  const user = JSON.stringify(Object.fromEntries(entries.map(([id, s]) => [String(id), s])));
+  const r = await env.AI.run(TRANSLATE_MODEL, {
+    messages: [
+      { role: 'system', content: sys },
+      { role: 'user', content: user }
+    ],
+    temperature: 0.1,
+    max_tokens: 4096
+  });
+  const raw = r && (typeof r.response === 'string' ? r.response
+    : (r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content)
+      || (r.result && r.result.response));
+  if (!raw) throw new Error('empty model response');
+  const txt = String(raw).trim().replace(/^```(?:json)?\s*/i, '').replace(/```$/i, '').trim();
+  const start = txt.indexOf('{'), end = txt.lastIndexOf('}');
+  if (start < 0 || end <= start) throw new Error('no JSON in model response');
+  const obj = JSON.parse(txt.slice(start, end + 1));
+  const out = {};
+  for (const [id, src] of entries) {
+    const v = obj[String(id)];
+    if (typeof v !== 'string') continue;
+    const t = v.replace(/\s+/g, ' ').trim();
+    if (!t) continue;
+    if (placeholderSeq(src) !== placeholderSeq(t)) continue;   // marker lost or reordered: keep English
+    out[src] = t;
+  }
+  return out;
+}
 
 async function routeTranslate(sec, request) {
   const { env, cors, ctx } = sec;
-  const rl = await rateLimit(sec, 'translate', 120, 600e3, { strike: false }); if (rl) return rl;
+  const rl = await rateLimit(sec, 'translate', 600, 600e3, { strike: false }); if (rl) return rl;
   if (!env.AI) return jsonResponse({ error: 'Translation unavailable.' }, 503, cors);
-  const b = await bodyOr(sec, request, 48 * 1024); if (b.res) return b.res;
+  const b = await bodyOr(sec, request, 128 * 1024); if (b.res) return b.res;
   const lang = String(b.body.lang || '').toLowerCase();
-  if (!TRANSLATE_LANGS.has(lang)) return jsonResponse({ error: 'Unsupported language.' }, 400, cors);
+  const langName = TRANSLATE_LANGS[lang];
+  if (!langName) return jsonResponse({ error: 'Unsupported language.' }, 400, cors);
   const raw = Array.isArray(b.body.strings) ? b.body.strings : null;
-  if (!raw || !raw.length || raw.length > TRANSLATE_MAX_ITEMS) return jsonResponse({ error: 'strings must be an array of 1-160 items.' }, 400, cors);
+  if (!raw || !raw.length || raw.length > TRANSLATE_MAX_ITEMS) return jsonResponse({ error: 'strings must be an array of 1-' + TRANSLATE_MAX_ITEMS + ' items.' }, 400, cors);
   const strings = [...new Set(raw.map(s => String(s).replace(/\s+/g, ' ').trim()).filter(Boolean))];
   if (!strings.length) return jsonResponse({ lang, translations: {} }, 200, cors);
   if (strings.some(s => s.length > TRANSLATE_MAX_CHARS)) return jsonResponse({ error: 'A string is too long.' }, 400, cors);
   if (strings.reduce((n, s) => n + s.length, 0) > TRANSLATE_MAX_TOTAL) return jsonResponse({ error: 'Request too large.' }, 413, cors);
 
   const cache = caches.default;
-  const cacheKey = async s => new Request('https://skylab-i18n.internal/' + lang + '/' + await sha256Hex(s));
+  const cacheKey = async s => new Request('https://skylab-i18n.internal/v2/' + TRANSLATE_MODEL_TAG + '/' + lang + '/' + await sha256Hex(s));
   const out = {}, misses = [];
   await Promise.all(strings.map(async s => {
     try {
@@ -2556,20 +2603,54 @@ async function routeTranslate(sec, request) {
     misses.push(s);
   }));
 
-  let i = 0;
-  await Promise.all(Array.from({ length: Math.min(6, misses.length) }, async () => {
-    while (i < misses.length) {
-      const s = misses[i++];
-      try {
-        const r = await env.AI.run('@cf/meta/m2m100-1.2b', { text: s, source_lang: 'en', target_lang: lang });
-        const t = r && typeof r.translated_text === 'string' ? r.translated_text.replace(/\s+/g, ' ').trim() : '';
-        if (!t || t.startsWith('ERROR')) continue;
-        out[s] = t;
-        ctx.waitUntil(cache.put(await cacheKey(s), new Response(t, {
-          headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=' + TRANSLATE_CACHE_TTL }
-        })).catch(() => {}));
-      } catch (e) { console.warn('[translate]', e && e.message); }
+  const batches = [];
+  let cur = [], curChars = 0;
+  for (const s of misses) {
+    if (cur.length >= TRANSLATE_BATCH_ITEMS || (cur.length && curChars + s.length > TRANSLATE_BATCH_CHARS)) {
+      batches.push(cur); cur = []; curChars = 0;
     }
+    cur.push(s); curChars += s.length;
+  }
+  if (cur.length) batches.push(cur);
+
+  const put = (src, t) => {
+    out[src] = t;
+    ctx.waitUntil((async () => {
+      try {
+        await cache.put(await cacheKey(src), new Response(t, {
+          headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=' + TRANSLATE_CACHE_TTL }
+        }));
+      } catch { /* edge cache is best-effort */ }
+    })());
+  };
+
+  async function runBatch(list, depth = 0) {
+    try {
+      const got = await translateWithAI(env, langName, list.map((s, i) => [i, s]));
+      const missing = [];
+      for (const s of list) { if (got[s]) put(s, got[s]); else missing.push(s); }
+      if (missing.length && depth < 1) {
+        for (const s of missing) {
+          try {
+            const one = await translateWithAI(env, langName, [[0, s]]);
+            if (one[s]) put(s, one[s]);
+          } catch { /* leave English */ }
+        }
+      }
+    } catch (e) {
+      if (list.length > 1 && depth < 2) {
+        const mid = Math.ceil(list.length / 2);
+        await runBatch(list.slice(0, mid), depth + 1);
+        await runBatch(list.slice(mid), depth + 1);
+      } else {
+        console.warn('[translate]', e && e.message);
+      }
+    }
+  }
+
+  let bi = 0;
+  await Promise.all(Array.from({ length: Math.min(4, batches.length) }, async () => {
+    while (bi < batches.length) await runBatch(batches[bi++]);
   }));
   return jsonResponse({ lang, translations: out }, 200, cors);
 }

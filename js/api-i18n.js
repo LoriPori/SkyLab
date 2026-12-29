@@ -1,6 +1,9 @@
 /* SkyLab API docs · multilingual layer
-   EN/PT hand-authored dictionary + SkyLab worker translation endpoint (Workers AI m2m100, edge-cached)
-   for the other curated languages. Text nodes are translated in place; markup is never rewritten. */
+   Hand-authored European Portuguese dictionary + static per-language dictionaries
+   (i18n/api/<lang>.json) for the other curated languages, with the SkyLab worker
+   translation endpoint as a fallback for dynamic strings.
+   Whole sentences are translated as units with {{n}} placeholders for inline
+   elements, so links, bold and inline <code> are preserved and never rewritten. */
 (function () {
   'use strict';
 
@@ -19,11 +22,9 @@
     { code: 'zh', tag: 'ZH', name: '中文', mix: 14 }
   ];
   const BY_CODE = Object.fromEntries(LANGS.map(l => [l.code, l]));
-  const CACHE_KEY = 'skylab_api_i18n_v10';
+  const CACHE_KEY = 'skylab_api_i18n_v11';
   const PREF_KEY = 'skylab_api_lang';
   const TRANSLATE_URL = 'https://aged-mountain-a883.lourencoalvesfonseca2011.workers.dev/api/translate';
-  const SKIP_TAGS = /^(CODE|PRE|SVG|SCRIPT|STYLE|NOSCRIPT|TEXTAREA)$/;
-  const ATTRS = ['placeholder', 'title', 'aria-label'];
 
   /* Hand-authored European Portuguese dictionary, keyed by the exact English source text. */
   const PT = {
@@ -467,6 +468,36 @@
     'Kept in memory only — cleared when you reload or close this page. Format:': 'Guardada apenas em memória — apagada ao recarregar ou fechar esta página. Formato:',
     'followed by 48 lowercase hex characters — checked in the browser; the API verifies the key on each request. Create or copy a key on the': 'seguido de 48 caracteres hexadecimais minúsculos — verificado no navegador; a API valida a chave em cada pedido. Cria ou copia uma chave na página',
     'page.': 'página.',
+    '1 = tomorrow, 2 = the day after': '1 = amanhã, 2 = dia seguinte',
+    'Humid air density. Result in kg/m³.': 'Densidade do ar húmido. Resultado em kg/m³.',
+    'Dew point (Magnus). Result in °C.': 'Ponto de orvalho (Magnus). Resultado em °C.',
+    'Cloud base height (Espy), above ground. Result in m.': 'Altura da base das nuvens (Espy), acima do solo. Resultado em m.',
+    'Wet-bulb temperature (Stull 2011; RH 5–99 %, −20 to 50 °C). Result in °C.': 'Temperatura de bulbo húmido (Stull 2011; HR 5–99 %, −20 a 50 °C). Resultado em °C.',
+    'Vapour pressure. Result in hPa.': 'Pressão de vapor. Resultado em hPa.',
+    'Mixing ratio. Result in g/kg.': 'Razão de mistura. Resultado em g/kg.',
+    'Potential temperature. Result in K.': 'Temperatura potencial. Resultado em K.',
+    'Equivalent potential temperature (Bolton 1980). Result in K.': 'Temperatura potencial equivalente (Bolton 1980). Resultado em K.',
+    'Hourly SkyCAST temperature for one station (times in UTC).': 'Temperatura horária SkyCAST para uma estação (horas em UTC).',
+    'SkyCAST stations with a current forecast.': 'Estações SkyCAST com previsão atual.',
+    'SkyCAST and GFS verification over the last 30 days.': 'Verificação do SkyCAST e do GFS nos últimos 30 dias.',
+    'Station id from /forecast/stations': 'ID da estação de /forecast/stations',
+    'Latitude in degrees': 'Latitude em graus',
+    'Longitude in degrees': 'Longitude em graus',
+    'Forecast hour from the cycle, 0–72 (default 0; interpolated between 6-hour steps)': 'Hora de previsão a partir do ciclo, 0–72 (por omissão 0; interpolada entre passos de 6 h)',
+    'Forecast hour from the cycle, 6–192 in steps of 6 (default 24)': 'Hora de previsão a partir do ciclo, 6–192 em passos de 6 (por omissão 24)',
+    'IANA time zone for daily grouping (default UTC)': 'Fuso horário IANA para agrupamento diário (por omissão UTC)',
+    'Vertical GFS profile at a point: surface plus 7 pressure levels (925–200 hPa), up to 72 h ahead.': 'Perfil vertical GFS num ponto: superfície mais 7 níveis de pressão (925–200 hPa), até 72 h de antecedência.',
+    'GEFS 31-member daily summary at a point: chance of rain (≥ 1 mm daily total) and TMAX/TMIN percentiles, up to 192 h ahead.': 'Resumo diário do GEFS de 31 membros num ponto: probabilidade de chuva (≥ 1 mm total diário) e percentis TMAX/TMIN, até 192 h de antecedência.',
+    'GEFS 31-member 500 hPa geopotential height at a point for one forecast hour.': 'Altura geopotencial a 500 hPa do GEFS de 31 membros num ponto para uma hora de previsão.',
+    'Documentation pages': 'Páginas de documentação',
+    'Page navigation': 'Navegação entre páginas',
+    'Footer': 'Rodapé',
+    'My weather station': 'O meu posto meteorológico',
+    'Key service not found — the SkyLab worker with /api/keys has not been deployed yet.': 'Serviço de chaves não encontrado — o worker SkyLab com /api/keys ainda não foi implantado.',
+    'This page must be opened from the SkyLab site (origin not allowed).': 'Esta página tem de ser aberta a partir do site SkyLab (origem não permitida).',
+    'Too many key requests. Wait a minute and try again.': 'Demasiados pedidos de chaves. Espera um minuto e tenta novamente.',
+    'Some text could not be translated — showing English.': 'Alguns textos não puderam ser traduzidos — a mostrar inglês.',
+    'sky_ followed by 48 lowercase hexadecimal characters': 'sky_ seguido de 48 caracteres hexadecimais minúsculos',
     'ends in': 'termina em',
     '· created': '· criada em',
     'of 3 keys in use — revoke one to free a slot.': 'de 3 chaves em uso — revoga uma para libertar um lugar.',
@@ -479,24 +510,44 @@
   const normKey = s => String(s).replace(/\s+/g, ' ').trim();
   const normalizeDict = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [normKey(k), v]));
   const DICT = { pt: normalizeDict({ ...PT, ...PT_FRAG }) };
+  const DICT_BASE = 'i18n/api/';
 
   /* ---- storage & state ---- */
   function readJSON(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }
   function loadCache() { const c = readJSON(CACHE_KEY); return c && typeof c === 'object' ? c : {}; }
+  let saveTimer = 0;
   function saveCache() {
-    try { localStorage.setItem(CACHE_KEY, JSON.stringify(cache)); }
-    catch { /* storage full or blocked: keep memory cache only */ }
+    if (saveTimer) return;
+    saveTimer = setTimeout(() => {
+      saveTimer = 0;
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify(cache)); } catch { /* storage full or blocked */ }
+    }, 150);
   }
   let cache = loadCache();
   let current = 'en';
+  let langSeq = 0;
   let queue = Promise.resolve();
-  const orig = new WeakMap();      // text node -> original English
-  const origAttr = new WeakMap();  // element -> { attr: original English }
+  let langAbort = null;
+  const records = [];          // translated runs, in document order
+  const attrRecords = [];      // translated attributes
+  const translatedNodes = new WeakSet();
+  const translatedAttrs = new WeakMap();  // el -> Set(attr)
+  const dictCache = {};        // lang -> { template: translation }
+  const dictPromises = {};
+
+  const SKIP_TAGS = /^(CODE|PRE|SVG|SCRIPT|STYLE|NOSCRIPT|TEXTAREA|KBD|SAMP|VAR)$/;
+  const SKIP_BLOCK_TAGS = /^(PRE|SVG|SCRIPT|STYLE|NOSCRIPT|TEXTAREA)$/;
+  const FORMAT_TAGS = new Set(['A', 'STRONG', 'B', 'EM', 'I', 'SPAN', 'SMALL', 'SUP', 'SUB', 'U', 'MARK', 'ABBR', 'TIME', 'S', 'Q', 'CITE', 'DEL', 'INS']);
+  const BLOCK_TAGS = new Set(['ADDRESS', 'ARTICLE', 'ASIDE', 'BLOCKQUOTE', 'BUTTON', 'DD', 'DETAILS', 'DIALOG', 'DIV', 'DL', 'DT', 'FIELDSET', 'FIGCAPTION', 'FIGURE', 'FOOTER', 'FORM', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'HEADER', 'HGROUP', 'HR', 'LABEL', 'LI', 'MAIN', 'NAV', 'OL', 'OPTION', 'P', 'PRE', 'SECTION', 'SELECT', 'SUMMARY', 'TABLE', 'TBODY', 'TD', 'TFOOT', 'TH', 'THEAD', 'TR', 'UL']);
+  const BLOCKISH_SEL = '.card, .pager-link, .next-cards a, .key-meta, .card-tag, .pager-link > span, .pager-link > b, .next-cards a > span, .next-cards a > b, label > span, label > small, .key-meta > b, .key-meta > small';
+  const BLOCK_DESC_SEL = 'div,p,ul,ol,li,pre,table,thead,tbody,tr,td,th,h1,h2,h3,h4,h5,h6,section,article,header,footer,nav,form,dl,details,figure,blockquote,label,button,select,.card,.steps,.callout,.next-cards,.pager-link,.cards,.metrics,.ticks,.table-wrap,.endpoint,.keys-panel';
+  const ATTRS = ['placeholder', 'title', 'aria-label'];
   const NO_TRANSLATE = new Set([
     'string', 'integer', 'number', 'object', 'array', 'boolean', 'null', 'GET', 'OK', 'UTC', 'IANA', 'CORS',
     'OpenAPI', 'SHA-256', 'Cache-Control', 'X-API-Key', 'curl', 'JSON', 'GitHub', 'SkyLab', 'SkyCAST', 'GFS', 'GEFS',
     'NOAA', 'NCEP', 'GHCNh', 'Open-Meteo', 'Magnus', 'Espy', 'Stull', 'Bolton', 'id', 'n', 'mae_gfs', 'mae_skylab',
     'string | null', 'object (optional)', 'ID', 'Lat', 'Lon', 'lat', 'lon', 'hour', 'tz', 'station', 'lead', 't', 'rh', 'p',
+    'hPa', 'kg/m³', 'g/kg', 'gpm', 'mm', 'm/s', 'J/kg', 'Pa/s', '°C', 'K', 'm', '%', 'number | null', 't, rh', 't, rh, p',
     'Beja', 'Braganca', 'Cascais', 'Castelo Branco', 'Coimbra Cernache', 'Faro', 'Lisboa Geofisico', 'Monte Real', 'Montijo',
     'Ovar', 'Penhas Douradas', 'Portalegre', 'Porto Serra do Pilar', 'Porto Pedras Rubras', 'Sagres', 'Sines Montes Chaos',
     'Viana do Castelo', 'Vila Real', 'Viseu'
@@ -509,6 +560,7 @@
     const t = norm(s);
     if (!t || !HAS_WORD.test(t)) return false;
     if (SKIP_RE.test(t) || NO_TRANSLATE.has(t)) return false;
+    if (/^sky_/.test(t)) return false;
     return true;
   }
   function status(en, pt) {
@@ -517,157 +569,377 @@
   }
   const enqueue = fn => (queue = queue.then(fn, fn));
 
-  /* ---- translation sources: PT dictionary (instant) → worker AI (cached) ---- */
-  async function fetchTranslations(lang, keys) {
+  /* ---- placeholders: {{0}}, {{1}}, ... in serialization order ---- */
+  function splitTemplate(template) {
+    const re = /\{\{(\d+)\}\}/g;
+    const parts = []; let last = 0, m;
+    while ((m = re.exec(template))) {
+      if (m.index > last) parts.push({ text: template.slice(last, m.index) });
+      parts.push({ marker: Number(m[1]) });
+      last = re.lastIndex;
+    }
+    if (last < template.length) parts.push({ text: template.slice(last) });
+    return parts;
+  }
+  function parseTranslation(translated, tokens) {
+    const s = norm(translated);
+    const parts = []; let last = 0, expected = 0, m;
+    const re = /\{\{(\d+)\}\}/g;
+    while ((m = re.exec(s))) {
+      if (Number(m[1]) !== expected) return null;   // reordered, duplicated or missing marker
+      expected++;
+      if (m.index > last) parts.push({ text: s.slice(last, m.index) });
+      parts.push({ marker: Number(m[1]) });
+      last = re.lastIndex;
+    }
+    if (expected !== tokens.length) return null;
+    if (last < s.length) parts.push({ text: s.slice(last) });
+    return parts;
+  }
+
+  /* ---- translation sources: embedded PT dictionary / language JSON → worker AI ---- */
+  function loadDict(lang) {
+    if (lang === 'pt' || lang === 'en') return Promise.resolve(null);
+    if (dictCache[lang]) return Promise.resolve(dictCache[lang]);
+    if (!dictPromises[lang]) {
+      dictPromises[lang] = fetch(DICT_BASE + lang + '.json')
+        .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(o => {
+          if (!o || typeof o !== 'object' || Array.isArray(o)) throw new Error('shape');
+          dictCache[lang] = o;
+          return o;
+        })
+        .catch(() => { dictPromises[lang] = null; return null; });
+    }
+    return dictPromises[lang];
+  }
+
+  function ptLookup(template) {
+    const dict = DICT.pt;
+    if (Object.hasOwn(dict, template)) return dict[template];
+    const parts = splitTemplate(template);
+    let out = '', ok = true;
+    for (const p of parts) {
+      if (p.marker != null) { out += '{{' + p.marker + '}}'; continue; }
+      const key = norm(p.text);
+      if (!key || !shouldTranslate(key)) { out += p.text; continue; }
+      if (!Object.hasOwn(dict, key)) { ok = false; break; }
+      out += (/^\s/.test(p.text) ? ' ' : '') + dict[key] + (/\s$/.test(p.text) ? ' ' : '');
+    }
+    return ok ? norm(out) : null;
+  }
+
+  function lookup(lang, template) {
+    const bucket = cache[lang];
+    if (bucket && Object.hasOwn(bucket, template)) return bucket[template];
+    if (lang === 'pt') return ptLookup(template);
+    const d = dictCache[lang];
+    if (d && Object.hasOwn(d, template)) return d[template];
+    return null;
+  }
+
+  function withTimeout(signal, ms) {
+    const timeout = AbortSignal.timeout(ms);
+    if (!signal) return timeout;
+    if (typeof AbortSignal.any === 'function') return AbortSignal.any([signal, timeout]);
+    return timeout;
+  }
+
+  async function fetchTranslations(lang, keys, opts = {}) {
     const out = {};
-    for (let i = 0; i < keys.length; i += 140) {
-      const chunk = keys.slice(i, i + 140);
+    const bucket = cache[lang] || (cache[lang] = {});
+    const pending = keys.filter(k => !Object.hasOwn(bucket, k));
+    if (!pending.length) return out;
+    const chunks = [];
+    let cur = [], curChars = 0;
+    for (const k of pending) {
+      if (cur.length >= 60 || (cur.length && curChars + k.length > 16000)) { chunks.push(cur); cur = []; curChars = 0; }
+      cur.push(k); curChars += k.length;
+    }
+    if (cur.length) chunks.push(cur);
+
+    const request = async (list, depth) => {
       try {
         const r = await fetch(TRANSLATE_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ lang, strings: chunk }),
-          signal: AbortSignal.timeout(25000)
+          body: JSON.stringify({ lang, strings: list }),
+          signal: withTimeout(opts.signal, 90000)
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const data = await r.json();
         const t = data && data.translations;
         if (t && typeof t === 'object') {
-          for (const k of chunk) {
-            if (typeof t[k] === 'string' && t[k] && t[k] !== k) {
-              out[k] = t[k];
-              (cache[lang] || (cache[lang] = {}))[k] = t[k];
-            }
+          for (const k of list) {
+            if (typeof t[k] === 'string' && t[k]) { out[k] = t[k]; bucket[k] = t[k]; }
           }
         }
-      } catch { /* keep English for this chunk */ }
-    }
+      } catch {
+        if (opts.signal && opts.signal.aborted) return;
+        if (list.length > 6 && depth < 2) {
+          const mid = Math.ceil(list.length / 2);
+          await request(list.slice(0, mid), depth + 1);
+          await request(list.slice(mid), depth + 1);
+        }
+      }
+    };
+    let ci = 0;
+    await Promise.all(Array.from({ length: Math.min(2, chunks.length) }, async () => {
+      while (ci < chunks.length) await request(chunks[ci++], 0);
+    }));
     if (Object.keys(out).length) saveCache();
     return out;
   }
 
-  function lookup(lang, key) {
-    const bucket = cache[lang];
-    if (bucket && Object.hasOwn(bucket, key)) return bucket[key];
-    const dict = DICT[lang];
-    if (dict && Object.hasOwn(dict, key)) {
-      (cache[lang] || (cache[lang] = {}))[key] = dict[key];
-      return dict[key];
-    }
-    return null;
+  /* ---- DOM serialization: translate runs of inline content as whole sentences ---- */
+  function isBlockish(el) {
+    if (BLOCK_TAGS.has(el.tagName)) return true;
+    if (el.matches(BLOCKISH_SEL)) return true;
+    if (el.querySelector(BLOCK_DESC_SEL)) return true;
+    return false;
+  }
+  function isSkipEl(el) {
+    return SKIP_BLOCK_TAGS.test(el.tagName) || el.matches('.lang-chips, #langStatus');
+  }
+  function shouldTranslateTemplate(template) {
+    const plain = template.replace(/\{\{\d+\}\}/g, ' ');
+    if (!HAS_WORD.test(plain)) return false;
+    const key = norm(plain);
+    if (SKIP_RE.test(key) || NO_TRANSLATE.has(key)) return false;
+    if (/^sky_/.test(key)) return false;
+    return true;
   }
 
-  function textNodes(root) {
-    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-      acceptNode(n) {
-        let p = n.parentElement;
-        while (p && p !== document.body) {
-          if (SKIP_TAGS.test(p.tagName) || p.closest('.lang-chips, #langStatus')) return NodeFilter.FILTER_REJECT;
-          p = p.parentElement;
-        }
-        return shouldTranslate(n.nodeValue || '') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+  function buildRun(parent, nodes) {
+    const usable = nodes.filter(n => !translatedNodes.has(n) && n.parentNode === parent);
+    if (!usable.length) return null;
+    const tokens = [];
+    let out = '';
+    const walk = node => {
+      if (node.nodeType === 3) { out += node.nodeValue; return; }
+      if (node.nodeType !== 1) return;
+      const el = node;
+      if (el.hasAttribute('data-i18n-skip') || SKIP_TAGS.test(el.tagName) || !FORMAT_TAGS.has(el.tagName)) {
+        const i = tokens.length; tokens.push({ type: 'opaque', node: el });
+        out += '{{' + i + '}}';
+        return;
       }
-    });
+      const oi = tokens.length; tokens.push({ type: 'open', node: el });
+      out += '{{' + oi + '}}';
+      for (const c of el.childNodes) walk(c);
+      const ci = tokens.length; tokens.push({ type: 'close', node: el });
+      out += '{{' + ci + '}}';
+    };
+    for (const n of usable) walk(n);
+    const template = norm(out);
+    if (!shouldTranslateTemplate(template)) return null;
+    return { parent, nodes: usable, template, tokens };
+  }
+
+  function collectRuns(root) {
+    const runs = [];
+    const visit = el => {
+      if (el.nodeType !== 1) return;
+      if (isSkipEl(el) || el.hasAttribute('data-i18n-skip')) return;
+      let run = [], pendingWs = [], prevType = null;
+      const flush = () => {
+        if (run.length) {
+          const r = buildRun(el, run);
+          if (r) runs.push(r);
+        }
+        run = []; pendingWs = []; prevType = null;
+      };
+      for (const child of el.childNodes) {
+        if (child.nodeType === 1) {
+          if (isSkipEl(child)) { flush(); continue; }
+          if (isBlockish(child)) { flush(); visit(child); continue; }
+          if (prevType === 'element' && run.length) flush();
+          else if (run.length && pendingWs.length) { run.push(...pendingWs); pendingWs = []; }
+          run.push(child); prevType = 'element';
+        } else if (child.nodeType === 3) {
+          const v = child.nodeValue;
+          if (!v || !v.trim()) { if (run.length) pendingWs.push(child); continue; }
+          if (run.length) { run.push(...pendingWs); pendingWs = []; }
+          run.push(child); prevType = 'text';
+        }
+      }
+      flush();
+    };
+    visit(root);
+    return runs;
+  }
+
+  function collectAttrs(roots) {
     const out = [];
-    while (w.nextNode()) out.push(w.currentNode);
+    const sel = '[' + ATTRS.join('],[') + ']';
+    for (const root of roots) {
+      if (!root || root.nodeType !== 1) continue;
+      const list = [];
+      if (root.matches(sel)) list.push(root);
+      list.push(...root.querySelectorAll(sel));
+      for (const el of list) {
+        if (isSkipEl(el) || el.closest('[data-i18n-skip], .lang-pick')) continue;
+        let done = translatedAttrs.get(el);
+        for (const attr of ATTRS) {
+          if (!el.hasAttribute(attr)) continue;
+          if (done && done.has(attr)) continue;
+          const val = el.getAttribute(attr);
+          if (!shouldTranslate(val)) continue;
+          out.push({ el, attr, template: norm(val), original: val });
+        }
+      }
+    }
     return out;
   }
 
-  /* Translate text nodes and a few attributes in place. Markup is never rewritten. */
+  function buildNodes(parts, tokens) {
+    const frag = document.createDocumentFragment();
+    const stack = [frag];
+    for (const part of parts) {
+      if (part.text !== undefined) {
+        if (part.text) stack[stack.length - 1].appendChild(document.createTextNode(part.text));
+        continue;
+      }
+      const tok = tokens[part.marker];
+      if (!tok) return null;
+      if (tok.type === 'opaque') {
+        stack[stack.length - 1].appendChild(tok.node.cloneNode(true));
+      } else if (tok.type === 'open') {
+        const clone = tok.node.cloneNode(false);
+        stack[stack.length - 1].appendChild(clone);
+        stack.push(clone);
+      } else {
+        if (stack.length <= 1) return null;
+        stack.pop();
+      }
+    }
+    if (stack.length !== 1) return null;
+    return [...frag.childNodes];
+  }
+
+  function applyRun(run, translated) {
+    const parts = parseTranslation(translated, run.tokens);
+    if (!parts) return false;
+    const built = buildNodes(parts, run.tokens);
+    if (!built) return false;
+    const { parent, nodes } = run;
+    if (!nodes.every(n => n.parentNode === parent)) return false;
+    const anchor = nodes[0];
+    for (const n of built) parent.insertBefore(n, anchor);
+    for (const n of nodes) if (n.parentNode === parent) parent.removeChild(n);
+    records.push({ parent, original: nodes, added: built });
+    for (const n of built) translatedNodes.add(n);
+    return true;
+  }
+
+  function applyAttr(a, translated) {
+    const t = norm(translated);
+    if (!t) return;
+    a.el.setAttribute(a.attr, t);
+    let done = translatedAttrs.get(a.el);
+    if (!done) { done = new Set(); translatedAttrs.set(a.el, done); }
+    done.add(a.attr);
+    attrRecords.push(a);
+  }
+
+  function restoreAttrs() {
+    for (let i = attrRecords.length - 1; i >= 0; i--) {
+      const a = attrRecords[i];
+      a.el.setAttribute(a.attr, a.original);
+      const done = translatedAttrs.get(a.el);
+      if (done) done.delete(a.attr);
+    }
+    attrRecords.length = 0;
+  }
+
+  function restoreAll() {
+    restoreAttrs();
+    for (let i = records.length - 1; i >= 0; i--) {
+      const rec = records[i];
+      const first = rec.added[0];
+      if (!first || first.parentNode !== rec.parent) continue;   // parent was re-rendered
+      for (const n of rec.original) rec.parent.insertBefore(n, first);
+      for (const n of rec.added) if (n.parentNode === rec.parent) rec.parent.removeChild(n);
+    }
+    records.length = 0;
+  }
+
   async function translateRoot(rootOrRoots, lang, opts = {}) {
     const roots = (Array.isArray(rootOrRoots) ? rootOrRoots : [rootOrRoots]).filter(Boolean);
-    if (!roots.length) return true;
-    const nodes = roots.flatMap(r => textNodes(r));
-    const attrEls = [...new Set(roots.flatMap(r => [...r.querySelectorAll('[' + ATTRS.join('],[') + ']')]))];
-    const pendingNodes = new Map();   // key -> [nodes]
-    const pendingAttrs = new Map();   // key -> [[el, attr]]
-    const touchedNodes = [];
-    const touchedAttrs = [];
+    if (!roots.length || lang === 'en') return { ok: true, failed: 0, total: 0 };
+    await loadDict(lang);
+    if (opts.seq != null && opts.seq !== langSeq) return { ok: true, failed: 0, total: 0 };
+    if (opts.seq == null && lang !== current) return { ok: true, failed: 0, total: 0 };
 
-    for (const n of nodes) {
-      if (!orig.has(n)) orig.set(n, n.nodeValue);
-      const en = orig.get(n);
-      touchedNodes.push(n);
-      if (lang === 'en') { n.nodeValue = en; continue; }
-      const key = norm(en);
-      const hit = lookup(lang, key);
-      if (hit != null) { n.nodeValue = hit; continue; }
-      n.nodeValue = en;
-      if (!pendingNodes.has(key)) pendingNodes.set(key, []);
-      pendingNodes.get(key).push(n);
+    const runs = roots.flatMap(r => collectRuns(r));
+    const attrs = collectAttrs(roots);
+    const missing = new Set();
+    for (const r of runs) {
+      const hit = lookup(lang, r.template);
+      if (hit != null) r.translation = hit; else missing.add(r.template);
     }
-    for (const el of attrEls) {
-      if (el.closest('.lang-chips, #langStatus')) continue;
-      let map = origAttr.get(el);
-      if (!map) { map = {}; origAttr.set(el, map); }
-      for (const a of ATTRS) {
-        if (!el.hasAttribute(a)) continue;
-        if (!Object.hasOwn(map, a)) map[a] = el.getAttribute(a);
-        const en = map[a];
-        touchedAttrs.push([el, a, en]);
-        if (!shouldTranslate(en)) continue;
-        if (lang === 'en') { el.setAttribute(a, en); continue; }
-        const key = norm(en);
-        const hit = lookup(lang, key);
-        if (hit != null) { el.setAttribute(a, hit); continue; }
-        el.setAttribute(a, en);
-        if (!pendingAttrs.has(key)) pendingAttrs.set(key, []);
-        pendingAttrs.get(key).push([el, a]);
-      }
+    for (const a of attrs) {
+      const hit = lookup(lang, a.template);
+      if (hit != null) a.translation = hit; else missing.add(a.template);
     }
-
-    const keys = [...new Set([...pendingNodes.keys(), ...pendingAttrs.keys()])];
-    let failed = false;
-    if (lang !== 'en' && keys.length) {
+    let got = {};
+    if (missing.size) {
       if (opts.status !== false) status('Translating…', 'A traduzir…');
-      const got = await fetchTranslations(lang, keys);
-      if (!Object.keys(got).length) failed = true;
-      for (const [key, list] of pendingNodes) {
-        const t = got[key];
-        if (t) for (const n of list) n.nodeValue = t;
-      }
-      for (const [key, list] of pendingAttrs) {
-        const t = got[key];
-        if (t) for (const [el, a] of list) el.setAttribute(a, t);
-      }
-      if (opts.status !== false) {
-        if (failed && lang !== 'pt') status('Translation unavailable — showing English.', 'Tradução indisponível — a mostrar inglês.');
-        else status('', '');
-      }
-    } else if (lang !== 'en' && opts.status !== false) {
-      status('', '');
+      got = await fetchTranslations(lang, [...missing], opts);
+      if (opts.seq != null && opts.seq !== langSeq) return { ok: true, failed: 0, total: runs.length };
+      if (lang !== current) return { ok: true, failed: 0, total: runs.length };
     }
-    return !failed;
+    let failed = 0;
+    for (const r of runs) {
+      const t = r.translation ?? got[r.template];
+      if (t == null || !applyRun(r, t)) failed++;
+    }
+    for (const a of attrs) {
+      const t = a.translation ?? got[a.template];
+      if (t != null) applyAttr(a, t);
+    }
+    return { ok: failed === 0, failed, total: runs.length };
   }
 
   async function translateText(text) {
     const key = norm(text);
     if (!key || current === 'en') return text;
-    const hit = lookup(current, key);
+    const lang = current;
+    await loadDict(lang);
+    if (lang !== current) return null;
+    const hit = lookup(lang, key);
     if (hit != null) return hit;
     if (!shouldTranslate(key)) return null;
-    const got = await fetchTranslations(current, [key]);
+    const got = await fetchTranslations(lang, [key], { signal: langAbort ? langAbort.signal : undefined });
     return got[key] || null;
   }
 
   const PAGE_SCOPES = () => [
     document.querySelector('body > header'),
-    document.getElementById('langLabel'),
     document.querySelector('.side'),
     document.querySelector('.doc-page:not([hidden])'),
     document.getElementById('pager'),
     document.querySelector('.docs-foot')
   ].filter(Boolean);
 
-  function translateVisible(lang, opts) {
-    return translateRoot(PAGE_SCOPES(), lang, opts).then(ok => {
-      if (typeof window.apiAfterTranslate === 'function') window.apiAfterTranslate(lang);
-      return ok;
-    });
+  async function prefetchHidden(lang, seq, signal) {
+    const pages = [...document.querySelectorAll('.doc-page[hidden]')];
+    if (!pages.length) return;
+    const templates = new Set();
+    for (const page of pages) {
+      for (const r of collectRuns(page)) templates.add(r.template);
+      for (const a of collectAttrs([page])) templates.add(a.template);
+    }
+    const missing = [];
+    for (const t of templates) if (lookup(lang, t) == null) missing.push(t);
+    if (!missing.length) return;
+    await fetchTranslations(lang, missing, { signal, background: true });
+    if (seq === langSeq) { /* cache is warmed; next navigation applies instantly */ }
   }
 
   function applyLang(code, announce = true) {
     if (!BY_CODE[code]) return Promise.resolve();
+    const seq = ++langSeq;
     current = code;
     document.documentElement.lang = code;
     try { localStorage.setItem(PREF_KEY, JSON.stringify(code)); } catch { /* private mode */ }
@@ -676,23 +948,25 @@
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
       b.title = BY_CODE[b.dataset.lang].name;
     });
+    if (langAbort) { try { langAbort.abort(); } catch { /* ignore */ } }
+    langAbort = new AbortController();
+    const signal = langAbort.signal;
     return enqueue(async () => {
-      if (current !== code) return;   // superseded by a newer click
-      if (announce && code !== 'en' && code !== 'pt') status('Translating…', 'A traduzir…');
+      if (seq !== langSeq) return;
+      restoreAll();
       if (code === 'en') {
-        await translateRoot(document.body, 'en');
-        if (typeof window.apiAfterTranslate === 'function') window.apiAfterTranslate('en');
         status('', '');
+        if (typeof window.apiAfterTranslate === 'function') window.apiAfterTranslate('en');
         return;
       }
-      await translateVisible(code);
-      if (current !== code) return;
+      if (announce && code !== 'pt') status('Translating…', 'A traduzir…');
+      const res = await translateRoot(PAGE_SCOPES(), code, { seq, signal });
+      if (seq !== langSeq) return;
+      if (typeof window.apiAfterTranslate === 'function') window.apiAfterTranslate(code);
       if (code === 'pt') status('', '');
-      // Warm the hidden pages in the background so switching pages is instant.
-      for (const page of document.querySelectorAll('.doc-page[hidden]')) {
-        if (current !== code) return;
-        await translateRoot(page, code, { status: false });
-      }
+      else if (res.failed) status('Some text could not be translated — showing English.', 'Alguns textos não puderam ser traduzidos — a mostrar inglês.');
+      else status('', '');
+      prefetchHidden(code, seq, signal);
     });
   }
 
@@ -725,14 +999,21 @@
   /* Public hooks used by api-docs.js after dynamic renders. */
   window.apiTranslate = function (root) {
     if (current === 'en' || !root) return;
-    const lang = current;
-    enqueue(() => translateRoot(root, lang, { status: false }));
+    const lang = current, seq = langSeq;
+    const signal = langAbort ? langAbort.signal : undefined;
+    enqueue(async () => {
+      if (seq !== langSeq || current !== lang) return;
+      await translateRoot(root, lang, { status: false, seq, signal });
+    });
   };
-  window.apiTranslateText = function (s) {
-    const lang = current;
-    return enqueue(() => translateText(s));
-  };
+  window.apiTranslateText = function (s) { return translateText(s); };
   window.apiLang = () => current;
+  window.apiCollectTemplates = function (root = document.body) {
+    const templates = new Set();
+    for (const r of collectRuns(root)) templates.add(r.template);
+    for (const a of collectAttrs([root])) templates.add(a.template);
+    return [...templates];
+  };
   window.apiI18nReady = (async () => {
     renderChips();
     const lang = detect();
