@@ -1,6 +1,6 @@
 /* Skylab · reports.css — crowdsourced report card and form */
-#crowd{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;justify-content:space-between;margin:0 0 14px;padding:16px 18px;border-radius:22px;background:rgba(255,255,255,.85);color:var(--ink);text-shadow:none}
-html.is-mobile #crowd{margin:0}
+#crowd{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between;margin:0 0 18px;padding:22px 24px;border-radius:22px;background:rgba(255,255,255,.85);color:var(--ink);text-shadow:none}
+html.is-mobile #crowd{margin:0;padding:18px 20px}
 #crowd .cr-info{flex:1 1 220px;font-size:14.5px}
 #crowd ul{list-style:none;padding:0;margin-top:4px}
 #crowd li span{display:inline-block;width:1.8em}
