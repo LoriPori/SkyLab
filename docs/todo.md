@@ -177,3 +177,13 @@ Derived from `fixme.md`. This checklist is reconciled against the current code o
 ## 2026-12-28 Cloudflare Pages build failure
 - [x] **DEPLOY-01** `tools/build.mjs`: skip `ml/` in the build and fail on any asset over 25 MiB; rebuilt `dist/` without `dist/ml` (1,656 stale ML files removed from the deploy output).
 - [x] **DEPLOY-02** Pages project: build command `npm run build`, output `dist`; untrack `dist/` and ignore it; document in SETUP.md.
+
+## 2026-12-29 landing terminal layout shift
+- [x] **LAND-01** `styles.css`: fixed height for `.lx-inline-terminal .term-body.cli` (336px desktop, 300px mobile) + `scrollbar-gutter:stable` so terminal output never changes section height.
+- [x] **LAND-01** `js/landing.js`: idle preload of the terminal bundle/context, 700px observer margin, re-init on landing re-render.
+
+## 2026-12-29 API docs i18n rewrite + header language picker
+- [x] **I18N-04** `cloudflare/worker.js` / `cloudflare/wrangler.toml`: add `POST /api/translate` (Origin-gated, 120 req/10 min per IP, 160 strings / 24k chars per call) backed by Workers AI `@cf/meta/m2m100-1.2b` with 30-day per-string edge cache (`caches.default`); `[ai] binding = "AI"` added. Deployed `aged-mountain-a883` (aea8039a).
+- [x] **I18N-05** `js/api-i18n.js`: replace Chrome built-in Translator (which never produced translations) and the innerHTML-rewriting template engine with in-place text-node translation — links, bold, inline `<code>` and tables are never rewritten; PT dictionary extended with fragment entries (normalized keys) and PT falls back to the worker endpoint for dynamic strings (OpenAPI summaries/descriptions).
+- [x] **I18N-06** `api.html` / `css/api.css`: language picker moved into the header under the base URL and restyled with palette tokens only (`--iso` tinted chips via `--mix`, active chip `--high`/`--high-ink`); removed rainbow tints and the separate `.langbar` strip.
+- [x] **I18N-07** `js/api-docs.js`: dynamic strings split into stable text nodes so PT translates them (key list, signed-in counts, load errors, `(optional)`), guarded async title translation, translate newly shown pages, and restore every page when switching back to English.

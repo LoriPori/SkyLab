@@ -27,6 +27,10 @@ VAPID_SUBJECT = "https://loripori.github.io/SkyLab"
 binding = "DB"
 database_id = "e9595f99-3058-4ddc-aa79-12631cf23805"
 
+# Workers AI: on-demand translation of the API docs (m2m100, 100 languages) with edge caching.
+[ai]
+binding = "AI"
+
 [observability]
 enabled = true
 

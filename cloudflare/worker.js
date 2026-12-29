@@ -157,6 +157,7 @@ async function handle(request, env, ctx, url) {
     if (p === '/api/prefs' && (m === 'GET' || m === 'PUT')) return routePrefs(sec, request);
     if (p === '/api/journal' && (m === 'GET' || m === 'PUT' || m === 'DELETE')) return routeJournal(sec, request);
     if (p === '/api/keys' && ['GET', 'POST', 'DELETE'].includes(m)) return routeKeys(sec, request, url);
+    if (p === '/api/translate' && m === 'POST') return routeTranslate(sec, request);
     if (p === '/api/journal/report' && m === 'GET') return routeJournalReport(sec, request, url);
     if ((p === '/api/push/subscribe' || p === '/api/push/unsubscribe') && m === 'POST') return routePushSub(sec, request, url);
     if (p === '/api/push/test' && m === 'POST') return routePushTest(sec, request);
@@ -2512,6 +2513,58 @@ async function routeKeys(sec, request, url) {
     .bind(crypto.randomUUID(), uid, name || 'Unnamed key', key.slice(-4), await sha256Hex(key), uid, MAX_KEYS).run();
   if (!r.meta.changes) return jsonResponse({ error: `You can have at most ${MAX_KEYS} keys. Revoke one first.` }, 409, cors);
   return jsonResponse({ key }, 201, cors);
+}
+
+/* ======================================================================== */
+/*  TRADUÇÃO DA DOCUMENTAÇÃO DA API (Workers AI + cache no edge)             */
+/* ======================================================================== */
+const TRANSLATE_LANGS = new Set(['ru', 'es', 'fr', 'de', 'it', 'nl', 'pl', 'tr', 'ja', 'zh']);
+const TRANSLATE_MAX_ITEMS = 160;
+const TRANSLATE_MAX_CHARS = 600;
+const TRANSLATE_MAX_TOTAL = 24000;
+const TRANSLATE_CACHE_TTL = 2592000;   // 30 dias por string traduzida
+
+async function routeTranslate(sec, request) {
+  const { env, cors, ctx } = sec;
+  const rl = await rateLimit(sec, 'translate', 120, 600e3, { strike: false }); if (rl) return rl;
+  if (!env.AI) return jsonResponse({ error: 'Translation unavailable.' }, 503, cors);
+  const b = await bodyOr(sec, request, 48 * 1024); if (b.res) return b.res;
+  const lang = String(b.body.lang || '').toLowerCase();
+  if (!TRANSLATE_LANGS.has(lang)) return jsonResponse({ error: 'Unsupported language.' }, 400, cors);
+  const raw = Array.isArray(b.body.strings) ? b.body.strings : null;
+  if (!raw || !raw.length || raw.length > TRANSLATE_MAX_ITEMS) return jsonResponse({ error: 'strings must be an array of 1-160 items.' }, 400, cors);
+  const strings = [...new Set(raw.map(s => String(s).replace(/\s+/g, ' ').trim()).filter(Boolean))];
+  if (!strings.length) return jsonResponse({ lang, translations: {} }, 200, cors);
+  if (strings.some(s => s.length > TRANSLATE_MAX_CHARS)) return jsonResponse({ error: 'A string is too long.' }, 400, cors);
+  if (strings.reduce((n, s) => n + s.length, 0) > TRANSLATE_MAX_TOTAL) return jsonResponse({ error: 'Request too large.' }, 413, cors);
+
+  const cache = caches.default;
+  const cacheKey = async s => new Request('https://skylab-i18n.internal/' + lang + '/' + await sha256Hex(s));
+  const out = {}, misses = [];
+  await Promise.all(strings.map(async s => {
+    try {
+      const hit = await cache.match(await cacheKey(s));
+      if (hit) { out[s] = await hit.text(); return; }
+    } catch { /* cache miss */ }
+    misses.push(s);
+  }));
+
+  let i = 0;
+  await Promise.all(Array.from({ length: Math.min(6, misses.length) }, async () => {
+    while (i < misses.length) {
+      const s = misses[i++];
+      try {
+        const r = await env.AI.run('@cf/meta/m2m100-1.2b', { text: s, source_lang: 'en', target_lang: lang });
+        const t = r && typeof r.translated_text === 'string' ? r.translated_text.replace(/\s+/g, ' ').trim() : '';
+        if (!t || t.startsWith('ERROR')) continue;
+        out[s] = t;
+        ctx.waitUntil(cache.put(await cacheKey(s), new Response(t, {
+          headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=' + TRANSLATE_CACHE_TTL }
+        })).catch(() => {}));
+      } catch (e) { console.warn('[translate]', e && e.message); }
+    }
+  }));
+  return jsonResponse({ lang, translations: out }, 200, cors);
 }
 
 /* "Fast bind, fast find, / A proverb never stale in thrifty mind."

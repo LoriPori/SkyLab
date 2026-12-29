@@ -1,27 +1,27 @@
 /* SkyLab API docs · multilingual layer
-   EN/PT hand-authored dictionary + Chrome built-in Translator API for the other curated languages.
-   No CDN, no model download from this site: Chrome manages on-device language packs itself.
-   Text nodes inside <code>/<pre>/<svg> are never translated. */
+   EN/PT hand-authored dictionary + SkyLab worker translation endpoint (Workers AI m2m100, edge-cached)
+   for the other curated languages. Text nodes are translated in place; markup is never rewritten. */
 (function () {
   'use strict';
 
   const LANGS = [
-    { code: 'en', tag: 'EN', name: 'English', tint: '#3b82f6' },
-    { code: 'pt', tag: 'PT', name: 'Português', tint: '#16a34a' },
-    { code: 'ru', tag: 'RU', name: 'Русский', tint: '#8b5cf6' },
-    { code: 'es', tag: 'ES', name: 'Español', tint: '#ea580c' },
-    { code: 'fr', tag: 'FR', name: 'Français', tint: '#2563eb' },
-    { code: 'de', tag: 'DE', name: 'Deutsch', tint: '#b45309' },
-    { code: 'it', tag: 'IT', name: 'Italiano', tint: '#0d9488' },
-    { code: 'nl', tag: 'NL', name: 'Nederlands', tint: '#db2777' },
-    { code: 'pl', tag: 'PL', name: 'Polski', tint: '#d97706' },
-    { code: 'tr', tag: 'TR', name: 'Türkçe', tint: '#be123c' },
-    { code: 'ja', tag: 'JA', name: '日本語', tint: '#dc2626' },
-    { code: 'zh', tag: 'ZH', name: '中文', tint: '#65a30d' }
+    { code: 'en', tag: 'EN', name: 'English', mix: 10 },
+    { code: 'pt', tag: 'PT', name: 'Português', mix: 18 },
+    { code: 'ru', tag: 'RU', name: 'Русский', mix: 24 },
+    { code: 'es', tag: 'ES', name: 'Español', mix: 14 },
+    { code: 'fr', tag: 'FR', name: 'Français', mix: 20 },
+    { code: 'de', tag: 'DE', name: 'Deutsch', mix: 26 },
+    { code: 'it', tag: 'IT', name: 'Italiano', mix: 12 },
+    { code: 'nl', tag: 'NL', name: 'Nederlands', mix: 22 },
+    { code: 'pl', tag: 'PL', name: 'Polski', mix: 16 },
+    { code: 'tr', tag: 'TR', name: 'Türkçe', mix: 28 },
+    { code: 'ja', tag: 'JA', name: '日本語', mix: 20 },
+    { code: 'zh', tag: 'ZH', name: '中文', mix: 14 }
   ];
   const BY_CODE = Object.fromEntries(LANGS.map(l => [l.code, l]));
-  const CACHE_KEY = 'skylab_api_i18n_v9';
+  const CACHE_KEY = 'skylab_api_i18n_v10';
   const PREF_KEY = 'skylab_api_lang';
+  const TRANSLATE_URL = 'https://aged-mountain-a883.lourencoalvesfonseca2011.workers.dev/api/translate';
   const SKIP_TAGS = /^(CODE|PRE|SVG|SCRIPT|STYLE|NOSCRIPT|TEXTAREA)$/;
   const ATTRS = ['placeholder', 'title', 'aria-label'];
 
@@ -343,87 +343,166 @@
     'Downloading language pack… ': 'A transferir pacote de idioma… '
   };
 
-  /* Whole-sentence Portuguese entries with ⟦N⟧ placeholders for inline <code> elements. */
-  const PT_TPL = {
-    'The SkyLab API exposes the same atmospheric calculations, SkyCAST station forecasts and GFS/GEFS model data that power the app, as read-only JSON over HTTPS. Every endpoint is a single ⟦0⟧ request authenticated with your API key.': 'A API do SkyLab disponibiliza os mesmos cálculos atmosféricos, previsões SkyCAST por estação e dados dos modelos GFS/GEFS que alimentam a aplicação, como JSON só de leitura sobre HTTPS. Cada endpoint é um único pedido ⟦0⟧ autenticado com a tua chave de API.',
-    'Send the key in the ⟦0⟧ header on every request.': 'Envia a chave no cabeçalho ⟦0⟧ de cada pedido.',
-    'Format. Every response is UTF-8 JSON. Requests are ⟦0⟧ only; other methods return ⟦1⟧.': 'Formato. Todas as respostas são JSON em UTF-8. Os pedidos usam apenas ⟦0⟧; outros métodos devolvem ⟦1⟧.',
-    'Time. Forecast timestamps are UTC in ISO 8601, for example ⟦0⟧.': 'Hora. Os instantes das previsões estão em UTC no formato ISO 8601, por exemplo ⟦0⟧.',
-    'Errors. Failures use one envelope: ⟦0⟧ — see Errors, limits & caching.': 'Erros. As falhas usam um único envelope: ⟦0⟧ — ver Erros, limites e cache.',
-    'The API is free, but it is tied to a SkyLab account so usage can be limited fairly. You authenticate every request with an API key in the ⟦0⟧ header.': 'A API é gratuita, mas está associada a uma conta SkyLab para que a utilização possa ser limitada de forma justa. Autenticas cada pedido com uma chave de API no cabeçalho ⟦0⟧.',
-    'Pass the key as a request header. Keys start with ⟦0⟧ and are 52 characters long.': 'Passa a chave como cabeçalho do pedido. As chaves começam por ⟦0⟧ e têm 52 caracteres.',
-    'Revoking takes effect immediately; requests with that key return ⟦0⟧.': 'A revogação tem efeito imediato; os pedidos com essa chave devolvem ⟦0⟧.',
-    'Values outside these ranges return ⟦0⟧ with a message naming the offending parameter.': 'Valores fora destes intervalos devolvem ⟦0⟧ com uma mensagem que indica o parâmetro inválido.',
-    'All examples below use ⟦0⟧, ⟦1⟧, ⟦2⟧ and assume the ⟦3⟧ header is set. Prefix every path with the base URL.': 'Todos os exemplos abaixo usam ⟦0⟧, ⟦1⟧, ⟦2⟧ e pressupõem o cabeçalho ⟦3⟧. Antecede cada caminho com a URL base.',
-    'Formula⟦0⟧': 'Fórmula⟦0⟧',
-    'Source⟦0⟧': 'Fonte⟦0⟧',
-    'Partial pressure of water vapour in the air: saturation vapour pressure at ⟦0⟧ scaled by relative humidity.': 'Pressão parcial do vapor de água no ar: pressão de vapor de saturação à temperatura ⟦0⟧ escalada pela humidade relativa.',
-    'Mass of water vapour per kilogram of dry air at pressure ⟦0⟧.': 'Massa de vapor de água por quilograma de ar seco à pressão ⟦0⟧.',
-    '⟦0⟧ returns the current issue date and every station:': '⟦0⟧ devolve a data de emissão atual e todas as estações:',
-    '⟦0⟧, ⟦1⟧, ⟦2⟧, ⟦3⟧ of the station.': '⟦0⟧, ⟦1⟧, ⟦2⟧, ⟦3⟧ da estação.',
-    'UTC hour the value applies to, ISO 8601 with ⟦0⟧.': 'Hora UTC a que o valor se aplica, ISO 8601 com ⟦0⟧.',
-    '⟦0⟧ = tomorrow (24 h), ⟦1⟧ = day after (48 h).': '⟦0⟧ = amanhã (24 h), ⟦1⟧ = dia seguinte (48 h).',
-    'Correction applied (⟦0⟧), °C; ⟦1⟧ when the row falls back to raw GFS.': 'Correção aplicada (⟦0⟧), °C; ⟦1⟧ quando a linha recorre ao GFS bruto.',
-    'Fallbacks. Where a station-hour cell has fewer than 10 samples in the 30-day window, ⟦0⟧ equals ⟦1⟧ and ⟦2⟧ is ⟦3⟧.': 'Alternativas. Quando uma célula estação-hora tem menos de 10 amostras na janela de 30 dias, ⟦0⟧ é igual a ⟦1⟧ e ⟦2⟧ é ⟦3⟧.',
-    "Point queries against the same binary GFS and GEFS tiles that the SkyLab app decodes in the browser. No tile format knowledge is needed: the worker fetches the current cycle's compressed ⟦0⟧ tiles, bilinearly samples your coordinate and returns plain JSON.": 'Consultas pontuais aos mesmos tiles binários GFS e GEFS que a aplicação SkyLab decodifica no navegador. Não é necessário conhecer o formato dos tiles: o worker obtém os tiles comprimidos ⟦0⟧ do ciclo atual, amostra bilinearmente a tua coordenada e devolve JSON simples.',
-    'Both are required on all three endpoints. Values outside these ranges, or a point outside the available tile grid, return ⟦0⟧ or ⟦1⟧.': 'Ambos são obrigatórios nos três endpoints. Valores fora destes intervalos, ou um ponto fora da grelha de tiles disponível, devolvem ⟦0⟧ ou ⟦1⟧.',
-    '⟦0⟧ returns a surface analysis plus the pressure levels above it from the latest GFS 0.25° cycle, up to 72 h ahead.': '⟦0⟧ devolve uma análise de superfície mais os níveis de pressão acima dela do último ciclo GFS 0.25°, até 72 h de antecedência.',
-    'Forecast hour from the cycle, 0–72 (default ⟦0⟧). Non-integer hours are linearly interpolated between the 6-hourly tile steps; out-of-range hours are clamped to 0 or 72.': 'Hora de previsão a partir do ciclo, 0–72 (por omissão ⟦0⟧). Horas não inteiras são interpoladas linearmente entre os passos de 6 h dos tiles; horas fora do intervalo são limitadas a 0 ou 72.',
-    '⟦0⟧ summarises the 31 GEFS 0.5° members as daily rain probability and temperature percentiles, up to 192 h ahead. 6-hourly forecast windows are grouped by the local date of the window centre (≈ ±3 h), so ⟦1⟧ controls where day boundaries fall; the default is ⟦2⟧.': '⟦0⟧ resume os 31 membros do GEFS 0.5° em probabilidade diária de chuva e percentis de temperatura, até 192 h de antecedência. As janelas de previsão de 6 h são agrupadas pela data local do centro da janela (≈ ±3 h), pelo que ⟦1⟧ determina os limites do dia; por omissão é ⟦2⟧.',
-    'IANA time zone used to group 6-hourly windows into days (⟦0⟧ when omitted). An invalid zone returns ⟦1⟧.': 'Fuso horário IANA usado para agrupar janelas de 6 h em dias (⟦0⟧ quando omitido). Um fuso inválido devolve ⟦1⟧.',
-    'Number of ensemble members (⟦0⟧).': 'Número de membros do ensemble (⟦0⟧).',
-    'Daily accumulated precipitation threshold used for the rain chance (⟦0⟧ mm).': 'Limiar de precipitação acumulada diária usado para a probabilidade de chuva (⟦0⟧ mm).',
-    'Local date (⟦0⟧) of the grouped windows.': 'Data local (⟦0⟧) das janelas agrupadas.',
-    '⟦0⟧ / ⟦1⟧ members with ≥ 1 mm daily total, ⟦2⟧ as a percentage, and a 5 %-step ⟦3⟧ (⟦4⟧ or ⟦5⟧ at the extremes).': '⟦0⟧ / ⟦1⟧ membros com total diário ≥ 1 mm, ⟦2⟧ em percentagem, e uma etiqueta em passos de 5 % ⟦3⟧ (⟦4⟧ ou ⟦5⟧ nos extremos).',
-    '⟦0⟧ returns the 500 hPa geopotential height of all 31 members at one forecast hour, the same field used to draw the ensemble spaghetti map in the app.': '⟦0⟧ devolve a altura geopotencial a 500 hPa dos 31 membros numa hora de previsão, o mesmo campo usado para desenhar o mapa spaghetti do ensemble na aplicação.',
-    "Forecast hour available in the current cycle's spaghetti tiles (default ⟦0⟧; typically 6–192 in steps of 6). An unsupported hour returns ⟦1⟧ listing the available hours.": 'Hora de previsão disponível nos tiles spaghetti do ciclo atual (por omissão ⟦0⟧; normalmente 6–192 em passos de 6). Uma hora não suportada devolve ⟦1⟧ com a lista das horas disponíveis.',
-    '⟦0⟧ is ordered by ensemble member index and ⟦1⟧ summarises the same values (mean, min, max, p10, p50, p90, standard deviation) in geopotential metres.': '⟦0⟧ está ordenada pelo índice do membro do ensemble e ⟦1⟧ resume os mesmos valores (média, mínimo, máximo, p10, p50, p90, desvio padrão) em metros geopotenciais.',
-    'Profiles and ensemble tiles follow their latest model cycle and are refreshed as new cycles are published. Responses are cached for 5 minutes (⟦0⟧), and decoded tiles are cached in worker memory so repeated nearby requests are cheap.': 'Os perfis e tiles do ensemble acompanham o último ciclo do modelo e são atualizados à medida que novos ciclos são publicados. As respostas ficam em cache durante 5 minutos (⟦0⟧), e os tiles decodificados são guardados na memória do worker para que pedidos repetidos nas proximidades sejam rápidos.',
-    '⟦0⟧ returns the rolling 30-day verification of SkyCAST against raw GFS. Scores are recomputed from stored forecasts and final station observations, and cached for 5 minutes.': '⟦0⟧ devolve a verificação móvel de 30 dias do SkyCAST face ao GFS bruto. As pontuações são recalculadas a partir das previsões guardadas e das observações definitivas das estações, e ficam em cache durante 5 minutos.',
-    'The window is the 30 days ending at ⟦0⟧ (⟦1⟧). ⟦2⟧ is the latest local day with scored rows.': 'A janela corresponde aos 30 dias que terminam em ⟦0⟧ (⟦1⟧). ⟦2⟧ é o último dia local com linhas avaliadas.',
-    'Until the first observations are old enough, ⟦0⟧ is empty, ⟦1⟧ and ⟦2⟧ are empty arrays, and ⟦3⟧ is ⟦4⟧.': 'Até que as primeiras observações tenham idade suficiente, ⟦0⟧ está vazio, ⟦1⟧ e ⟦2⟧ são arrays vazios e ⟦3⟧ é ⟦4⟧.',
-    'Schema version (currently ⟦0⟧).': 'Versão do esquema (atualmente ⟦0⟧).',
-    'Length of the rolling window (⟦0⟧).': 'Duração da janela móvel (⟦0⟧).',
-    'Latest local day with scored rows, or ⟦0⟧.': 'Último dia local com linhas avaliadas, ou ⟦0⟧.',
-    'Pooled metrics keyed by ⟦0⟧ and ⟦1⟧; empty object before scoring starts.': 'Métricas agregadas indexadas por ⟦0⟧ e ⟦1⟧; objeto vazio antes de iniciar a avaliação.',
-    'One entry per local day and lead: ⟦0⟧, ⟦1⟧ plus the metric fields below.': 'Uma entrada por dia local e prazo: ⟦0⟧, ⟦1⟧, mais os campos de métrica abaixo.',
-    'One entry per station and lead: ⟦0⟧, ⟦1⟧, ⟦2⟧ plus the metric fields below.': 'Uma entrada por estação e prazo: ⟦0⟧, ⟦1⟧, ⟦2⟧, mais os campos de métrica abaixo.',
-    'Rolling 30-day conformal interval stats per lead (⟦0⟧, ⟦1⟧, ⟦2⟧, ⟦3⟧, ⟦4⟧, plus 90 % counterparts ⟦5⟧, ⟦6⟧, ⟦7⟧). Present once intervals are scored.': 'Estatísticas móveis de 30 dias dos intervalos conformais por prazo (⟦0⟧, ⟦1⟧, ⟦2⟧, ⟦3⟧, ⟦4⟧, mais os equivalentes a 90 % ⟦5⟧, ⟦6⟧, ⟦7⟧). Presentes quando os intervalos são avaliados.',
-    '⟦0⟧. Positive means SkyCAST beats raw GFS; ⟦1⟧ is 21 % lower error.': '⟦0⟧. Positivo significa que o SkyCAST supera o GFS bruto; ⟦1⟧ corresponde a 21 % menos erro.',
-    'Lower MAE is better. ⟦0⟧ is the headline number: 0.20 means SkyCAST cut mean absolute error by a fifth compared with raw GFS over the same hours. Check ⟦1⟧ before drawing conclusions — a fresh deployment starts with very few scored rows.': 'MAE mais baixo é melhor. ⟦0⟧ é o número principal: 0,20 significa que o SkyCAST reduziu o erro absoluto médio em um quinto face ao GFS bruto nas mesmas horas. Verifica ⟦1⟧ antes de tirar conclusões — uma instalação recente começa com poucas linhas avaliadas.',
-    'A required parameter is missing, non-numeric or out of range; invalid ⟦0⟧, ⟦1⟧ or ⟦2⟧.': 'Falta um parâmetro obrigatório, não é numérico ou está fora do intervalo; ⟦0⟧, ⟦1⟧ ou ⟦2⟧ inválidos.',
-    'Read ⟦0⟧ — it names the parameter and its valid range (or lists available spaghetti hours).': 'Lê ⟦0⟧ — indica o parâmetro e o intervalo válido (ou lista as horas spaghetti disponíveis).',
-    '⟦0⟧ header missing, malformed, unknown or revoked.': 'cabeçalho ⟦0⟧ em falta, mal formado, desconhecido ou revogado.',
-    'Create a key on the Authentication page and send it as ⟦0⟧.': 'Cria uma chave na página de Autenticação e envia-a como ⟦0⟧.',
-    'Check the path against the Endpoint explorer or ⟦0⟧; for model data, verify ⟦1⟧ and ⟦2⟧.': 'Confere o caminho no Explorador de endpoints ou em ⟦0⟧; para dados do modelo, verifica ⟦1⟧ e ⟦2⟧.',
-    'Anything other than ⟦0⟧ (or ⟦1⟧ preflight).': 'Qualquer método que não seja ⟦0⟧ (ou ⟦1⟧ de pré-voo).',
-    'The API is read-only: use ⟦0⟧.': 'A API é só de leitura: usa ⟦0⟧.',
-    'Wait for ⟦0⟧ seconds (60) before retrying.': 'Espera ⟦0⟧ segundos (60) antes de tentar novamente.',
-    'Exceeding either limit returns ⟦0⟧ with a ⟦1⟧ header (seconds).': 'Ultrapassar qualquer um dos limites devolve ⟦0⟧ com um cabeçalho ⟦1⟧ (segundos).',
-    'The ⟦0⟧ description is exempt from the key requirement so clients can discover the API.': 'A descrição ⟦0⟧ está isenta de chave para que os clientes possam descobrir a API.',
-    'For batch work, space requests evenly and honour ⟦0⟧ rather than retrying immediately.': 'Para trabalhos em lote, espaça os pedidos uniformemente e respeita ⟦0⟧ em vez de repetir de imediato.',
-    'Responses include ⟦0⟧, so browser clients can call the API from any origin. ⟦1⟧ preflight requests return ⟦2⟧ and allow the ⟦3⟧ header. Remember that a key shipped to a browser is public — see Authentication & keys.': 'As respostas incluem ⟦0⟧, pelo que clientes no navegador podem chamar a API a partir de qualquer origem. Os pedidos ⟦1⟧ de pré-voo devolvem ⟦2⟧ e permitem o cabeçalho ⟦3⟧. Lembra-te de que uma chave entregue a um navegador é pública — ver Autenticação e chaves.',
-    'The live endpoint list is generated from the OpenAPI description at ⟦0⟧. Fill in the parameters to build a request, then send it with your key to see the real response.': 'A lista viva de endpoints é gerada a partir da descrição OpenAPI em ⟦0⟧. Preenche os parâmetros para construir um pedido e envia-o com a tua chave para ver a resposta real.',
-    'Kept in memory only — cleared when you reload or close this page. Format: ⟦0⟧ followed by 48 lowercase hex characters — checked in the browser; the API verifies the key on each request. Create or copy a key on the Authentication & keys page.': 'Guardada apenas em memória — apagada ao recarregar ou fechar esta página. Formato: ⟦0⟧ seguido de 48 caracteres hexadecimais minúsculos — verificado no navegador; a API valida a chave em cada pedido. Cria ou copia uma chave na página Autenticação e chaves.'
+  /* Fragment-level European Portuguese for text nodes split by inline <code>/<a> tags. */
+  const PT_FRAG = {
+    'The SkyLab API exposes the same atmospheric calculations, SkyCAST station forecasts and GFS/GEFS model data that power the app, as read-only JSON over HTTPS. Every endpoint is a single': 'A API do SkyLab disponibiliza os mesmos cálculos atmosféricos, previsões SkyCAST por estação e dados dos modelos GFS/GEFS que alimentam a aplicação, como JSON só de leitura sobre HTTPS. Cada endpoint é um único',
+    'request authenticated with your API key.': 'pedido autenticado com a tua chave de API.',
+    'GFS profiles & GEFS ensemble': 'Perfis GFS e ensemble GEFS',
+    'Sign in on SkyLab, open': 'Inicia sessão no SkyLab, abre',
+    ', and create a key. It is shown once.': ' e cria uma chave. Esta é mostrada uma única vez.',
+    'in the': 'no',
+    'header on every request.': 'cabeçalho de cada pedido.',
+    'Every response is UTF-8 JSON. Requests are': 'Todas as respostas são JSON em UTF-8. Os pedidos usam apenas',
+    'only; other methods return': '; outros métodos devolvem',
+    'Forecast timestamps are UTC in ISO 8601, for example': 'Os instantes das previsões estão em UTC no formato ISO 8601, por exemplo',
+    'Failures use one envelope:': 'As falhas usam um único envelope:',
+    '— see': '— ver',
+    'The API is free, but it is tied to a SkyLab account so usage can be limited fairly. You authenticate every request with an API key in the': 'A API é gratuita, mas está associada a uma conta SkyLab para que a utilização possa ser limitada de forma justa. Autenticas cada pedido com uma chave de API no',
+    'header.': 'cabeçalho.',
+    'Pass the key as a request header. Keys start with': 'Passa a chave como cabeçalho do pedido. As chaves começam por',
+    'and are 52 characters long.': 'e têm 52 caracteres.',
+    'Revoking takes effect immediately; requests with that key return': 'A revogação tem efeito imediato; os pedidos com essa chave devolvem',
+    '−80 to 60': '−80 a 60',
+    '1 to 100': '1 a 100',
+    '300 to 1100': '300 a 1100',
+    'Values outside these ranges return': 'Valores fora destes intervalos devolvem',
+    'with a message naming the offending parameter.': 'com uma mensagem que indica o parâmetro inválido.',
+    'All examples below use': 'Todos os exemplos abaixo usam',
+    'and assume the': 'e pressupõem o',
+    'header is set. Prefix every path with the base URL.': 'cabeçalho está definido. Antecede cada caminho com a URL base.',
+    'Partial pressure of water vapour in the air: saturation vapour pressure at': 'Pressão parcial do vapor de água no ar: pressão de vapor de saturação à temperatura',
+    'scaled by relative humidity.': 'escalada pela humidade relativa.',
+    'Mass of water vapour per kilogram of dry air at pressure': 'Massa de vapor de água por quilograma de ar seco à pressão',
+    'The same calculations are available interactively in the': 'Os mesmos cálculos estão disponíveis de forma interativa no',
+    ', which builds the request for you.': ', que constrói o pedido por ti.',
+    'is tomorrow (24 hourly rows),': 'é amanhã (24 linhas horárias),',
+    'is the day after (24 rows). Omit': 'é o dia seguinte (24 linhas). Omite',
+    'to get both days (48 rows).': 'para obter os dois dias (48 linhas).',
+    'UTC hour the value applies to, ISO 8601 with': 'Hora UTC a que o valor se aplica, ISO 8601 com',
+    '= tomorrow (24 h),': '= amanhã (24 h),',
+    '= day after (48 h).': '= dia seguinte (48 h).',
+    'Correction applied (': 'Correção aplicada (',
+    'when the row falls back to raw GFS.': 'quando a linha recorre ao GFS bruto.',
+    'Where a station-hour cell has fewer than 10 samples in the 30-day window,': 'Quando uma célula estação-hora tem menos de 10 amostras na janela de 30 dias,',
+    'equals': 'é igual a',
+    'and': 'e',
+    'is': 'é',
+    'Verification uses NOAA GHCNh hourly observations, which arrive about three days late — see': 'A verificação utiliza observações horárias NOAA GHCNh, que chegam cerca de três dias atrasadas — ver',
+    "Point queries against the same binary GFS and GEFS tiles that the SkyLab app decodes in the browser. No tile format knowledge is needed: the worker fetches the current cycle's compressed": 'Consultas pontuais aos mesmos tiles binários GFS e GEFS que a aplicação SkyLab decodifica no navegador. Não é necessário conhecer o formato dos tiles: o worker obtém os tiles comprimidos',
+    'tiles, bilinearly samples your coordinate and returns plain JSON.': 'do ciclo atual, amostra bilinearmente a tua coordenada e devolve JSON simples.',
+    '−90 to 90': '−90 a 90',
+    '−180 to 180': '−180 a 180',
+    'Both are required on all three endpoints. Values outside these ranges, or a point outside the available tile grid, return': 'Ambos são obrigatórios nos três endpoints. Valores fora destes intervalos, ou um ponto fora da grelha de tiles disponível, devolvem',
+    'or': 'ou',
+    'Forecast hour from the cycle, 0–72 (default': 'Hora de previsão a partir do ciclo, 0–72 (por omissão',
+    '). Non-integer hours are linearly interpolated between the 6-hourly tile steps; out-of-range hours are clamped to 0 or 72.': '). Horas não inteiras são interpoladas linearmente entre os passos de 6 h dos tiles; horas fora do intervalo são limitadas a 0 ou 72.',
+    '%, g/kg': '%, g/kg',
+    'summarises the 31 GEFS 0.5° members as daily rain probability and temperature percentiles, up to 192 h ahead. 6-hourly forecast windows are grouped by the local date of the window centre (≈ ±3 h), so': 'resume os 31 membros do GEFS 0.5° em probabilidade diária de chuva e percentis de temperatura, até 192 h de antecedência. As janelas de previsão de 6 h são agrupadas pela data local do centro da janela (≈ ±3 h), pelo que',
+    'controls where day boundaries fall; the default is': 'determina os limites do dia; por omissão é',
+    'IANA time zone used to group 6-hourly windows into days (': 'Fuso horário IANA usado para agrupar janelas de 6 h em dias (',
+    'when omitted). An invalid zone returns': 'quando omitido). Um fuso inválido devolve',
+    'Number of ensemble members (': 'Número de membros do ensemble (',
+    'Daily accumulated precipitation threshold used for the rain chance (': 'Limiar de precipitação acumulada diária usado para a probabilidade de chuva (',
+    'mm).': 'mm).',
+    'Local date (': 'Data local (',
+    ') of the grouped windows.': ') das janelas agrupadas.',
+    'members with ≥ 1 mm daily total,': 'membros com total diário ≥ 1 mm,',
+    'as a percentage, and a 5 %-step': 'em percentagem, e uma etiqueta em passos de 5 %',
+    'at the extremes).': 'nos extremos).',
+    "Forecast hour available in the current cycle's spaghetti tiles (default": 'Hora de previsão disponível nos tiles spaghetti do ciclo atual (por omissão',
+    '; typically 6–192 in steps of 6). An unsupported hour returns': '; normalmente 6–192 em passos de 6). Uma hora não suportada devolve',
+    'listing the available hours.': 'com a lista das horas disponíveis.',
+    'is ordered by ensemble member index and': 'está ordenada pelo índice do membro do ensemble e',
+    'summarises the same values (mean, min, max, p10, p50, p90, standard deviation) in geopotential metres.': 'resume os mesmos valores (média, mínimo, máximo, p10, p50, p90, desvio padrão) em metros geopotenciais.',
+    'Profiles and ensemble tiles follow their latest model cycle and are refreshed as new cycles are published. Responses are cached for 5 minutes (': 'Os perfis e tiles do ensemble acompanham o último ciclo do modelo e são atualizados à medida que novos ciclos são publicados. As respostas ficam em cache durante 5 minutos (',
+    '), and decoded tiles are cached in worker memory so repeated nearby requests are cheap.': '), e os tiles decodificados são guardados na memória do worker para que pedidos repetidos nas proximidades sejam rápidos.',
+    'The window is the 30 days ending at': 'A janela corresponde aos 30 dias que terminam em',
+    'is the latest local day with scored rows.': 'é o último dia local com linhas avaliadas.',
+    'Until the first observations are old enough,': 'Até que as primeiras observações tenham idade suficiente,',
+    'is empty,': 'está vazio,',
+    'are empty arrays, and': 'são arrays vazios e',
+    'Schema version (currently': 'Versão do esquema (atualmente',
+    'Length of the rolling window (': 'Duração da janela móvel (',
+    'string | null': 'string | null',
+    'Latest local day with scored rows, or': 'Último dia local com linhas avaliadas, ou',
+    'Pooled metrics keyed by': 'Métricas agregadas indexadas por',
+    '; empty object before scoring starts.': '; objeto vazio antes de iniciar a avaliação.',
+    'One entry per local day and lead:': 'Uma entrada por dia local e prazo:',
+    'plus the metric fields below.': 'mais os campos de métrica abaixo.',
+    'One entry per station and lead:': 'Uma entrada por estação e prazo:',
+    'Rolling 30-day conformal interval stats per lead (': 'Estatísticas móveis de 30 dias dos intervalos conformais por prazo (',
+    ', plus 90 % counterparts': ', mais os equivalentes a 90 %',
+    '). Present once intervals are scored.': '). Presentes quando os intervalos são avaliados.',
+    '. Positive means SkyCAST beats raw GFS;': '. Positivo significa que o SkyCAST supera o GFS bruto;',
+    'is 21 % lower error.': 'corresponde a 21 % menos erro.',
+    'Lower MAE is better.': 'MAE mais baixo é melhor.',
+    'is the headline number: 0.20 means SkyCAST cut mean absolute error by a fifth compared with raw GFS over the same hours. Check': 'é o número principal: 0,20 significa que o SkyCAST reduziu o erro absoluto médio em um quinto face ao GFS bruto nas mesmas horas. Verifica',
+    'before drawing conclusions — a fresh deployment starts with very few scored rows.': 'antes de tirar conclusões — uma instalação recente começa com poucas linhas avaliadas.',
+    'A required parameter is missing, non-numeric or out of range; invalid': 'Falta um parâmetro obrigatório, não é numérico ou está fora do intervalo;',
+    'Read': 'Lê',
+    '— it names the parameter and its valid range (or lists available spaghetti hours).': '— indica o parâmetro e o intervalo válido (ou lista as horas spaghetti disponíveis).',
+    'Create a key on the Authentication page and send it as': 'Cria uma chave na página de Autenticação e envia-a como',
+    'Check the path against the Endpoint explorer or': 'Confere o caminho no Explorador de endpoints ou em',
+    '; for model data, verify': '; para dados do modelo, verifica',
+    'Anything other than': 'Qualquer método que não seja',
+    '(or': '(ou',
+    'preflight).': 'de pré-voo).',
+    'The API is read-only: use': 'A API é só de leitura: usa',
+    'Wait for': 'Espera',
+    'seconds (60) before retrying.': 'segundos (60) antes de tentar novamente.',
+    'Exceeding either limit returns': 'Ultrapassar qualquer um dos limites devolve',
+    'with a': 'com um',
+    'header (seconds).': 'cabeçalho (segundos).',
+    'The': 'A',
+    'description is exempt from the key requirement so clients can discover the API.': 'descrição está isenta de chave para que os clientes possam descobrir a API.',
+    'For batch work, space requests evenly and honour': 'Para trabalhos em lote, espaça os pedidos uniformemente e respeita',
+    'rather than retrying immediately.': 'em vez de repetir de imediato.',
+    'Responses include': 'As respostas incluem',
+    ', so browser clients can call the API from any origin.': ', pelo que clientes no navegador podem chamar a API a partir de qualquer origem.',
+    'preflight requests return': 'pedidos de pré-voo devolvem',
+    'and allow the': 'e permitem o',
+    'header. Remember that a key shipped to a browser is public — see': 'cabeçalho. Lembra-te de que uma chave entregue a um navegador é pública — ver',
+    'The live endpoint list is generated from the OpenAPI description at': 'A lista viva de endpoints é gerada a partir da descrição OpenAPI em',
+    '. Fill in the parameters to build a request, then send it with your key to see the real response.': '. Preenche os parâmetros para construir um pedido e envia-o com a tua chave para ver a resposta real.',
+    'Kept in memory only — cleared when you reload or close this page. Format:': 'Guardada apenas em memória — apagada ao recarregar ou fechar esta página. Formato:',
+    'followed by 48 lowercase hex characters — checked in the browser; the API verifies the key on each request. Create or copy a key on the': 'seguido de 48 caracteres hexadecimais minúsculos — verificado no navegador; a API valida a chave em cada pedido. Cria ou copia uma chave na página',
+    'page.': 'página.',
+    'ends in': 'termina em',
+    '· created': '· criada em',
+    'of 3 keys in use — revoke one to free a slot.': 'de 3 chaves em uso — revoga uma para libertar um lugar.',
+    'Couldn’t load your keys:': 'Não foi possível carregar as tuas chaves:',
+    'The endpoint list didn’t load (': 'A lista de endpoints não carregou (',
+    ').': ').',
+    '(optional)': '(opcional)'
   };
 
-  const DICT = { pt: { ...PT, ...PT_TPL } };
+  const normKey = s => String(s).replace(/\s+/g, ' ').trim();
+  const normalizeDict = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [normKey(k), v]));
+  const DICT = { pt: normalizeDict({ ...PT, ...PT_FRAG }) };
 
   /* ---- storage & state ---- */
-  function readJSON(key) { try { const v = JSON.parse(localStorage.getItem(key)); return v; } catch { return null; } }
+  function readJSON(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }
   function loadCache() { const c = readJSON(CACHE_KEY); return c && typeof c === 'object' ? c : {}; }
   function saveCache() {
     try { localStorage.setItem(CACHE_KEY, JSON.stringify(cache)); }
-    catch { cache = {}; }   // storage full or blocked: stay in memory only
+    catch { /* storage full or blocked: keep memory cache only */ }
   }
   let cache = loadCache();
   let current = 'en';
-  let translator = null, translatorLang = null, translatorBusy = null;
-  const orig = new WeakMap();      // text node -> original English text
-  const origAttr = new WeakMap();  // element -> { attr: original English text }
-  const SKIP_RE = /^(?:[\d\s.,:;+\-−/%=()°*·|<>~^]+|[a-z]+(?:_[A-Za-z0-9]+)+|https?:\/\/\S+|[-+]?\d+(?:\.\d+)?)$/;
-  const NO_TRANSLATE = new Set(['string', 'integer', 'number', 'object', 'array', 'boolean', 'null', 'GET', 'OK', 'UTC', 'IANA', 'CORS', 'OpenAPI', 'SHA-256', 'Cache-Control', 'X-API-Key', 'curl', 'JSON', 'GitHub', 'SkyLab', 'SkyCAST', 'GFS', 'GEFS', 'NOAA', 'NCEP', 'IPMA', 'GHCNh', 'Open-Meteo', 'Magnus', 'Espy', 'Stull', 'Bolton', 'UTC date', 'id', 'n', 'mae_gfs', 'mae_skylab']);
+  let queue = Promise.resolve();
+  const orig = new WeakMap();      // text node -> original English
+  const origAttr = new WeakMap();  // element -> { attr: original English }
+  const NO_TRANSLATE = new Set([
+    'string', 'integer', 'number', 'object', 'array', 'boolean', 'null', 'GET', 'OK', 'UTC', 'IANA', 'CORS',
+    'OpenAPI', 'SHA-256', 'Cache-Control', 'X-API-Key', 'curl', 'JSON', 'GitHub', 'SkyLab', 'SkyCAST', 'GFS', 'GEFS',
+    'NOAA', 'NCEP', 'GHCNh', 'Open-Meteo', 'Magnus', 'Espy', 'Stull', 'Bolton', 'id', 'n', 'mae_gfs', 'mae_skylab',
+    'string | null', 'object (optional)', 'ID', 'Lat', 'Lon', 'lat', 'lon', 'hour', 'tz', 'station', 'lead', 't', 'rh', 'p',
+    'Beja', 'Braganca', 'Cascais', 'Castelo Branco', 'Coimbra Cernache', 'Faro', 'Lisboa Geofisico', 'Monte Real', 'Montijo',
+    'Ovar', 'Penhas Douradas', 'Portalegre', 'Porto Serra do Pilar', 'Porto Pedras Rubras', 'Sagres', 'Sines Montes Chaos',
+    'Viana do Castelo', 'Vila Real', 'Viseu'
+  ]);
   const HAS_WORD = /[A-Za-zÀ-ÿ]{2,}/;
+  const SKIP_RE = /^(?:[\d\s.,:;+\-−–/%=()°*·|<>~^]+|[a-z]+(?:_[A-Za-z0-9]+)+|https?:\/\/\S+|[-+]?\d+(?:\.\d+)?)$/;
 
   function norm(s) { return String(s).replace(/\s+/g, ' ').trim(); }
   function shouldTranslate(s) {
@@ -432,194 +511,189 @@
     if (SKIP_RE.test(t) || NO_TRANSLATE.has(t)) return false;
     return true;
   }
-
-  function status(text) {
+  function status(en, pt) {
     const el = document.getElementById('langStatus');
-    if (el) el.textContent = text || '';
+    if (el) el.textContent = current === 'pt' ? pt : en;
   }
+  const enqueue = fn => (queue = queue.then(fn, fn));
 
-  /* ---- Chrome built-in Translator API (on-device language packs) ---- */
-  async function getTranslator(lang) {
-    if (translator && translatorLang === lang) return translator;
-    if (translatorBusy) return translatorBusy;
-    translatorBusy = (async () => {
-      if (!('Translator' in self) || lang === 'en') return null;
-      const opts = { sourceLanguage: 'en', targetLanguage: lang };
-      let avail;
-      try { avail = await Translator.availability(opts); } catch { return null; }
-      if (avail === 'unavailable') return null;
+  /* ---- translation sources: PT dictionary (instant) → worker AI (cached) ---- */
+  async function fetchTranslations(lang, keys) {
+    const out = {};
+    for (let i = 0; i < keys.length; i += 140) {
+      const chunk = keys.slice(i, i + 140);
       try {
-        const made = await Promise.race([
-          Translator.create({
-            ...opts,
-            monitor(m) {
-              m.addEventListener('downloadprogress', e => {
-                status('Downloading language pack… ' + Math.round((e.loaded || 0) * 100) + '%');
-              });
+        const r = await fetch(TRANSLATE_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ lang, strings: chunk }),
+          signal: AbortSignal.timeout(25000)
+        });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const data = await r.json();
+        const t = data && data.translations;
+        if (t && typeof t === 'object') {
+          for (const k of chunk) {
+            if (typeof t[k] === 'string' && t[k] && t[k] !== k) {
+              out[k] = t[k];
+              (cache[lang] || (cache[lang] = {}))[k] = t[k];
             }
-          }),
-          new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 30000))
-        ]);
-        translator = made;
-        translatorLang = lang;
-        return made;
-      } catch { return null; }
-    })().finally(() => { translatorBusy = null; });
-    return translatorBusy;
-  }
-
-  async function translateText(text, lang, tr) {
-    const key = norm(text);
-    if (!shouldTranslate(key)) return text;
-    if (lang === 'en') return orig.get(text) ?? text;
-    const bucket = cache[lang] || (cache[lang] = {});
-    if (Object.hasOwn(bucket, key)) return bucket[key];
-    if (DICT[lang] && Object.hasOwn(DICT[lang], key)) { bucket[key] = DICT[lang][key]; return bucket[key]; }
-    if (tr === undefined) tr = await getTranslator(lang);   // PT dictionary misses only
-    if (!tr) return null;
-    try {
-      const out = norm(await tr.translate(key));
-      if (out && out !== key) { bucket[key] = out; saveCache(); return out; }
-      return null;
-    } catch { return null; }
-  }
-
-  /* ---- Element-template walker: whole sentences, inline <code> protected by ⟦N⟧ ---- */
-  const BLOCK_SEL = 'h1,h2,h3,h4,p,li,td,th,dt,dd,summary,option,label,button,span,b,strong,small';
-  const CONTAINER_SEL = 'h1,h2,h3,h4,p,li,td,th,dt,dd,summary,option,label';
-  const origHTML = new WeakMap();
-  const origTpl = new WeakMap();
-  const appliedTpl = new WeakMap();
-  const decoder = document.createElement('textarea');
-  const decodeEntities = s => { decoder.innerHTML = s; return decoder.value; };
-
-  function templateOf(html) {
-    const codes = [];
-    const plain = html
-      .replace(/<(code|pre)\b[^>]*>([\s\S]*?)<\/\1>/gi, (_, t, inner) => '⟦' + (codes.push(inner) - 1) + '⟧')
-      .replace(/<[^>]+>/g, '');
-    return { tpl: norm(decodeEntities(plain)), codes };
-  }
-
-  function restoreTemplate(el, tpl, codes) {
-    const frag = document.createDocumentFragment();
-    const re = /⟦(\d+)⟧/g;
-    let last = 0, m;
-    while ((m = re.exec(tpl))) {
-      if (m.index > last) frag.append(document.createTextNode(tpl.slice(last, m.index)));
-      const i = +m[1];
-      if (i < codes.length) {
-        const c = document.createElement('code');
-        c.innerHTML = codes[i];
-        frag.append(c);
-      }
-      last = re.lastIndex;
+          }
+        }
+      } catch { /* keep English for this chunk */ }
     }
-    if (last < tpl.length) frag.append(document.createTextNode(tpl.slice(last)));
-    el.replaceChildren(frag);
-    appliedTpl.set(el, templateOf(el.innerHTML).tpl);
-  }
-
-  function translatableEls(root) {
-    const out = [];
-    for (const el of root.querySelectorAll(BLOCK_SEL)) {
-      if (el.closest('.lang-chips, #langStatus, code, pre, svg, noscript')) continue;
-      if (el.querySelector(CONTAINER_SEL + ', pre, svg')) continue;
-      if (out.some(p => p.contains(el))) continue;
-      out.push(el);
-    }
+    if (Object.keys(out).length) saveCache();
     return out;
   }
 
-  async function translateRoot(root, lang) {
-    const els = translatableEls(root);
-    const attrEls = [...root.querySelectorAll('[' + ATTRS.join('],[') + ']')];
+  function lookup(lang, key) {
+    const bucket = cache[lang];
+    if (bucket && Object.hasOwn(bucket, key)) return bucket[key];
     const dict = DICT[lang];
-    const bucket = cache[lang] || (cache[lang] = {});
-    const items = [], pending = [], pendingAttr = [];
-    if (lang !== 'en') status(dict ? 'A traduzir…' : 'Translating…');
+    if (dict && Object.hasOwn(dict, key)) {
+      (cache[lang] || (cache[lang] = {}))[key] = dict[key];
+      return dict[key];
+    }
+    return null;
+  }
 
-    /* Pass 1 — dictionary + cache: instant, offline, never blocks on a model. */
-    for (const el of els) {
-      const html = el.innerHTML;
-      const { tpl, codes } = templateOf(html);
-      if (!origHTML.has(el) || (tpl !== appliedTpl.get(el) && !codes.length)) {
-        origHTML.set(el, html);
-        origTpl.set(el, tpl);
+  function textNodes(root) {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode(n) {
+        let p = n.parentElement;
+        while (p && p !== document.body) {
+          if (SKIP_TAGS.test(p.tagName) || p.closest('.lang-chips, #langStatus')) return NodeFilter.FILTER_REJECT;
+          p = p.parentElement;
+        }
+        return shouldTranslate(n.nodeValue || '') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
       }
-      const base = origTpl.get(el);
-      const baseCodes = templateOf(origHTML.get(el)).codes;
-      const hit = lang === 'en' ? base
-        : Object.hasOwn(bucket, base) ? bucket[base]
-        : dict && Object.hasOwn(dict, base) ? dict[base] : null;
-      if (hit != null) {
-        restoreTemplate(el, hit, baseCodes);
-        if (lang !== 'en') { bucket[base] = hit; appliedTpl.set(el, hit); }
-      } else if (!shouldTranslate(base)) {
-        if (lang === 'en') restoreTemplate(el, base, baseCodes);
-      } else {
-        items.push([el, base, baseCodes]);
-      }
+    });
+    const out = [];
+    while (w.nextNode()) out.push(w.currentNode);
+    return out;
+  }
+
+  /* Translate text nodes and a few attributes in place. Markup is never rewritten. */
+  async function translateRoot(rootOrRoots, lang, opts = {}) {
+    const roots = (Array.isArray(rootOrRoots) ? rootOrRoots : [rootOrRoots]).filter(Boolean);
+    if (!roots.length) return true;
+    const nodes = roots.flatMap(r => textNodes(r));
+    const attrEls = [...new Set(roots.flatMap(r => [...r.querySelectorAll('[' + ATTRS.join('],[') + ']')]))];
+    const pendingNodes = new Map();   // key -> [nodes]
+    const pendingAttrs = new Map();   // key -> [[el, attr]]
+    const touchedNodes = [];
+    const touchedAttrs = [];
+
+    for (const n of nodes) {
+      if (!orig.has(n)) orig.set(n, n.nodeValue);
+      const en = orig.get(n);
+      touchedNodes.push(n);
+      if (lang === 'en') { n.nodeValue = en; continue; }
+      const key = norm(en);
+      const hit = lookup(lang, key);
+      if (hit != null) { n.nodeValue = hit; continue; }
+      n.nodeValue = en;
+      if (!pendingNodes.has(key)) pendingNodes.set(key, []);
+      pendingNodes.get(key).push(n);
     }
     for (const el of attrEls) {
+      if (el.closest('.lang-chips, #langStatus')) continue;
       let map = origAttr.get(el);
       if (!map) { map = {}; origAttr.set(el, map); }
       for (const a of ATTRS) {
         if (!el.hasAttribute(a)) continue;
         if (!Object.hasOwn(map, a)) map[a] = el.getAttribute(a);
-        const key = norm(map[a]);
-        const hit = lang === 'en' ? key
-          : Object.hasOwn(bucket, key) ? bucket[key]
-          : dict && Object.hasOwn(dict, key) ? dict[key] : null;
-        if (hit != null) el.setAttribute(a, hit);
-        else if (shouldTranslate(key)) pendingAttr.push([el, a, key]);
-        else el.setAttribute(a, map[a]);
+        const en = map[a];
+        touchedAttrs.push([el, a, en]);
+        if (!shouldTranslate(en)) continue;
+        if (lang === 'en') { el.setAttribute(a, en); continue; }
+        const key = norm(en);
+        const hit = lookup(lang, key);
+        if (hit != null) { el.setAttribute(a, hit); continue; }
+        el.setAttribute(a, en);
+        if (!pendingAttrs.has(key)) pendingAttrs.set(key, []);
+        pendingAttrs.get(key).push([el, a]);
       }
     }
 
-    /* Pass 2 — Chrome's on-device Translator for anything the dictionary doesn't cover. */
-    let tr = null;
-    if (lang !== 'en' && (items.length || pendingAttr.length)) tr = await getTranslator(lang);
-    if (tr) {
-      const one = async key => {
-        try {
-          const out = norm(await tr.translate(key));
-          if (out && out !== key) { bucket[key] = out; return out; }
-        } catch { /* keep English */ }
-        return null;
-      };
-      for (const [el, key, codes] of items) {
-        const out = await one(key);
-        if (!out) continue;
-        const tokens = key.match(/⟦\d+⟧/g) || [];
-        const kept = tokens.filter(t => out.includes(t));
-        if (kept.length !== tokens.length) continue;   // model mangled placeholders: keep English
-        restoreTemplate(el, out, codes);
+    const keys = [...new Set([...pendingNodes.keys(), ...pendingAttrs.keys()])];
+    let failed = false;
+    if (lang !== 'en' && keys.length) {
+      if (opts.status !== false) status('Translating…', 'A traduzir…');
+      const got = await fetchTranslations(lang, keys);
+      if (!Object.keys(got).length) failed = true;
+      for (const [key, list] of pendingNodes) {
+        const t = got[key];
+        if (t) for (const n of list) n.nodeValue = t;
       }
-      for (const [el, a, key] of pendingAttr) { const out = await one(key); if (out) el.setAttribute(a, out); }
-      saveCache();
+      for (const [key, list] of pendingAttrs) {
+        const t = got[key];
+        if (t) for (const [el, a] of list) el.setAttribute(a, t);
+      }
+      if (opts.status !== false) {
+        if (failed && lang !== 'pt') status('Translation unavailable — showing English.', 'Tradução indisponível — a mostrar inglês.');
+        else status('', '');
+      }
+    } else if (lang !== 'en' && opts.status !== false) {
+      status('', '');
     }
-    const fallbackMsg = dict
-      ? 'A tradução requer a IA integrada do Chrome — a mostrar inglês.'
-      : 'Translation needs Chrome built-in AI — showing English.';
-    status(lang !== 'en' && !dict && !tr ? fallbackMsg : '');
-    return !!dict || !!tr;
+    return !failed;
   }
 
-  async function applyLang(code, announce = true) {
-    if (!BY_CODE[code]) return;
+  async function translateText(text) {
+    const key = norm(text);
+    if (!key || current === 'en') return text;
+    const hit = lookup(current, key);
+    if (hit != null) return hit;
+    if (!shouldTranslate(key)) return null;
+    const got = await fetchTranslations(current, [key]);
+    return got[key] || null;
+  }
+
+  const PAGE_SCOPES = () => [
+    document.querySelector('body > header'),
+    document.getElementById('langLabel'),
+    document.querySelector('.side'),
+    document.querySelector('.doc-page:not([hidden])'),
+    document.getElementById('pager'),
+    document.querySelector('.docs-foot')
+  ].filter(Boolean);
+
+  function translateVisible(lang, opts) {
+    return translateRoot(PAGE_SCOPES(), lang, opts).then(ok => {
+      if (typeof window.apiAfterTranslate === 'function') window.apiAfterTranslate(lang);
+      return ok;
+    });
+  }
+
+  function applyLang(code, announce = true) {
+    if (!BY_CODE[code]) return Promise.resolve();
     current = code;
     document.documentElement.lang = code;
     try { localStorage.setItem(PREF_KEY, JSON.stringify(code)); } catch { /* private mode */ }
     document.querySelectorAll('.lang-chip').forEach(b => {
       const on = b.dataset.lang === code;
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      b.title = BY_CODE[b.dataset.lang].name + (on ? ' · active' : '');
+      b.title = BY_CODE[b.dataset.lang].name;
     });
-    if (announce && code !== 'en') status('Translating…');
-    const ok = await translateRoot(document.body, code);
-    if (announce && code !== 'en' && ok) status('');
-    if (typeof window.apiAfterTranslate === 'function') window.apiAfterTranslate(code);
+    return enqueue(async () => {
+      if (current !== code) return;   // superseded by a newer click
+      if (announce && code !== 'en' && code !== 'pt') status('Translating…', 'A traduzir…');
+      if (code === 'en') {
+        await translateRoot(document.body, 'en');
+        if (typeof window.apiAfterTranslate === 'function') window.apiAfterTranslate('en');
+        status('', '');
+        return;
+      }
+      await translateVisible(code);
+      if (current !== code) return;
+      if (code === 'pt') status('', '');
+      // Warm the hidden pages in the background so switching pages is instant.
+      for (const page of document.querySelectorAll('.doc-page[hidden]')) {
+        if (current !== code) return;
+        await translateRoot(page, code, { status: false });
+      }
+    });
   }
 
   /* ---- chips ---- */
@@ -631,12 +705,12 @@
       b.type = 'button';
       b.className = 'lang-chip';
       b.dataset.lang = l.code;
-      b.style.setProperty('--tint', l.tint);
+      b.style.setProperty('--mix', l.mix + '%');
       b.textContent = l.tag;
       b.title = l.name;
       b.setAttribute('aria-label', l.name);
       b.setAttribute('aria-pressed', 'false');
-      b.addEventListener('click', () => applyLang(l.code));
+      b.addEventListener('click', () => { applyLang(l.code); });
       return b;
     }));
   }
@@ -645,20 +719,28 @@
     const saved = readJSON(PREF_KEY);
     if (typeof saved === 'string' && BY_CODE[saved]) return saved;
     const nav = (navigator.language || '').toLowerCase().split('-')[0];
-    if (BY_CODE[nav]) return nav;
-    return 'en';
+    return BY_CODE[nav] ? nav : 'en';
   }
 
   /* Public hooks used by api-docs.js after dynamic renders. */
   window.apiTranslate = function (root) {
     if (current === 'en' || !root) return;
-    translateRoot(root, current);
+    const lang = current;
+    enqueue(() => translateRoot(root, lang, { status: false }));
   };
-  window.apiTranslateText = function (s) { return translateText(s, current, undefined); };
+  window.apiTranslateText = function (s) {
+    const lang = current;
+    return enqueue(() => translateText(s));
+  };
   window.apiLang = () => current;
   window.apiI18nReady = (async () => {
     renderChips();
-    current = detect();
-    if (current !== 'en') await applyLang(current, false);
+    const lang = detect();
+    if (lang !== 'en') await applyLang(lang, false);
+    else {
+      current = 'en';
+      document.documentElement.lang = 'en';
+      document.querySelectorAll('.lang-chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === 'en' ? 'true' : 'false'));
+    }
   })();
 })();

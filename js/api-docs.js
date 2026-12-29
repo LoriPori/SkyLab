@@ -67,16 +67,29 @@ function showPage(id, opts = {}) {
   const sel = document.getElementById('pageSelect');
   if (sel) sel.value = page;
   const idx = PAGE_IDS.indexOf(page);
-  const title = PAGES[idx][1];
-  document.title = title + ' · SkyLab API docs';
-  window.apiTranslateText?.(title).then(t => {
-    if (t && t !== title && currentPage() === page) document.title = t + ' · SkyLab API docs';
-  });
+  translateTitle(page, PAGES[idx][1]);
   renderPager(idx);
+  window.apiTranslate?.(document.getElementById('page-' + page));
   if (page === 'authentication') authEnter();
   if (page === 'endpoints') endpointsEnter();
   if (opts.scroll !== false) window.scrollTo(0, 0);
 }
+
+function translateTitle(page, title) {
+  document.title = title + ' · SkyLab API docs';
+  const p = window.apiTranslateText?.(title);
+  if (p && typeof p.then === 'function') {
+    p.then(t => {
+      if (t && t !== title && currentPage() === page) document.title = t + ' · SkyLab API docs';
+    }).catch(() => {});
+  }
+}
+
+/* Called by api-i18n.js after a language switch finishes translating visible content. */
+window.apiAfterTranslate = function () {
+  const page = currentPage();
+  translateTitle(page, PAGES[PAGE_IDS.indexOf(page)][1]);
+};
 
 /* ---------- API keys (session created by the SkyLab app; same site, same storage) ---------- */
 const msg = document.getElementById('keymsg'), newKey = document.getElementById('newkey'), list = document.getElementById('keylist');
@@ -157,13 +170,12 @@ async function refresh() {
   list.replaceChildren(...ks.map(k => $('li', {},
     $('span', { className: 'key-meta' },
       $('b', { textContent: k.name }),
-      $('small', { textContent: `ends in ${k.hint}` + (k.created_at ? ' · created ' + String(k.created_at).slice(0, 10) : '') })),
+      $('small', {}, 'ends in ', k.hint, ...(k.created_at ? [' · created ', String(k.created_at).slice(0, 10)] : []))),
     revokeBtn(k)
   )));
   msg.className = 'status ok';
-  msg.textContent = ks.length
-    ? `Signed in. ${ks.length} of 3 keys in use — revoke one to free a slot.`
-    : 'Signed in. No keys yet — create your first key below.';
+  if (ks.length) msg.replaceChildren('Signed in. ', String(ks.length), ' of 3 keys in use — revoke one to free a slot.');
+  else msg.textContent = 'Signed in. No keys yet — create your first key below.';
   window.apiTranslate?.(document.querySelector('.keys-panel'));
 }
 
@@ -178,7 +190,7 @@ async function authEnter() {
   catch (err) {
     if (err.status !== 401) {
       msg.className = 'status err';
-      msg.replaceChildren(`Couldn’t load your keys: ${err.message} `,
+      msg.replaceChildren('Couldn’t load your keys: ', err.message, ' ',
         $('button', { type: 'button', className: 'retry', textContent: 'Try again', onclick: () => authEnter() }));
     }
     window.apiTranslate?.(document.querySelector('.keys-panel'));
@@ -245,7 +257,7 @@ async function loadEndpoints() {
     window.apiTranslate?.(box);
   } catch (e) {
     box.replaceChildren(
-      $('p', { className: 'status err', textContent: `The endpoint list didn’t load (${e.message}).` }),
+      $('p', { className: 'status err' }, 'The endpoint list didn’t load (', e.message, ').'),
       $('button', { type: 'button', className: 'retry', textContent: 'Try again', onclick: () => loadEndpoints() })
     );
     window.apiTranslate?.(box);
@@ -272,7 +284,7 @@ function endpointCard(path, op) {
       if (s.maximum != null) input.max = s.maximum;
     }
     form.append($('label', {},
-      $('span', { textContent: p.name + (p.required ? '' : ' (optional)') }),
+      $('span', {}, p.name, p.required ? '' : ' (optional)'),
       $('small', { textContent: p.description || '' }),
       input));
     return [p, input];
