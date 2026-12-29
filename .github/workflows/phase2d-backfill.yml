@@ -55,6 +55,29 @@ jobs:
           uv sync --frozen --no-dev
           uv pip install --python .venv/bin/python -r ../PYTHON/requirements-gefs.txt
 
+      # dev_scores() reads the 19 PT stations' raw GHCNh + Open-Meteo archive
+      # (git-ignored ml/data/raw/*), same cached inputs as phase2b-shadow.yml.
+      - name: Pull cached inputs and normals
+        working-directory: ml
+        run: |
+          uv run --no-dev python sync_cache.py pull
+          uv run --no-dev python sync_cache.py pull-dev
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+
+      - name: Verify inputs for dev_scores
+        working-directory: ml
+        shell: bash
+        run: |
+          missing=0
+          for f in data/raw/ghcnh/POI0000LPBJ_2026.parquet data/raw/openmeteo/POI0000LPBJ.json data/normals.parquet; do
+            if [ ! -f "$f" ]; then echo "::error::missing $f — run 'uv run python sync_cache.py push' and/or 'push-dev' locally to refresh ml/cache/inputs.tar.gz and dev_inputs.tar.gz" >&2; missing=1; fi
+          done
+          ls data/raw/ghcnh/*_2026.parquet | wc -l
+          ls data/raw/openmeteo/*.json | wc -l
+          exit $missing
+
       - name: Preflight — verify NOAA S3 Range span
         working-directory: ml
         run: uv run --no-dev python backfill_2d_gefs.py --check-source
@@ -98,6 +121,8 @@ jobs:
           name: phase2d-${{ inputs.mode }}
           if-no-files-found: warn
           path: |
+            ml/data/2d/gefs/*.parquet
+            ml/data/2d/member_daily.parquet
             ml/data/2d/spread_scores.parquet
             ml/artifacts_2d/spread.json
             ml/artifacts_2d/plots/*.svg

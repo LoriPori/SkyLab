@@ -22,6 +22,11 @@ Usage (from ml/):
   uv run python sync_cache.py pull      # unpack inputs.tar.gz into ml/
   uv run python sync_cache.py push-seed # pack raw downloads -> seed_inputs.tar.gz
   uv run python sync_cache.py pull-seed # unpack seed_inputs.tar.gz into ml/
+
+The Phase 2c/2d development scores also need `data/raw/openmeteo` (19 GFS
+previous-runs JSONs, 3.7 MB tar.gz). It lives in its own tiny tarball
+`ml/cache/dev_inputs.tar.gz` (`push-dev` / `pull-dev`) so the main inputs
+tarball stays under the Supabase Storage object-size limit.
 """
 from __future__ import annotations
 
@@ -41,6 +46,8 @@ ITEMS = [
     "data/raw_2a/iem",
     "data/normals.parquet",
 ]
+DEV_KEY = "cache/dev_inputs.tar.gz"
+DEV_ITEMS = ["data/raw/openmeteo"]
 SEED_ITEMS = [
     "data/raw/ghcnh",
     "data/raw_2a/openmeteo",
@@ -101,9 +108,11 @@ def main():
         key, items = CACHE_KEY, ITEMS
     elif action in ("push-seed", "pull-seed"):
         key, items = CACHE_SEED_KEY, SEED_ITEMS
+    elif action in ("push-dev", "pull-dev"):
+        key, items = DEV_KEY, DEV_ITEMS
     else:
         raise SystemExit(f"unknown action {action!r} "
-                         "(use push, pull, push-seed or pull-seed)")
+                         "(use push, pull, push-seed, pull-seed, push-dev or pull-dev)")
     if action.startswith("push"):
         data, count = pack(items=items)
         if not count:
