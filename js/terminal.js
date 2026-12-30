@@ -2468,3 +2468,79 @@ SkyTerm.commands.register('gfs', {
     else out.ok('✓ manifest, byte counts, headers and tile sizes all match.');
   }
 });
+
+/* ===================== Extra commands ===================== */
+const hoursAhead = (c, n) => c.raw.hourly.time.slice(c.i0, c.i0 + n).map((t, k) => ({ t, i:c.i0 + k }));
+const bar = p => '█'.repeat(Math.round(p / 10)).padEnd(10, '·');
+commands
+.register('nowcast', { group:'viz', usage:'nowcast', summary:'Model rain probability for the next 12 hours', maxArgs:0,
+ run({ term, out }){
+  const c = needCtx(term), h = c.raw.hourly;
+  out.table(['TIME','PROB %','','mm'], hoursAhead(c, 12).map(({t,i}) => [t.slice(11,16), h.precipitation_probability?.[i] ?? '?', bar(h.precipitation_probability?.[i] || 0), h.precipitation?.[i] ?? '?']), ['l','r','l','r']);
+  out.dim('Forecast model probability (Open-Meteo), not radar.');
+ }})
+.register('umbrella', { group:'viz', usage:'umbrella', summary:'Do you need one in the next 24 hours?', maxArgs:0,
+ run({ term, out }){
+  const c = needCtx(term), h = c.raw.hourly, wet = hoursAhead(c, 24).find(({i}) => h.precipitation_probability?.[i] >= 50);
+  wet ? out.warn(`Yes: ${h.precipitation_probability[wet.i]}% at ${wet.t.slice(11,16)}`) : out.ok('No hour reaches 50% in the next 24 h');
+ }})
+.register('wind', { group:'math', usage:'wind', summary:'Current wind, gusts, direction and Beaufort force', maxArgs:0,
+ run({ term, out }){
+  const c = needCtx(term), w = c.raw.current || {}, v = w.wind_speed_10m;
+  if(v == null){ out.warn('wind data unavailable'); return; }
+  const kmh = String(c.raw.current_units?.wind_speed_10m || 'km/h'), f = [1,6,12,20,29,39,50,62,75,89,103,118].filter(x => v >= x).length;
+  out.kv([['speed', `${v} ${kmh}`], ['gusts', `${w.wind_gusts_10m ?? '?'} ${kmh}`], ['from', `${w.wind_direction_10m ?? '?'}°`], ['beaufort', kmh === 'km/h' ? String(f) : '?']]);
+ }});
+
+/* ===================== Pipes ( | ) and sequences ( ; ) ===================== */
+const PIPE_FILTERS = {
+  grep:(l, a) => { const v = a[0] === '-v'; const q = a.slice(v ? 1 : 0).join(' ').toLowerCase(); if(!q) throw new Error('grep: missing pattern'); return l.filter(x => x.toLowerCase().includes(q) !== v); },
+  head:(l, a) => l.slice(0, pipeN(a)),
+  tail:(l, a) => l.slice(-pipeN(a)),
+  sort:(l, a) => { const s = [...l].sort((x, y) => x.localeCompare(y, undefined, { numeric:true })); return a[0] === '-r' ? s.reverse() : s; },
+  uniq:l => [...new Set(l)],
+  count:l => [String(l.length)]
+};
+PIPE_FILTERS.findstr = PIPE_FILTERS['select-string'] = PIPE_FILTERS.grep;
+PIPE_FILTERS.wc = PIPE_FILTERS.measure = PIPE_FILTERS.count;
+function pipeN(a){ const n = a.length ? Number(a[0].replace(/^-/, '')) : 10; if(!Number.isInteger(n) || n < 1) throw new Error('head/tail: need a positive number'); return n; }
+function splitUnquoted(line, sep){
+  const parts = ['']; let q = null;
+  for(const ch of line){
+    if(q){ if(ch === q) q = null; } else if(ch === '"' || ch === "'") q = ch;
+    if(!q && ch === sep) parts.push(''); else parts[parts.length-1] += ch;
+  }
+  return parts.map(p => p.trim());
+}
+const execOne = Terminal.prototype.exec;
+Terminal.prototype.exec = async function(raw, opts = {}){
+  let line = String(raw || '').trim();
+  const bang = /^!(!|\d+)$/.exec(line);
+  if(bang) line = this.history[(bang[1] === '!' ? this.history.length : +bang[1]) - 1] || line;
+  const seq = splitUnquoted(line, ';').filter(Boolean);
+  if(seq.length < 2 && splitUnquoted(line, '|').length < 2) return execOne.call(this, raw, opts);
+  if(opts.recordHistory !== false){
+    if(this.history[this.history.length-1] !== line){ this.history.push(line); if(this.history.length > CFG.histMax) this.history.shift(); lsSet(this.historyKey, this.history); }
+    this.hIdx = this.history.length; this.draft = '';
+  }
+  for(const cmd of seq){
+    const [first, ...rest] = splitUnquoted(cmd, '|');
+    let filters;
+    try{
+      filters = rest.map(st => { const [n = '', ...a] = tokenize(st), fn = PIPE_FILTERS[n.toLowerCase()];
+        if(!fn) throw new Error(`'${n}' cannot receive a pipe. Use: grep, head, tail, sort, uniq, count`);
+        fn([], a); return l => fn(l, a); });
+    }catch(e){ this.block(cmd).err(e.message); this.scroll(); continue; }
+    let out; const block = this.block;
+    this.block = () => (out = block.call(this, cmd));
+    try{ await execOne.call(this, first, { recordHistory:false }); }
+    finally{ this.block = block; }
+    if(!filters.length || !out || out.el.querySelector('.c-err')) continue;   // errors stay visible
+    const lines = filters.reduce((l, f) => f(l), out.plain.join('\n').split('\n').filter(x => x.trim()));
+    out.el.querySelectorAll('.cli-ln, .cli-pre').forEach(n => n.remove()); out.plain.length = 0;
+    out.pre(lines.join('\n') || '(no matches)'); this.scroll();
+  }
+};
+
+/* "If you can look into the seeds of time, / And say which grain will grow and which will not, / Speak then to me"
+   — William Shakespeare, Macbeth, Act 1, Scene 3 */

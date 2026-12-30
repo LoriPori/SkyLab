@@ -99,6 +99,7 @@ export default {
         ctx.waitUntil(runJournal(env));
       }
       ctx.waitUntil(runStormPush(env));
+      ctx.waitUntil(runWarningPush(env).catch(e => console.warn('[cron] ipma', e.message)));
     }
     ctx.waitUntil(cleanupReports(env).catch(e => console.warn('[cron] reports', e.message)));
     ctx.waitUntil(env.DB.batch([
@@ -1235,6 +1236,56 @@ async function sendPush(env, sub, payload, detailed = false){
   if(r.status === 404 || r.status === 410) await env.DB.prepare('DELETE FROM push_subs WHERE endpoint=?').bind(sub.endpoint).run();
   if(detailed){ let body = ''; try{ body = await r.text(); }catch(e){} return { status: r.status, body }; }
   return r.status;
+}
+
+/* ===================== IPMA official warnings → push (every 10 min) ===================== */
+const WARN_LV = { yellow:['Yellow','Amarelo','🟡'], orange:['Orange','Laranja','🟠'], red:['Red','Vermelho','🔴'] };
+/* IPMA awarenessTypeName → [match, title EN, title PT, advice EN, advice PT] */
+const WARN_TYPES = [
+  [/agita/i,'Rough sea','Agitação marítima','Keep away from breakwaters, cliffs and the shoreline.','Afasta-te de molhes, arribas e da zona de rebentação.'],
+  [/nevoeiro/i,'Fog','Nevoeiro','Slow down, use dipped headlights and keep your distance.','Reduz a velocidade, usa médios e mantém a distância.'],
+  [/quente/i,'Heat','Tempo quente','Drink water, stay in the shade and check on vulnerable people.','Bebe água, procura sombra e verifica quem é mais vulnerável.'],
+  [/frio/i,'Cold','Tempo frio','Dress in layers and ventilate rooms with heaters.','Veste várias camadas e areja divisões com aquecedores.'],
+  [/precipita/i,'Heavy rain','Chuva forte','Avoid flood-prone areas and never cross flooded roads.','Evita zonas inundáveis e nunca atravesses estradas alagadas.'],
+  [/neve/i,'Snow','Neve','Check road conditions before travelling.','Confirma o estado das estradas antes de viajar.'],
+  [/trovoada/i,'Thunderstorm','Trovoada','Stay indoors and away from trees and open ground.','Fica dentro de casa e longe de árvores e zonas abertas.'],
+  [/vento/i,'Strong wind','Vento forte','Secure loose objects and avoid parking under trees.','Prende objetos soltos e não estaciones debaixo de árvores.']
+];
+async function runWarningPush(env){
+  const get = u => fetch('https://api.ipma.pt/open-data/' + u, { cf:{ cacheTtl:300, cacheEverything:true }, signal:AbortSignal.timeout(6000) }).then(r => r.json());
+  const [raw, areas] = await Promise.all([get('forecast/warnings/warnings_www.json'), get('distrits-islands.json')]);
+  const now = Date.now();
+  const live = (Array.isArray(raw) ? raw : []).filter(w => WARN_LV[String(w.awarenessLevelID).toLowerCase()] && Date.parse(w.endTime) > now);
+  if(!live.length) return;
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS push_warn_seen (endpoint TEXT, key TEXT, until INTEGER, PRIMARY KEY(endpoint,key))').run();
+  await env.DB.prepare('DELETE FROM push_warn_seen WHERE until < ?').bind(now).run();
+  const [{ results:subs }, { results:seen }] = await Promise.all([
+    env.DB.prepare('SELECT * FROM push_subs').all(), env.DB.prepare('SELECT * FROM push_warn_seen').all()]);
+  const sent = new Map(seen.map(x => [x.endpoint + '|' + x.key, x.until]));
+  for(const s of subs){
+    let area = null, best = 0.5;                                  // squared degrees: further than this = not in Portugal
+    for(const a of areas.data){
+      const d = (a.latitude - s.lat)**2 + ((a.longitude - s.lon) * Math.cos(s.lat * Math.PI/180))**2;
+      if(d < best){ best = d; area = a.idAreaAviso; }
+    }
+    for(const w of live.filter(x => x.idAreaAviso === area)){
+      const lv = String(w.awarenessLevelID).toLowerCase(), key = `${w.awarenessTypeName}|${lv}`;
+      const start = Date.parse(w.startTime), end = Date.parse(w.endTime), id = s.endpoint + '|' + key;
+      if(sent.get(id) >= start) continue;                          // same warning, re-issued or extended
+      const pt = s.lang === 'pt', t = WARN_TYPES.find(x => x[0].test(w.awarenessTypeName)), L = WARN_LV[lv];
+      const when = x => `${x.slice(8,10)}/${x.slice(5,7)} ${x.slice(11,16)}`;
+      try{
+        const st = await sendPush(env, s, {
+          title: `${L[2]} IPMA ${L[pt?1:0]} · ${t ? t[pt?2:1] : w.awarenessTypeName} · ${s.name}`,
+          body: `${when(w.startTime)} → ${when(w.endTime)}. ${t ? t[pt?4:3] : (pt ? 'Segue as indicações da Proteção Civil.' : 'Follow civil protection guidance.')}`,
+          tag: 'ipma-' + key, url: env.SITE_URL || 'https://loripori.github.io/SkyLab/' });
+        if(st >= 200 && st < 300){
+          sent.set(id, end);
+          await env.DB.prepare('INSERT OR REPLACE INTO push_warn_seen VALUES(?,?,?)').bind(s.endpoint, key, end).run();
+        }
+      }catch(e){ console.warn('[ipma push]', e.message); }
+    }
+  }
 }
 
 /* --- cron: monta e envia as notificações --- */
@@ -2657,3 +2708,5 @@ async function routeTranslate(sec, request) {
 
 /* "Fast bind, fast find, / A proverb never stale in thrifty mind."
    — William Shakespeare, The Merchant of Venice, Act 2, Scene 5 */
+
+/* "Beware the ides of March." — William Shakespeare, Julius Caesar, Act 1, Scene 2 */
