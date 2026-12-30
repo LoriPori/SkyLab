@@ -55,7 +55,7 @@ function fxLoop(t){
 fxSize();if(!still)requestAnimationFrame(fxLoop);
 
 /* ============ sun / moon orb follows the time ============ */
-const orb=()=>$('#orb');
+const orb=()=>$('#skyOrb');   // never '#orb': that id is the clothing advisor (orb.js)
 function setOrb(cls,l,t,o){const el=orb();if(!el)return;el.className=cls;el.style.left=l+'vw';el.style.top=t+'vh';el.style.opacity=o}
 function orbAt(ts,k){
  const d=data.daily,t=new Date(ts),i=Math.max(0,d.time.indexOf(ts.slice(0,10)));
@@ -64,3 +64,7 @@ function orbAt(ts,k){
  else{const a=t<sr?new Date(ss-864e5):ss,b=t<sr?sr:new Date(sr.getTime()+864e5);f=Math.min(1,Math.max(0,(t-a)/(b-a)))}
  setOrb(sun?'sun':'moon',6+f*88,78-Math.sin(Math.PI*f)*62,(k=='clear'||k=='night')?.95:.35);
 }
+
+/* "O, swear not by the moon, th' inconstant moon,
+   That monthly changes in her circled orb"
+   — William Shakespeare, Romeo and Juliet, Act 2, Scene 2 */

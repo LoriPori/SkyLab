@@ -78,6 +78,12 @@ halves of the day → −0.154. The sign does not depend on thin observation day
    mean spread is 0.41 °C against mean `|y − C0|` = 1.03 °C (GEFS is strongly
    underdispersive on this metric). Part of the weak/negative signal may be
    proxy mismatch rather than a property of ensemble spread itself.
+   *Bias check (2026-12-30):* `ens_mean` is offset per station by −2.15 …
+   +3.49 °C (nearest 0.5° cell vs station elevation), which inflates
+   `|y − ens_mean|` (1.39 °C). After removing the per-station offset,
+   `|y − ens_corr|` = 0.957 °C (≈ `|y − C0|` = 1.029 °C) and
+   `corr(spread_sd, |y − ens_corr|)` = **−0.19** (within-station −0.20) — the
+   negative sign survives bias correction, so it is not a proxy-bias artifact.
 3. **Small sample.** 45 days, 42 dates, 1,188 rows; a single season (late
    autumn / early winter).
 
@@ -106,3 +112,9 @@ models would have to learn to ignore or invert the feature.
 **Recommendation:** Option 1 now, with Option 3 as the only path worth funding
 if 2d is to be pursued with the protocol's actual spread definition. Do not
 spend the full GEFS backfill on the TMAX/TMIN proxy.
+
+**Decision (2026-12-30): Option 2 — full 174-day GEFS backfill (protocol
+Option B).** 2d-dev = 2026-07-01 → 2026-12-21 (174 issue days, 43,152 Range
+requests, 20.64 GB, ~25–30 min), run via `phase2d-backfill.yml` `mode=full`.
+The bias check in §3.2 is why the full run is still a fair test of the null:
+the negative sign is not a proxy-bias artifact.

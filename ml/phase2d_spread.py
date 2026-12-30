@@ -268,6 +268,69 @@ def plot_p6_timeseries(rows, out, source="2d-dev", width=720, height=400):
     Path(out).write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def plot_p3_oracles(items, out, source="2d-dev", width=720, height=400):
+    """P3: oracle ceilings vs block-set IS gain bars (lead 1 blue, lead 2 amber)."""
+    lines = _svg_open("P3 · Oracle ceilings vs block-set IS gain",
+                      f"Source: {source} · IS gain vs rolling-30d (%) · higher is better")
+    vals = [v for it in items for v in (it.get("lead1"), it.get("lead2")) if v is not None]
+    if not vals:
+        lines.append(f'<text x="360" y="220" fill="{FG}" font-size="13" text-anchor="middle">No 2d-dev gate results yet</text>')
+    else:
+        lo = min(0.0, min(vals)) * 1.2
+        hi = max(0.0, max(vals)) * 1.2 or 1.0
+        sx, sy = _axes(lines, 70, 70, 600, 250, -0.5, max(len(items) - 0.5, 0.5), lo, hi,
+                       "Oracle / block set", "IS gain (%)")
+        zero = sy(0.0)
+        for i, it in enumerate(items):
+            for j, (key, color) in enumerate((("lead1", BLUE), ("lead2", AMBER))):
+                v = it.get(key)
+                if v is None:
+                    continue
+                x = sx(i) + (j - 0.5) * 26
+                y = sy(v)
+                lines.append(f'<rect x="{x-11:.1f}" y="{min(y, zero):.1f}" width="22" '
+                             f'height="{abs(zero - y):.1f}" fill="{color}" opacity="0.85"/>')
+            lines.append(f'<text x="{sx(i):.1f}" y="{zero + (16 if lo < 0 else -6):.1f}" fill="{FG}" '
+                         f'font-size="9" text-anchor="middle" font-family="monospace">{it["label"]}</text>')
+        lines.append(f'<text x="640" y="66" fill="{BLUE}" font-size="10" text-anchor="end" font-family="sans-serif">lead 1</text>')
+        lines.append(f'<text x="640" y="80" fill="{AMBER}" font-size="10" text-anchor="end" font-family="sans-serif">lead 2</text>')
+    lines.append("</svg>")
+    Path(out).parent.mkdir(parents=True, exist_ok=True)
+    Path(out).write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def plot_p4_loso(per_station, out, source="2d-dev", width=720, height=400):
+    """P4: per-station LOSO pinball improvement (%) for both leads."""
+    stations = sorted(per_station)
+    lines = _svg_open("P4 · LOSO per-station pinball improvement",
+                      f"Source: {source} · 19-fold LOSO · positive = challenger better")
+    vals = [v for sid in stations for v in per_station[sid].values() if v is not None]
+    if not vals:
+        lines.append(f'<text x="360" y="220" fill="{FG}" font-size="13" text-anchor="middle">No 2d-dev gate results yet</text>')
+    else:
+        lo = min(0.0, min(vals)) * 1.2
+        hi = max(0.0, max(vals)) * 1.2 or 1.0
+        sx, sy = _axes(lines, 70, 70, 600, 250, -0.5, max(len(stations) - 0.5, 0.5), lo, hi,
+                       "Station (last 4 digits)", "Pinball improvement (%)")
+        zero = sy(0.0)
+        for i, sid in enumerate(stations):
+            for j, (key, color) in enumerate((("lead1", BLUE), ("lead2", AMBER))):
+                v = per_station[sid].get(key)
+                if v is None:
+                    continue
+                x = sx(i) + (j - 0.5) * 14
+                y = sy(v)
+                lines.append(f'<rect x="{x-6:.1f}" y="{min(y, zero):.1f}" width="12" '
+                             f'height="{abs(zero - y):.1f}" fill="{color}" opacity="0.85"/>')
+            lines.append(f'<text x="{sx(i):.1f}" y="{zero + (16 if lo < 0 else -6):.1f}" fill="{FG}" '
+                         f'font-size="8" text-anchor="middle" font-family="monospace">{sid[-4:]}</text>')
+        lines.append(f'<text x="640" y="66" fill="{BLUE}" font-size="10" text-anchor="end" font-family="sans-serif">lead 1</text>')
+        lines.append(f'<text x="640" y="80" fill="{AMBER}" font-size="10" text-anchor="end" font-family="sans-serif">lead 2</text>')
+    lines.append("</svg>")
+    Path(out).parent.mkdir(parents=True, exist_ok=True)
+    Path(out).write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def plot_all(rows, out_dir=PLOTS, diffs=None, source="2d-dev"):
     out_dir = Path(out_dir)
     plot_p1_scatter(rows, out_dir / "P1_spread_vs_error.svg", source)

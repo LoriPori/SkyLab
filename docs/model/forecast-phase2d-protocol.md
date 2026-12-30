@@ -1,8 +1,9 @@
 # SkyLab Forecast — Phase 2d protocol (ensemble spread, B4)
 
-**Status:** draft for owner approval — **not frozen**. No 2d gates have been
-evaluated and no live risk product ships from this document until it is frozen
-and a data-source decision is recorded.
+**Status:** owner decision recorded 2026-12-30 — **Option B** (full 174-day
+NOAA GEFS S3 backfill, 2d-dev 2026-07-01 → 2026-12-21). Gates D1–D5 are
+evaluated on the full 2d-dev window; **no live risk product ships** from this
+document until D1–D5 pass and a freeze date for 2d-A is recorded.
 
 **Parent:** `docs/model/forecast-phase2b-protocol.md`, Part II (§2c.6, §2c.7,
 §2c.10, §2c.13). Phase 2c explicitly excluded ensemble spread as block **B4**
@@ -35,7 +36,16 @@ Two viable sources, both already used elsewhere in SkyLab:
 | **Open-Meteo Ensemble API** (`/v1/ensemble`, `ecmwf_ifs025_ensemble`) | 50 (control + 50 perturbed? API returns 50 member columns) | **~3 days of member history** (verified 2026-12-27: request for 2026-09-25 → 12-21 returns all-null members; range limited to 2026-09-25 → 2027-01-31) | Non-commercial, < 10,000 calls/day; 19 station calls per snapshot | Trivial: 19 HTTP GETs, ~0.6 MB/station |
 | **NOAA GEFS S3 archive** (`noaa-gefs-pds.s3.amazonaws.com/gefs.YYYYMMDD/HH/atmos/pgrb2ap5/…`, already used by `PYTHON/gefs_tiles.py`) | 31 (`gec00` + `gep01…gep30`) | Multi-year | Public NOAA data; `eccodes` GRIB2 decoding (already in `PYTHON/requirements-gefs.txt`) | Heavy: 172 days × 2 cycles × 31 members × 32 steps to extract 2 m temperature at the 19 station coordinates |
 
-**Decision pending (choose one before any 2d metric is computed):**
+**Decision (2026-12-30): Option B — full NOAA GEFS S3 backfill.** 2d-dev is
+the full window 2026-07-01 → 2026-12-21 (174 issue days, 00Z, 31 members ×
+8 steps, 43,152 Range requests ≈ 20.64 GB), run via
+`.github/workflows/phase2d-backfill.yml` (`mode=full`, `threads=16`,
+`publish=true`). The Option C pilot (45 days, 2026-11-06 → 2026-12-20, run
+2026-12-29) was a pre-decision feasibility check only
+(`docs/model/forecast-phase2d-pilot-readout.md`); the full window supersedes
+it as 2d-dev.
+
+Options considered (for the record):
 
 - **Option A — prospective collection (recommended for a quick, honest start):**
   snapshot Open-Meteo ENS members daily from the first 2d issue; use only a
@@ -159,5 +169,13 @@ the browser and embeddable in reports/video):
   hourly daily mean (≥18 valid hours). No D1–D5 gate can pass on this signal;
   owner decision pending between stopping 2d (write up the null), the full
   174-day GEFS backfill, or pivoting to prospective ECMWF ENS (Option A).
-- **Owner decision required:** choose Option A / B / C in §2d.2, then freeze
-  this document (date, windows, model config) before computing any 2d metric.
+- **2026-12-30:** owner decision — **Option B**, full 174-day GEFS backfill
+  (2d-dev 2026-07-01 → 2026-12-21; 174 issue days, 43,152 Range requests,
+  20.64 GB; ~25–30 min runner time). Pre-dispatch bias check on the pilot rows:
+  the TMAX/TMIN proxy's `ens_mean` carries a large per-station offset vs obs
+  (−2.15 … +3.49 °C, nearest 0.5° cell elevation), but removing it per station
+  gives mean `|y − ens_corr|` = 0.957 °C vs `|y − C0|` = 1.029 °C and
+  `corr(spread_sd, |y − ens_corr|) = −0.19` (within-station −0.20) — the
+  negative sign is not a proxy-bias artifact, so the full run keeps the
+  validated TMAX/TMIN extraction. After the backfill: LOSO gates D1–D5 on
+  2d-dev for B4 alone and B1+B2+B3+B4 (`ml/phase2d_gates.py`), plus P3/P4.
