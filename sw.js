@@ -1,4 +1,4 @@
-const C='skylab-v68';   // sobe sempre que mudares index.html / styles.css / js/: apaga a cache antiga no 'activate'
+const C='skylab-v69';   // sobe sempre que mudares index.html / styles.css / js/: apaga a cache antiga no 'activate'
 const KEEP=/^skylab-(atmos|photoday)/;   // caches dos tiles GFS (js/atmos.js) e da foto do dia: não são sazonais, nunca apagar
 const PD='skylab-photoday';   // Photo of the Day media (Supabase public bucket), independent of seasonal cache resets
 /* Critical shell precached on install; every other same-origin static asset is cached on first use. */

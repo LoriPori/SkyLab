@@ -516,7 +516,7 @@ function authShell(){
    </button>
    <button type="button" class="auth-prog auth-prefs-row auth-keys-row" data-keys-open>
     <span class="auth-prog-btn" aria-hidden="true">&#128273;</span>
-    <span class="auth-prog-txt"><b><span class="en">API keys</span><span class="pt">Chaves de API</span></b></span>
+    <span class="auth-prog-txt"><b><span class="en">API keys</span><span class="pt">Chaves de API</span></b><span><span class="en">Manage keys and usage</span><span class="pt">Gerir chaves e utilização</span></span></span>
     <span class="auth-prog-state" aria-hidden="true">→</span>
    </button>
    <div class="auth-profile-actions">
