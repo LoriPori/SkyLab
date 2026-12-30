@@ -1013,6 +1013,7 @@ async function routeDelete(sec, request) {
   await env.DB.batch([
     env.DB.prepare('DELETE FROM weather_reports WHERE user_id = ?').bind(userId),
     env.DB.prepare('DELETE FROM report_push_seen WHERE endpoint IN (SELECT endpoint FROM push_subs WHERE user_id = ?)').bind(userId),
+    env.DB.prepare('DELETE FROM api_usage WHERE key_hash IN (SELECT key_hash FROM api_keys WHERE user_id = ?)').bind(userId),
     env.DB.prepare('DELETE FROM api_keys WHERE user_id = ?').bind(userId),
     env.DB.prepare('DELETE FROM push_subs WHERE user_id = ?').bind(userId),
     env.DB.prepare('DELETE FROM email_codes WHERE email = ? OR user_id = ?').bind(String(a.user.email).toLowerCase(), userId),
@@ -2544,7 +2545,8 @@ async function maybeSky(env, s, w) {
 /* ===== API keys: created only by a signed-in user on the SkyLab site (session + allowed Origin). ===== */
 const MAX_KEYS = 3;
 const ensureKeysTable = env => env.DB.prepare(
-  'CREATE TABLE IF NOT EXISTS api_keys (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, name TEXT NOT NULL, hint TEXT NOT NULL, key_hash TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)').run();
+  'CREATE TABLE IF NOT EXISTS api_keys (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, name TEXT NOT NULL, hint TEXT NOT NULL, key_hash TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)').run()
+  .then(() => env.DB.prepare('CREATE TABLE IF NOT EXISTS api_usage (key_hash TEXT NOT NULL, day TEXT NOT NULL, requests INTEGER NOT NULL DEFAULT 0, errors INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (key_hash, day))').run());
 
 async function routeKeys(sec, request, url) {
   const { env, cors } = sec, m = request.method;
@@ -2555,10 +2557,17 @@ async function routeKeys(sec, request, url) {
 
   if (m === 'GET') {
     const rows = await env.DB.prepare('SELECT id, name, hint, created_at FROM api_keys WHERE user_id = ? ORDER BY created_at').bind(uid).all();
-    return jsonResponse({ keys: rows.results || [] }, 200, cors);
+    const use = await env.DB.prepare(
+      "SELECT k.id, u.day, u.requests, u.errors FROM api_usage u JOIN api_keys k ON k.key_hash = u.key_hash WHERE k.user_id = ? AND u.day >= date('now', '-29 days')").bind(uid).all();
+    const keys = (rows.results || []).map(k => ({ ...k, usage: (use.results || []).filter(u => u.id === k.id) }));
+    return jsonResponse({ keys, max: MAX_KEYS }, 200, cors);
   }
   if (m === 'DELETE') {
-    await env.DB.prepare('DELETE FROM api_keys WHERE id = ? AND user_id = ?').bind(url.searchParams.get('id') || '', uid).run();
+    const id = url.searchParams.get('id') || '';
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM api_usage WHERE key_hash IN (SELECT key_hash FROM api_keys WHERE id = ? AND user_id = ?)').bind(id, uid),
+      env.DB.prepare('DELETE FROM api_keys WHERE id = ? AND user_id = ?').bind(id, uid)
+    ]);
     return jsonResponse({ success: true }, 200, cors);
   }
   const b = await bodyOr(sec, request, 1024); if (b.res) return b.res;
@@ -2706,7 +2715,5 @@ async function routeTranslate(sec, request) {
   return jsonResponse({ lang, translations: out }, 200, cors);
 }
 
-/* "Fast bind, fast find, / A proverb never stale in thrifty mind."
-   — William Shakespeare, The Merchant of Venice, Act 2, Scene 5 */
-
-/* "Beware the ides of March." — William Shakespeare, Julius Caesar, Act 1, Scene 2 */
+/* "There's beggary in the love that can be reckon'd."
+   — William Shakespeare, Antony and Cleopatra, Act 1, Scene 1 */

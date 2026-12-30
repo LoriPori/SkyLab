@@ -341,8 +341,24 @@ function spec(origin) {
   return { openapi: '3.1.0', info: { title: 'SkyLab API', version: '1.0.0', description: 'Free and read-only. 60 requests per minute.' }, servers: [{ url: origin }], components: { securitySchemes: { key: { type: 'apiKey', in: 'header', name: 'X-API-Key' } } }, security: [{ key: [] }], paths };
 }
 
+/* Counts one request per key per UTC day. A failure here never breaks the API. */
+async function record(env, hash, failed) {
+  try {
+    await env.DB.prepare("INSERT INTO api_usage (key_hash, day, requests, errors) VALUES (?, date('now'), 1, ?) ON CONFLICT (key_hash, day) DO UPDATE SET requests = requests + 1, errors = errors + excluded.errors")
+      .bind(hash, failed ? 1 : 0).run();
+  } catch (e) { console.warn('usage not recorded', e && e.message); }
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
+    const meter = {};
+    const response = await handle(request, env, meter);
+    if (meter.hash) ctx.waitUntil(record(env, meter.hash, response.status >= 400));
+    return response;
+  }
+};
+
+async function handle(request, env, meter) {
     const url = new URL(request.url), path = url.pathname.replace(/\/+$/, '');
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: HEAD });
     if (await isLocked(env)) return fail(503, 'The service is temporarily unavailable.');
@@ -361,6 +377,7 @@ export default {
         throw e;
       }
       if (!known) return fail(401, 'Unknown or revoked API key.');
+      meter.hash = hash;
       if (env.LIMITER && !(await env.LIMITER.limit({ key: hash })).success) return fail(429, 'Too many requests for this key.', { 'Retry-After': '60' });
       const calc = path.match(/^\/public\/v1\/calc\/([a-z_]+)$/);
       if (calc) {
@@ -399,8 +416,7 @@ export default {
       console.warn('[api]', e.message);
       return fail(502, 'The data is unavailable right now.');
     }
-  }
-};
+}
 
-/* "Take but degree away, untune that string, / And, hark, what discord follows!"
-   — William Shakespeare, Troilus and Cressida, Act 1, Scene 3 */
+/* "Twice two makes four seems to me simply a piece of insolence."
+   — Fyodor Dostoevsky, Notes from Underground, trans. Constance Garnett */

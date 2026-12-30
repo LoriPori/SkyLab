@@ -514,6 +514,11 @@ function authShell(){
     <span class="auth-prog-txt"><b id="prefsRowLbl">Preferences &amp; Accessibility</b><span id="prefsRowDesc">Units, language, motion and contrast</span></span>
     <span class="auth-prog-state" aria-hidden="true">→</span>
    </button>
+   <button type="button" class="auth-prog auth-prefs-row auth-keys-row" data-keys-open>
+    <span class="auth-prog-btn" aria-hidden="true">&#128273;</span>
+    <span class="auth-prog-txt"><b><span class="en">API keys</span><span class="pt">Chaves de API</span></b></span>
+    <span class="auth-prog-state" aria-hidden="true">→</span>
+   </button>
    <div class="auth-profile-actions">
     <button type="button" class="pill solid big auth-logout-btn" id="authLogoutBtn">Terminar Sessão</button>
     <button type="button" class="pill solid big auth-delete-btn" id="authDeleteBtn">Apagar Conta</button>
@@ -1079,3 +1084,6 @@ if(toolsBtn && toolsPop){
   }
  });
 }
+
+/* "Love all, trust a few,
+   Do wrong to none." — William Shakespeare, All's Well That Ends Well, Act 1, Scene 1 */

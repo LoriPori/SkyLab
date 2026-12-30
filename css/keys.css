@@ -1,0 +1,43 @@
+/* API keys page */
+#keysPage{position:fixed;inset:0;z-index:10000;overflow-y:auto;background:#eaf5fc;color:var(--ink)}
+html.ky-open{overflow:hidden}
+.ky-wrap{max-width:720px;margin:auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
+.ky-body{display:grid;gap:12px;margin-top:16px}
+.ky-body p{margin:0}
+.ky-back,.ky-revoke,.ky-add,.ky-new input{font:inherit;border-radius:12px;padding:9px 14px;border:1px solid rgba(20,49,79,.18);background:#fff;color:inherit;cursor:pointer}
+.ky-add{background:var(--acc);color:#fff}
+.ky-add:disabled{opacity:.45;cursor:default}
+.ky-revoke{color:#b91c1c}
+.ky-new{display:flex;gap:8px}
+.ky-new input{flex:1;min-width:0;cursor:text}
+.ky-card,.ky-fresh{display:grid;gap:12px;padding:16px;border-radius:18px;background:#fff}
+.ky-fresh code{word-break:break-all}
+.ky-card header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.ky-card h2{margin:0;font-size:16px;overflow-wrap:anywhere}
+.ky-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ky-stat{display:grid;gap:2px;font-size:12px;color:var(--mut)}
+.ky-stat b{font-size:17px;color:var(--ink)}
+.ky-bars{display:flex;align-items:flex-end;gap:3px;height:48px}
+.ky-bars i{flex:1;border-radius:3px;background:var(--a)}
+@media(max-width:480px){.ky-stats{grid-template-columns:1fr 1fr}}
+
+/* Profile card: compact 2-column tiles, no scrolling */
+.auth-card:has(#authLoggedInView:not([hidden])){overflow:hidden}
+#authLoggedInView:not([hidden]){grid-template-columns:1fr 1fr;gap:8px}
+#authLoggedInView>.auth-clean-card,#authLoggedInView>.auth-profile-actions,#authLoggedInView>.auth-keys-row{grid-column:1/-1}
+#authLoggedInView .auth-clean-card{gap:6px;padding:10px 14px}
+#authLoggedInView .auth-prog{margin:0;padding:8px 10px;gap:8px;min-width:0}
+#authLoggedInView .auth-prog-btn{width:34px;height:34px}
+#authLoggedInView .auth-prog-txt span{display:none}
+#authLoggedInView .auth-profile-actions{grid-template-columns:1fr 1fr;margin:0}
+.auth-keys-row .pt,html[lang=pt] .auth-keys-row .en{display:none}
+html[lang=pt] .auth-keys-row .pt{display:inline}
+.auth-keys-row .auth-prog-txt b span{color:inherit;font-size:inherit}
+#authLoggedInView .auth-keys-row .auth-prog-txt b .en{display:inline}
+html[lang=pt] #authLoggedInView .auth-keys-row .auth-prog-txt b .en{display:none}
+html:not([lang=pt]) #authLoggedInView .auth-keys-row .auth-prog-txt b .pt{display:none}
+html[lang=pt] #authLoggedInView .auth-keys-row .auth-prog-txt b .pt{display:inline}
+@media(max-height:560px){.auth-card:has(#authLoggedInView:not([hidden])){overflow-y:auto}}
+
+/* "I could be bounded in a nutshell and count myself a king of infinite space."
+   — William Shakespeare, Hamlet, Act 2, Scene 2 */
