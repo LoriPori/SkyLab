@@ -146,5 +146,18 @@ the browser and embeddable in reports/video):
   historical member values for 2026-09-25 → 2026-12-21 are all null. Code
   `ml/phase2d_spread.py` implements snapshot fetch, daily spread features and
   P1/P2/P5/P6 SVG plotting; P3/P4 are added when 2d-dev data exists.
+- **2026-12-29:** Option C pilot run (`phase2d-backfill.yml`, mode=pilot):
+  45 issue days 2026-11-06 → 2026-12-20, 11,160 Range requests, 5.34 GB;
+  1,188 scored rows over 42 dates. `corr(spread_sd, |y − C0|) = −0.1459`
+  (lead 1 −0.185, lead 2 −0.159); coverage by spread quintile 0.651 / 0.700 /
+  0.828 / 0.819 / 0.857 (low → high), i.e. misses concentrate in low-spread
+  days. Robust to trimming, full-station subset (−0.06), within-date (+0.04)
+  and stricter observation coverage (−0.13…−0.15); against the raw ensemble
+  mean error r = +0.05. Full write-up:
+  `docs/model/forecast-phase2d-pilot-readout.md`. Caveat: the backfill's
+  member daily mean is a four-window TMAX/TMIN midrange proxy, not the §2d.3
+  hourly daily mean (≥18 valid hours). No D1–D5 gate can pass on this signal;
+  owner decision pending between stopping 2d (write up the null), the full
+  174-day GEFS backfill, or pivoting to prospective ECMWF ENS (Option A).
 - **Owner decision required:** choose Option A / B / C in §2d.2, then freeze
   this document (date, windows, model config) before computing any 2d metric.
