@@ -195,3 +195,8 @@ Derived from `fixme.md`. This checklist is reconciled against the current code o
 - [x] **I18N-11** `js/api-i18n.js` / `i18n/api/{ru,es,fr,de,it,nl,pl,tr,ja,zh}.json`: static per-language dictionaries (325 templates each, generated from the worker endpoint and placeholder-checked) loaded on demand via `loadDict()`; PT embedded dictionary extended to full coverage (0 missing of 303 live templates + dynamic UI); `i18n/api/` served network-first by `sw.js` and copied by `tools/build.mjs`.
 - [x] **I18N-12** `js/api-docs.js`: fix `$()` helper — `Object.assign(el, { dataset })` threw "Cannot set property dataset", which broke the signed-in key list and the whole endpoint explorer in every language; now `dataset` entries are assigned onto `el.dataset`; dynamic strings marked with `data-i18n-skip` spans for raw values.
 - [x] **I18N-13** Verified in headless Chrome: all 8 pages × EN/PT/RU/JA translate with identical DOM structure (links, `<code>`, tables, steps preserved), RU→DE→JA→PT→FR→EN→ZH→RU switching restores and re-translates cleanly, signed-in key panel + 14 endpoint cards translate with raw values intact; `api.html` assets bumped to `?v=12`, `sw.js` cache `skylab-v64`.
+
+## 2026-12-30 radar flicker on mobile
+- [x] **RADAR-01** `styles.css`: keep `.rlayer .leaflet-tile` opacity at 1 so Leaflet's 200 ms per-tile fade can't dip the incoming frame.
+- [x] **RADAR-01** `js/radar.js`: `radarLayerReady()` gate for `radarShow()`/`radarTick()` covering both tile layers and image overlays.
+- [x] **DOC-02** `api.html`: single-line curl examples + Windows hint.

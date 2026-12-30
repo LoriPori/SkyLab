@@ -1065,8 +1065,12 @@ footer{margin-top:22px;font-size:12px;text-align:center;color:rgba(255,255,255,.
 .rnow{font-size:13px;color:var(--mut)}
 #rmap{height:clamp(300px,52vh,500px);border-radius:18px;overflow:hidden;isolation:isolate;background:#dfe9ef;display:grid;place-items:center;color:var(--mut);font-size:14px}
 #rmap.leaflet-container{display:block}
-/* radar layers change in blocky steps: no opacity crossfade between frames */
+/* radar layers change in blocky steps: no opacity crossfade between frames.
+   Leaflet's setOpacity() still fades individual tiles over 200 ms (even with fadeAnimation:false),
+   which made the incoming radar frame dip to the base map on slow mobile devices; the layer
+   container owns the opacity, so tiles stay fully opaque. */
 .rlayer{transition:none}
+#rmap .rlayer .leaflet-tile{opacity:1!important}
 #rmap .leaflet-tile{transition:none!important}
 .rctl{display:flex;align-items:center;gap:12px;margin-top:12px}
 .rctl .pill{width:42px;height:42px;padding:0;display:grid;place-items:center;font-size:13px}

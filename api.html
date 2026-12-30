@@ -102,8 +102,7 @@
         <li><strong>Send the key</strong> in the <code>X-API-Key</code> header on every request.</li>
         <li><strong>Read the JSON.</strong> Calculations return a metric, value, unit and echoed inputs.</li>
       </ol>
-      <pre><code>curl -H "X-API-Key: sky_your_key_here" \
-  "https://skylab-api.lourencoalvesfonseca2011.workers.dev/public/v1/calc/dew_point?t=21&amp;rh=65"</code></pre>
+      <pre><code>curl -H "X-API-Key: sky_your_key_here" "https://skylab-api.lourencoalvesfonseca2011.workers.dev/public/v1/calc/dew_point?t=21&amp;rh=65"</code></pre>
       <pre><code>{
   "metric": "dew_point",
   "value": 14.1702,
@@ -157,8 +156,8 @@
 
       <h3>Sending the key</h3>
       <p>Pass the key as a request header. Keys start with <code>sky_</code> and are 52 characters long.</p>
-      <pre><code>curl -H "X-API-Key: sky_your_key_here" \
-  "https://skylab-api.lourencoalvesfonseca2011.workers.dev/public/v1/forecast/stations"</code></pre>
+      <pre><code>curl -H "X-API-Key: sky_your_key_here" "https://skylab-api.lourencoalvesfonseca2011.workers.dev/public/v1/forecast/stations"</code></pre>
+      <p class="hint">On Windows PowerShell use <code>curl.exe</code> (not the <code>curl</code> alias) and keep the command on one line — a trailing <code>\</code> is not a line continuation there; PowerShell uses a backtick (<code>`</code>).</p>
       <pre><code>fetch("https://skylab-api.lourencoalvesfonseca2011.workers.dev/public/v1/forecast/stations", {
   headers: { "X-API-Key": "sky_your_key_here" }
 })

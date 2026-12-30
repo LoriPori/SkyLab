@@ -726,6 +726,14 @@ function radarStop(){
 
 
 function radarBtn(){const b=$('#rplay');if(b){b.textContent=radarPlay?'❚❚':'▶';b.setAttribute('aria-label',radarPlay?'Pause':'Play')}}
+/* A layer is ready to be shown when its tiles (or image overlay) have actually loaded.
+   Tile layers track this with `_loading`; image overlays (nowcast/IPMA) expose `_image`. */
+function radarLayerReady(l){
+  if(!l)return true;
+  if(l._loading)return false;
+  if(l._image)return !!l._image.complete;
+  return true;
+}
 function radarShow(i){
   if(!radarMap||!radarLayers.length||!$('#rtime'))return;
   radarIdx=i;
@@ -734,9 +742,11 @@ function radarShow(i){
      visible until the new one is ready, then both change in the same tick. */
   const hideOthers=()=>{if(radarIdx!==i||!radarMap)return;radarLayers.forEach((l,j)=>{if(j!==i)l.setOpacity(0)})};
   if(!radarMap.hasLayer(cur))cur.addTo(radarMap);
-  if(cur._loading){
+  if(!radarLayerReady(cur)){
     cur.setOpacity(0);
-    cur.once('load',()=>{if(radarIdx===i&&radarMap&&radarLayers[i]===cur){cur.setOpacity(op);hideOthers()}});
+    const swap=()=>{if(radarIdx===i&&radarMap&&radarLayers[i]===cur){cur.setOpacity(op);hideOthers()}};
+    cur.once('load',swap);
+    if(cur._image)cur.once('error',swap);   // don't leave the previous frame stuck if the image fails
   }else{cur.setOpacity(op);hideOthers()}
 
   const f=radarFrames[i];$('#rsl').value=i;
@@ -760,7 +770,7 @@ function radarTick(){
   const advance=t0=>{
     if(layers!==radarLayers||!radarPlay)return;
     const nx=(radarIdx+1)%n,l=layers[nx];
-    if(l&&l._loading&&performance.now()-t0<5000){      // frame seguinte ainda a carregar: espera (máx. 5 s)
+    if(l&&!radarLayerReady(l)&&performance.now()-t0<5000){      // frame seguinte ainda a carregar: espera (máx. 5 s)
       radarBuffering(true);
       radarTimer=setTimeout(()=>advance(t0),150);
       return;
