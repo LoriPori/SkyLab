@@ -4,3 +4,4 @@
 ml/artifacts/*.txt -text
 ml/artifacts_2a/*.txt -text
 ml/artifacts_2b/*.txt -text
+ml/artifacts_2e/*.txt -text

@@ -1,0 +1,69 @@
+# Skylab Forecast · Phase 2e confirm read (risk flag on the shipped 2c-A interval).
+# The frozen flag (ml/artifacts_2e/flag.json + flag_lead{1,2}.txt) is logged ex
+# ante by predict.py into each immutable history record (`flags`, shadow only,
+# never displayed). This manual workflow builds the confirm scores parquet from
+# the shadow log + GHCNh and applies gates F1-F4 for one look:
+#   look 1: 90 days  (valid 2027-01-16 -> 2027-04-15, cutoff 2027-04-18)
+#   look 2: 180 days (valid 2027-01-16 -> 2027-07-14, cutoff 2027-07-17)
+#   look 3: 270 days (valid 2027-01-16 -> 2027-10-12, cutoff 2027-10-15)
+# It only reports pass / extend_to_* / stop_null: promotion is the owner's
+# decision (protocol §2e.6). Never touches fc/.
+permissions:
+  contents: read
+
+name: Forecast — Phase 2e confirm read
+
+on:
+  workflow_dispatch:
+    inputs:
+      look:
+        description: 'Confirm look: 1 = 90 d, 2 = 180 d, 3 = 270 d'
+        required: true
+        default: '1'
+        type: choice
+        options:
+          - '1'
+          - '2'
+          - '3'
+
+concurrency:
+  group: phase2e-read
+  cancel-in-progress: false
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install
+        working-directory: ml
+        run: uv sync --frozen --no-dev
+
+      - name: Build confirm scores from the shadow log
+        working-directory: ml
+        run: uv run --no-dev python phase2e_shadow.py confirm --look ${{ inputs.look }}
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+
+      - name: Apply gates F1-F4
+        working-directory: ml
+        run: uv run --no-dev python phase2e_flag.py eval --scores data/2e/confirm_scores.parquet --look ${{ inputs.look }}
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+
+      - name: Upload readout
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase2e-confirm-look${{ inputs.look }}
+          path: |
+            ml/artifacts_2e/confirm.json
+            ml/data/2e/confirm_scores.parquet
+          if-no-files-found: error

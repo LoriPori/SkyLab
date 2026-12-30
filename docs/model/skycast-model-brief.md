@@ -156,6 +156,10 @@ report, the protocol/report wins.
   estimate > 1.0 on both leads and share in band. `ml/phase2e_flag.py eval
   --look k` reports `pass` / `extend_to_180d` / `extend_to_270d` /
   `stop_null`; **promotion is the owner's decision, not automatic**.
+  Implementation (2026-12-30): `ml/phase2e_shadow.py` is called by
+  `ml/predict.py` and logs `flags` in each history payload (additive, not
+  displayed); the confirm read is `phase2e_shadow.py confirm --look k` then
+  `phase2e_flag.py eval --look k` (or the manual `phase2e-read` workflow).
 - **Dev diagnostic (contaminated, not evidence):** lift 2.025× (CI [1.447,
   2.668]) / 1.694× (CI [1.310, 2.109]); ratio 1.478 / 1.325; stations 16/19,
   15/19; F1–F4 pass on dev.

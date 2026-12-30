@@ -231,6 +231,9 @@ stability; the selection was made on dev only.
 | Path | Content |
 |---|---|
 | `ml/phase2e_flag.py` | dev diagnostic + freeze (`dev`), power grid (`power`), confirm read (`eval`) |
+| `ml/phase2e_shadow.py` | live shadow flag (`build_flags`, `b2_daily`, `b1_b3_features`), `confirm`, `monitor`, `parity`; called by `ml/predict.py` |
+| `ml/test_phase2e_shadow.py` | 8 tests: feature parity, B2 parity, flag contract, confirm chain, local store, payload, archive parity |
+| `.github/workflows/phase2e-read.yml` | manual confirm read (`workflow_dispatch`, input `look`), uploads `confirm.json` + parquet |
 | `ml/artifacts_2e/flag.json` | frozen τ, `q_ref`, `q80_fixed`, model/features/params/rounds/sha256, gates, extension looks, dev diagnostic |
 | `ml/artifacts_2e/flag_lead{1,2}.txt` | frozen LightGBM boosters (sha256 in `flag.json`) |
 | `ml/artifacts_2e/power.json` | day-resampling power grid (§2e.7) |
@@ -243,8 +246,10 @@ stability; the selection was made on dev only.
 # from ml/
 .venv\Scripts\python.exe phase2e_flag.py dev       # ~20 s; rewrites flag.json + boosters
 .venv\Scripts\python.exe phase2e_flag.py power     # ~95 s; power.json
+.venv\Scripts\python.exe phase2e_shadow.py parity --issue 2026-12-01   # live vs dev features
+.venv\Scripts\python.exe phase2e_shadow.py confirm --look 1            # shadow log + GHCNh -> parquet
 .venv\Scripts\python.exe phase2e_flag.py eval --scores data/2e/confirm_scores.parquet --look 1
-.venv\Scripts\python.exe -m pytest test_phase2e_flag.py -q
+.venv\Scripts\python.exe -m pytest test_phase2e_flag.py test_phase2e_shadow.py -q
 ```
 
 ## 2e.9 Status
@@ -253,7 +258,36 @@ stability; the selection was made on dev only.
   `phase2c_ceiling.py` / `phase2d_gates.py`; dev diagnostic + freeze run
   (`ml/artifacts_2e/flag.json`, boosters, τ 1.2197 / 1.1472, rounds 118 / 65);
   power grid written. **No confirm data exists**; the window opens 2027-01-16.
-  Open implementation item: the live shadow flagger (compute `q̂` ex ante at
-  issue from the frozen boosters and store it in the immutable history record,
-  not displayed) must be deployed and dry-run before **2027-01-16**; the
-  confirm read (`phase2e_flag.py eval`) only consumes that log.
+- **2026-12-30 (implementation, before the window opens):** the live shadow
+  flagger is implemented in `ml/phase2e_shadow.py` and wired into the daily
+  `ml/predict.py` (run 23:30 UTC): `station_hourly` keeps the B2 source
+  columns (`n_h`, `bias_missing`, `gfs_wind_speed`, `gfs_cloud`, `gfs_rh`,
+  `jumpiness`) next to the C0 bias, and `build_flags` computes the 17 B1–B3
+  features from verified history (local dates ≤ issue − 3) and the valid
+  day's forecast state, applies the frozen boosters and attaches `flags`
+  (`station_id, lead, date, q_hat, flagged`) to the history payload — an
+  additive key, not displayed; a failure in the shadow log is caught and
+  never blocks the forecast. Parity on the 2c-dev archive
+  (`phase2e_shadow.py parity --issue YYYY-MM-DD`, issue days 2026-09-15,
+  2026-11-15, 2026-12-01): on the dev hour subset the 17 features match
+  `build_features`/`daily_b2` to ≤ 4.4e-16 and `q̂` matches to 0.0.
+  **Known train/serve skew (documented, not a bug):** dev B2 means were
+  averaged over the hours that had an observation on the valid day (12–15
+  h/day for 13 of the 19 stations; 24 h for 6), while the live path cannot
+  know future observations and averages over all forecast hours of the local
+  day. On the parity dates this shifts `q̂` by mean 0.013–0.030 (max 0.18,
+  corr 0.94–0.98); on 48 dev days the all-hours variant keeps the lift
+  (3.82× / 3.52× vs 3.84× / 3.96× on the same subset) and a flagged share of
+  0.14 / 0.15 vs 0.16 / 0.15, so the frozen τ stays calibrated. The confirm
+  read is against the live-logged `q̂` and is unaffected by this choice.
+  Confirm read: `phase2e_shadow.py confirm --look k` builds
+  `data/2e/confirm_scores.parquet` from the history `flags` + GHCNh, then
+  `phase2e_flag.py eval --scores ... --look k` writes
+  `ml/artifacts_2e/confirm.json`; `.github/workflows/phase2e-read.yml`
+  (`workflow_dispatch`, input `look`) runs both and uploads the readout.
+  A lead is logged only when its verified 30-day window at the cutoff has
+  `n ≥ 300` scores (the 2c-A availability rule and the dev row-inclusion
+  rule); with the live history starting 2026-12-25 the first logged issue is
+  expected on **2027-01-13**, which still covers the whole confirm window
+  (valid date 2027-01-16 needs issue days 2027-01-14/15). The confirm window
+  still opens 2027-01-16 and only valid dates ≥ 2027-01-16 are scored.
