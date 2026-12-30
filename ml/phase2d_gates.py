@@ -36,7 +36,7 @@ from phase2c_ceiling import (ALPHA_PINBALL, B1, B2, B3, DEV_END, DEV_START,
                              evaluate_lead, fit_predict_fold, interval_score,
                              pinball)
 from phase2c_intervals import STATIC_Q, dev_scores, order_statistic
-from phase2d_spread import plot_p3_oracles, plot_p4_loso
+from phase2d_spread import plot_p3_oracles, plot_p4_loso, plot_p5_bootstrap
 
 ROOT = Path(__file__).parent
 SPREAD_SCORES = ROOT / "data" / "2d" / "spread_scores.parquet"
@@ -122,6 +122,23 @@ def per_station_gains(frame, columns, model, q_ref):
     return out
 
 
+def daily_pinball_diffs(frame, columns, model, q_ref):
+    """Daily mean paired pinball difference (challenger - rolling) for P5."""
+    frames = []
+    for sid in sorted(frame["station_id"].unique()):
+        part = frame[frame["station_id"] == sid].copy()
+        pred, _ = fit_predict_fold(frame, sid, columns, model)
+        part["q_hat"] = np.clip(np.asarray(pred, dtype="float64"), 0.0, 3.0)
+        frames.append(part)
+    pred = pd.concat(frames, ignore_index=True)
+    q = np.clip(pred["q_hat"].to_numpy(dtype="float64") * q_ref, 0.0, 3.0 * q_ref)
+    s = pred["s"].to_numpy(dtype="float64")
+    rolling = pred["q_rolling"].to_numpy(dtype="float64")
+    daily = pd.DataFrame({"date": pred["date"],
+                          "diff": pinball(s, q) - pinball(s, rolling)})
+    return daily.groupby("date")["diff"].mean().sort_index().to_numpy()
+
+
 def run_gates(spread_path=SPREAD_SCORES, out=GATES, models=("ridge", "lgbm"),
               write=True):
     """LOSO evaluation of B4 and B1+B2+B3+B4 on 2d-dev → gates.json."""
@@ -179,10 +196,14 @@ def run_gates(spread_path=SPREAD_SCORES, out=GATES, models=("ridge", "lgbm"),
                 model = models[0]
             results["chosen_model"] = model
             chosen[f"lead{lead}"] = model
-            for key in models:
-                results[key]["gates"]["D2_same_sign_both_leads"] = bool(
-                    results[key]["pinball_improvement_pct"] > 0
-                    and results[key]["is_gain_pct"] > 0)
+        # D2 = same sign on both leads, per model (fixed 2026-12-30: the old
+        # per-lead test compared pinball>0 and IS>0 on one lead, not lead 1 vs 2)
+        for key in models:
+            signs = [artifact["blocks"][block_name][f"lead{lead}"][key]["pinball_improvement_pct"]
+                     for lead in (1, 2)]
+            for lead in (1, 2):
+                artifact["blocks"][block_name][f"lead{lead}"][key]["gates"][
+                    "D2_same_sign_both_leads"] = bool(signs[0] > 0 and signs[1] > 0)
         all_gates = True
         for lead in (1, 2):
             gates = artifact["blocks"][block_name][f"lead{lead}"][chosen[f"lead{lead}"]]["gates"]
@@ -254,7 +275,25 @@ def run_gates(spread_path=SPREAD_SCORES, out=GATES, models=("ridge", "lgbm"),
                 per.setdefault(sid, {})[f"lead{lead}"] = val
         plot_p4_loso(per, PLOTS / "P4_loso_per_station.svg",
                      source=f"B1+B2+B3+B4 chosen model · GEFS 00Z {artifact['window']['start']} → {artifact['window']['end']} (development only)")
+        # P5: block-bootstrap distribution of paired daily pinball differences
+        p5_model = best["decision"]["chosen_model"]["lead1"]
+        p5_diffs = daily_pinball_diffs(merged[merged["lead"] == 1].reset_index(drop=True),
+                                       BLOCKS["B1+B2+B3+B4"], p5_model, q_ref[1])
+        plot_p5_bootstrap(p5_diffs, PLOTS / "P5_bootstrap_ci.svg",
+                          source=f"B1+B2+B3+B4 {p5_model} · lead 1 · daily paired pinball diff vs rolling-30d · GEFS 00Z {artifact['window']['start']} → {artifact['window']['end']} (development only)")
     return artifact
+
+
+def publish_artifacts(out=GATES, plots=PLOTS):
+    """Upload gates.json and P3/P4/P5 plots to Supabase ml/artifacts_2d/."""
+    from publish import store_for
+    store = store_for("ml")
+    store.put("artifacts_2d/gates.json", Path(out).read_bytes(), cache="300")
+    for name in ("P3_oracles_vs_blocks.svg", "P4_loso_per_station.svg", "P5_bootstrap_ci.svg"):
+        path = Path(plots) / name
+        if path.exists():
+            store.put(f"artifacts_2d/plots/{name}", path.read_bytes(), cache="300")
+    print("published ml/artifacts_2d/{gates.json, plots/P3,P4,P5}")
 
 
 def main():
@@ -262,9 +301,12 @@ def main():
     ap.add_argument("--spread", default=str(SPREAD_SCORES))
     ap.add_argument("--out", default=str(GATES))
     ap.add_argument("--models", default="ridge,lgbm")
+    ap.add_argument("--publish", action="store_true")
     args = ap.parse_args()
     models = tuple(m.strip() for m in args.models.split(",") if m.strip())
     artifact = run_gates(Path(args.spread), Path(args.out), models=models)
+    if args.publish:
+        publish_artifacts(Path(args.out), PLOTS)
     print("window:", json.dumps(artifact["window"], indent=1))
     print("oracles:", json.dumps(artifact["oracles"], indent=1))
     for name, block in artifact["blocks"].items():

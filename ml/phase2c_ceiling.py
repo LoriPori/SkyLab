@@ -282,10 +282,32 @@ def decile_coverage(frame, q_hat):
 
 
 def flag_lift(frame, q_hat, tau):
-    """Miss rate among flagged (q_hat >= tau) vs unflagged."""
+    """LEGACY (2c-0/2d only): miss rate among flagged vs unflagged against q_hat itself.
+
+    Kept only to reproduce the 2c-0 and 2d artifacts. A miss is s > q_hat*q_ref
+    (the model's own adaptive width), so a calibrated conditional 0.8-quantile
+    has P(s > q_hat) = 0.20 in every decile and the lift is 1.0 by construction
+    — it can only exceed 1.5 by under-covering the flagged days. Fixed in 2e
+    by `flag_lift_vs` (protocol §2e.2).
+    """
     s = frame["s"].to_numpy(dtype="float64")
     q = np.asarray(q_hat, dtype="float64") * frame["q_ref"].to_numpy(dtype="float64")
     miss = s > q
+    flag = np.asarray(q_hat, dtype="float64") >= tau
+    hit = float(miss[flag].mean()) if flag.any() else 0.0
+    rest = float(miss[~flag].mean()) if (~flag).any() else 0.0
+    return round(hit / rest, 3) if rest > 0 else None
+
+
+def flag_lift_vs(s, q_miss, q_hat, tau):
+    """Corrected flag lift (2e, §2e.2): miss = s > q_miss, the SHIPPED interval.
+
+    Miss rate among flagged (q_hat >= tau) / miss rate among unflagged, where
+    the interval that can miss is `q_miss` (the static 2c-A 80 % half-width),
+    not the model's own adaptive width.
+    """
+    s = np.asarray(s, dtype="float64")
+    miss = s > np.asarray(q_miss, dtype="float64")
     flag = np.asarray(q_hat, dtype="float64") >= tau
     hit = float(miss[flag].mean()) if flag.any() else 0.0
     rest = float(miss[~flag].mean()) if (~flag).any() else 0.0
@@ -425,10 +447,14 @@ def run_ceiling(path=CEILING):
             model = "ridge" if ridge["is"] <= lgbm["is"] * 1.01 else "lgbm"
             results["chosen_model"] = model
             chosen[f"lead{lead}"] = model
-            for key in ("ridge", "lgbm"):
-                results[key]["gates"]["G2_same_sign_both_leads"] = bool(
-                    results["ridge"]["pinball_improvement_pct"] > 0
-                    and results["lgbm"]["pinball_improvement_pct"] > 0)
+        # G2 = same sign on both leads, per model (fixed 2026-12-30: the old
+        # code compared ridge vs lgbm on one lead instead of lead 1 vs lead 2)
+        for key in ("ridge", "lgbm"):
+            signs = [artifact["blocks"][block_name][f"lead{lead}"][key]["pinball_improvement_pct"]
+                     for lead in (1, 2)]
+            for lead in (1, 2):
+                artifact["blocks"][block_name][f"lead{lead}"][key]["gates"][
+                    "G2_same_sign_both_leads"] = bool(signs[0] > 0 and signs[1] > 0)
         for lead in (1, 2):
             gates = artifact["blocks"][block_name][f"lead{lead}"][chosen[f"lead{lead}"]]["gates"]
             all_gates = all_gates and all(value is True for value in gates.values())

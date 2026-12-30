@@ -118,3 +118,8 @@ Option B).** 2d-dev = 2026-07-01 → 2026-12-21 (174 issue days, 43,152 Range
 requests, 20.64 GB, ~25–30 min), run via `phase2d-backfill.yml` `mode=full`.
 The bias check in §3.2 is why the full run is still a fair test of the null:
 the negative sign is not a proxy-bias artifact.
+
+**Outcome (2026-12-30):** the full 2d-dev run completed — the pilot's −0.15 did
+not hold: `corr(spread_sd, s) = +0.0476` over 5,927 rows / 171 dates, and no
+block set passes D1–D5 (B4 fails D1/D3/D5; B1+B2+B3+B4 fails D5). 2d stops,
+null recorded. Full readout: `docs/model/forecast-phase2d-readout.md`.

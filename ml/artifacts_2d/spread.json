@@ -1,0 +1,51 @@
+{
+ "protocol": "docs/model/forecast-phase2d-protocol.md",
+ "status": "development only \u2014 not confirmatory",
+ "source": "NOAA GEFS pgrb2ap5 0.5 deg, TMAX/TMIN 6 h windows via Range",
+ "plan": {
+  "mode": "full",
+  "dev_start": "2026-07-01",
+  "dev_end": "2026-12-21",
+  "days": 174,
+  "cycle": "00Z",
+  "members": 31,
+  "steps": [
+   30,
+   36,
+   42,
+   48,
+   54,
+   60,
+   66,
+   72
+  ],
+  "files": 43152,
+  "transfer_gb": 20.64,
+  "stations": 19
+ },
+ "scored_rows": 5927,
+ "corr_spread_abs_error": 0.0476,
+ "coverage_by_spread_quintile": {
+  "0": {
+   "mean": 0.7825,
+   "size": 1186
+  },
+  "1": {
+   "mean": 0.7932,
+   "size": 1185
+  },
+  "2": {
+   "mean": 0.7958,
+   "size": 1185
+  },
+  "3": {
+   "mean": 0.838,
+   "size": 1185
+  },
+  "4": {
+   "mean": 0.7884,
+   "size": 1186
+  }
+ },
+ "created": "2026-12-30T11:04:35Z"
+}

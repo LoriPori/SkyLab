@@ -1,9 +1,15 @@
 # SkyLab Forecast — Phase 2d protocol (ensemble spread, B4)
 
-**Status:** owner decision recorded 2026-12-30 — **Option B** (full 174-day
-NOAA GEFS S3 backfill, 2d-dev 2026-07-01 → 2026-12-21). Gates D1–D5 are
-evaluated on the full 2d-dev window; **no live risk product ships** from this
-document until D1–D5 pass and a freeze date for 2d-A is recorded.
+**Status:** **COMPLETE — null (closed 2026-12-30).** Option B (full 174-day NOAA
+GEFS S3 backfill, 2d-dev 2026-07-01 → 2026-12-21) ran; gates D1–D5 were
+evaluated and **no block set passed** (B4 alone fails D1/D3/D5; B1+B2+B3+B4
+fails D5). Per §2d.5 the null is written up in
+`docs/model/forecast-phase2d-readout.md` and **2d stops** — no live 2d-A
+window, no risk product; 2c-A remains the shipped interval. The ex-ante risk
+question moved to a separate protocol, `docs/model/forecast-phase2e-protocol.md`
+(pre-registered 2026-12-30, frozen, no confirm data): a display-only flag on
+the unchanged 2c-A interval with the corrected miss definition (§2e.2). 2d's
+gates and verdict are not reopened or re-scored.
 
 **Parent:** `docs/model/forecast-phase2b-protocol.md`, Part II (§2c.6, §2c.7,
 §2c.10, §2c.13). Phase 2c explicitly excluded ensemble spread as block **B4**
@@ -179,3 +185,29 @@ the browser and embeddable in reports/video):
   negative sign is not a proxy-bias artifact, so the full run keeps the
   validated TMAX/TMIN extraction. After the backfill: LOSO gates D1–D5 on
   2d-dev for B4 alone and B1+B2+B3+B4 (`ml/phase2d_gates.py`), plus P3/P4.
+- **2026-12-30 (later):** Option B full backfill completed — 174 days, 43,152
+  Range requests, 20.64 GB, 5,927 scored rows over 171 dates.
+  `corr(spread_sd, s) = +0.0476` (lead 1 −0.021, lead 2 +0.071); coverage by
+  spread quintile 0.783 / 0.793 / 0.796 / 0.838 / 0.788. Oracles: perfect
+  spread IS +57.5 / +56.9 %; spread-scaling oracle IS −21.4 / −14.9 % (worse
+  than rolling-30d). Gates (`ml/phase2d_gates.py` → `ml/artifacts_2d/gates.json`,
+  P3/P4/P5): **B4** (ridge) +0.47 / +1.51 % pinball, +0.27 / +0.86 % IS — D1,
+  D3, D5 fail (flag lift 0.38× / 1.02×); **B1+B2+B3+B4** (lgbm) +5.90 / +5.66 %
+  pinball, +3.39 / +3.22 % IS — D1–D4 pass, D5 fails (flag lift 1.09× / 0.85×
+  vs ≥ 1.5×). Same-rows B1+B2+B3 (lgbm) = +5.94 / +5.67 % pinball, +3.41 /
+  +3.23 % IS → adding B4 changes pinball by −0.04 / −0.01 pp: **B4 adds
+  nothing**. MDE 2.67 / 2.76 % IS. **Decision: no block set passes D1–D5 → 2d
+  stops, null written up in `docs/model/forecast-phase2d-readout.md`; 2c-A
+  remains the shipped interval; no live 2d-A window is opened.**
+- **2026-12-30 (close-out):** Phase 2d marked **COMPLETE — null**. Two algorithm
+  bugs found while explaining the null were fixed in code after closure, with
+  **no change to any 2d gate value** (§2e.2): (1) the legacy `flag_lift` used
+  by D5 measured a miss against the model's own adaptive width `q̂ · q_ref`
+  (≈ 1.0 by construction for a calibrated quantile); a corrected
+  `flag_lift_vs` measures misses against the shipped fixed `q80` — kept for
+  2e only, D5 is not re-scored; (2) D2/G2 ("same sign both leads") was computed
+  within one lead and now compares lead 1 vs lead 2 per model (all published
+  models had the same sign, so no gate value changed). The 2d artifacts
+  (`ml/artifacts_2d/gates.json`) were regenerated after the D2 fix and are
+  identical in value. Follow-up protocol for the flag question:
+  `docs/model/forecast-phase2e-protocol.md`.

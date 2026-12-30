@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 400" width="720" height="400" role="img" aria-label="P5 · Block-bootstrap paired IS difference">
+<rect width="720" height="400" fill="#0b1220"/>
+<text x="24" y="32" fill="#dbe6f5" font-family="sans-serif" font-size="16" font-weight="600">P5 · Block-bootstrap paired IS difference</text>
+<text x="24" y="52" fill="#8fa3bf" font-family="sans-serif" font-size="11">Source: B1+B2+B3+B4 lgbm · lead 1 · daily paired pinball diff vs rolling-30d · GEFS 00Z 2026-07-01 → 2026-12-21 (development only) · negative = challenger better · n=171</text>
+<line x1="70" y1="70.0" x2="670" y2="70.0" stroke="#25334a" stroke-width="1"/>
+<text x="62" y="74.0" fill="#8fa3bf" font-size="10" text-anchor="end" font-family="monospace">29</text>
+<line x1="70" y1="120.0" x2="670" y2="120.0" stroke="#25334a" stroke-width="1"/>
+<text x="62" y="124.0" fill="#8fa3bf" font-size="10" text-anchor="end" font-family="monospace">23</text>
+<line x1="70" y1="170.0" x2="670" y2="170.0" stroke="#25334a" stroke-width="1"/>
+<text x="62" y="174.0" fill="#8fa3bf" font-size="10" text-anchor="end" font-family="monospace">17</text>
+<line x1="70" y1="220.0" x2="670" y2="220.0" stroke="#25334a" stroke-width="1"/>
+<text x="62" y="224.0" fill="#8fa3bf" font-size="10" text-anchor="end" font-family="monospace">11</text>
+<line x1="70" y1="270.0" x2="670" y2="270.0" stroke="#25334a" stroke-width="1"/>
+<text x="62" y="274.0" fill="#8fa3bf" font-size="10" text-anchor="end" font-family="monospace">6</text>
+<line x1="70" y1="320.0" x2="670" y2="320.0" stroke="#25334a" stroke-width="1"/>
+<text x="62" y="324.0" fill="#8fa3bf" font-size="10" text-anchor="end" font-family="monospace">0</text>
+<text x="70.0" y="338" fill="#8fa3bf" font-size="10" text-anchor="middle" font-family="monospace">-0.19</text>
+<text x="190.0" y="338" fill="#8fa3bf" font-size="10" text-anchor="middle" font-family="monospace">-0.13</text>
+<text x="310.0" y="338" fill="#8fa3bf" font-size="10" text-anchor="middle" font-family="monospace">-0.08</text>
+<text x="430.0" y="338" fill="#8fa3bf" font-size="10" text-anchor="middle" font-family="monospace">-0.02</text>
+<text x="550.0" y="338" fill="#8fa3bf" font-size="10" text-anchor="middle" font-family="monospace">0.04</text>
+<text x="670.0" y="338" fill="#8fa3bf" font-size="10" text-anchor="middle" font-family="monospace">0.10</text>
+<line x1="70" y1="320" x2="670" y2="320" stroke="#5b6d88" stroke-width="1"/>
+<line x1="70" y1="70" x2="70" y2="320" stroke="#5b6d88" stroke-width="1"/>
+<text x="370.0" y="358" fill="#dbe6f5" font-size="11" text-anchor="middle" font-family="sans-serif">IS difference (challenger − rolling)</text>
+<text x="14" y="195.0" fill="#dbe6f5" font-size="11" text-anchor="middle" font-family="sans-serif" transform="rotate(-90 14 195.0)">Bootstrap count</text>
+<rect x="70.0" y="311.3" width="24.0" height="8.7" fill="#5aa9ff" opacity="0.75"/>
+<rect x="94.0" y="311.3" width="24.0" height="8.7" fill="#5aa9ff" opacity="0.75"/>
+<rect x="118.0" y="320.0" width="24.0" height="0.0" fill="#5aa9ff" opacity="0.75"/>
+<rect x="142.0" y="320.0" width="24.0" height="0.0" fill="#5aa9ff" opacity="0.75"/>
+<rect x="166.0" y="311.3" width="24.0" height="8.7" fill="#5aa9ff" opacity="0.75"/>
+<rect x="190.0" y="302.5" width="24.0" height="17.5" fill="#5aa9ff" opacity="0.75"/>
+<rect x="214.0" y="320.0" width="24.0" height="0.0" fill="#5aa9ff" opacity="0.75"/>
+<rect x="238.0" y="293.8" width="24.0" height="26.2" fill="#5aa9ff" opacity="0.75"/>
+<rect x="262.0" y="285.0" width="24.0" height="35.0" fill="#5aa9ff" opacity="0.75"/>
+<rect x="286.0" y="285.0" width="24.0" height="35.0" fill="#5aa9ff" opacity="0.75"/>
+<rect x="310.0" y="293.8" width="24.0" height="26.2" fill="#5aa9ff" opacity="0.75"/>
+<rect x="334.0" y="267.6" width="24.0" height="52.4" fill="#5aa9ff" opacity="0.75"/>
+<rect x="358.0" y="285.0" width="24.0" height="35.0" fill="#5aa9ff" opacity="0.75"/>
+<rect x="382.0" y="180.1" width="24.0" height="139.9" fill="#5aa9ff" opacity="0.75"/>
+<rect x="406.0" y="136.4" width="24.0" height="183.6" fill="#5aa9ff" opacity="0.75"/>
+<rect x="430.0" y="92.7" width="24.0" height="227.3" fill="#5aa9ff" opacity="0.75"/>
+<rect x="454.0" y="92.7" width="24.0" height="227.3" fill="#5aa9ff" opacity="0.75"/>
+<rect x="478.0" y="119.0" width="24.0" height="201.0" fill="#5aa9ff" opacity="0.75"/>
+<rect x="502.0" y="127.7" width="24.0" height="192.3" fill="#5aa9ff" opacity="0.75"/>
+<rect x="526.0" y="267.6" width="24.0" height="52.4" fill="#5aa9ff" opacity="0.75"/>
+<rect x="550.0" y="320.0" width="24.0" height="0.0" fill="#5aa9ff" opacity="0.75"/>
+<rect x="574.0" y="311.3" width="24.0" height="8.7" fill="#5aa9ff" opacity="0.75"/>
+<rect x="598.0" y="320.0" width="24.0" height="0.0" fill="#5aa9ff" opacity="0.75"/>
+<rect x="622.0" y="320.0" width="24.0" height="0.0" fill="#5aa9ff" opacity="0.75"/>
+<rect x="646.0" y="311.3" width="24.0" height="8.7" fill="#5aa9ff" opacity="0.75"/>
+<line x1="216.0" y1="70" x2="216.0" y2="320" stroke="#ffb454" stroke-width="1.5"/>
+<line x1="533.9" y1="70" x2="533.9" y2="320" stroke="#ffb454" stroke-width="1.5"/>
+<line x1="469.5" y1="70" x2="469.5" y2="320" stroke="#ef6b5e" stroke-width="1.5"/>
+<text x="360" y="345" fill="#dbe6f5" font-size="11" text-anchor="middle" font-family="monospace">95% CI [-0.121, 0.031]</text>
+</svg>

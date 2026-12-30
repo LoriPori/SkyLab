@@ -1,0 +1,604 @@
+{
+ "computed": "2026-12-30",
+ "protocol": "docs/model/forecast-phase2d-protocol.md (\u00a72d.4, \u00a72d.5)",
+ "status": "development only \u2014 not confirmatory",
+ "source": "NOAA GEFS pgrb2ap5 0.5 deg, TMAX/TMIN 6 h windows via Range (Option B full backfill)",
+ "window": {
+  "start": "2026-07-01",
+  "end": "2026-12-21",
+  "stations": 19,
+  "seed_start": "2026-04-01",
+  "rows_base": 5946,
+  "rows_with_b4": 5927,
+  "dates_with_b4": 171,
+  "b4_dates": [
+   "2026-07-01",
+   "2026-12-21"
+  ]
+ },
+ "q_ref": {
+  "lead1": 1.4535,
+  "lead2": 1.6181
+ },
+ "feature_blocks": {
+  "B4": [
+   "spread_sd",
+   "spread_iqr",
+   "spread_p90_p10",
+   "spread_minmax",
+   "ens_mean_minus_c0",
+   "spread_change"
+  ],
+  "B1+B2+B3+B4": [
+   "b1_s_lag1",
+   "b1_s_lag2",
+   "b1_s_lag3",
+   "b1_s_7d",
+   "b1_pooled_last",
+   "b1_miss_run",
+   "b2_bias_abs",
+   "b2_n_h",
+   "b2_bias_missing",
+   "b2_wind",
+   "b2_cloud",
+   "b2_rh",
+   "b2_jumpiness",
+   "b2_doy_sin",
+   "b2_doy_cos",
+   "b3_loo_last",
+   "b3_loo_3d_change",
+   "spread_sd",
+   "spread_iqr",
+   "spread_p90_p10",
+   "spread_minmax",
+   "ens_mean_minus_c0",
+   "spread_change"
+  ]
+ },
+ "oracles": {
+  "lead1": {
+   "perfect_spread": {
+    "is": 1.81597,
+    "is_gain_pct": 57.47,
+    "pinball": 0.0,
+    "pinball_improvement_pct": 100.0,
+    "coverage": 1.0
+   },
+   "spread_scaling": {
+    "is": 5.18188,
+    "is_gain_pct": -21.37,
+    "pinball": 0.33659,
+    "pinball_improvement_pct": -37.19,
+    "coverage": 0.8005,
+    "a": 4.5516
+   }
+  },
+  "lead2": {
+   "perfect_spread": {
+    "is": 2.00043,
+    "is_gain_pct": 56.92,
+    "pinball": 0.0,
+    "pinball_improvement_pct": 100.0,
+    "coverage": 1.0
+   },
+   "spread_scaling": {
+    "is": 5.33792,
+    "is_gain_pct": -14.94,
+    "pinball": 0.33375,
+    "pinball_improvement_pct": -26.25,
+    "coverage": 0.8003,
+    "a": 3.5344
+   }
+  }
+ },
+ "rolling": {
+  "lead1": {
+   "n": 2973,
+   "days": 171,
+   "pinball": 0.24535,
+   "is": 4.26942,
+   "q_mean": 1.4343
+  },
+  "lead2": {
+   "n": 2954,
+   "days": 170,
+   "pinball": 0.26436,
+   "is": 4.64405,
+   "q_mean": 1.5895
+  }
+ },
+ "blocks": {
+  "B4": {
+   "lead1": {
+    "ridge": {
+     "n": 2973,
+     "days": 171,
+     "pinball": 0.2442,
+     "pinball_rolling": 0.24535,
+     "pinball_improvement_pct": 0.47,
+     "is": 4.25797,
+     "is_rolling": 4.26942,
+     "is_gain_pct": 0.27,
+     "pinball_daily_diff_ci": {
+      "lo": -0.00335,
+      "hi": 0.00293,
+      "sd": 0.0016
+     },
+     "is_daily_diff_ci": {
+      "lo": -0.03353,
+      "hi": 0.02929,
+      "sd": 0.01603
+     },
+     "mde_is_pct": 1.02,
+     "coverage_by_decile": {
+      "0": 0.6711,
+      "1": 0.6902,
+      "2": 0.7441,
+      "3": 0.8114,
+      "4": 0.7852,
+      "5": 0.8249,
+      "6": 0.8013,
+      "7": 0.8418,
+      "8": 0.8956,
+      "9": 0.9195
+     },
+     "tau": 1.0386,
+     "flag_lift": 0.375,
+     "easy_day_is_gain_pct": 0.97,
+     "g4_loso_stable_folds": 19,
+     "mean_lgbm_rounds": null,
+     "gates": {
+      "D1_pinball_ci_excludes_zero": false,
+      "D2_same_sign_both_leads": true,
+      "D3_is_gain_ge_2pct": false,
+      "D4_loso_stability_18_of_19": true,
+      "D5_easy_days_and_flag_lift": false
+     }
+    },
+    "lgbm": {
+     "n": 2973,
+     "days": 171,
+     "pinball": 0.24587,
+     "pinball_rolling": 0.24535,
+     "pinball_improvement_pct": -0.21,
+     "is": 4.27464,
+     "is_rolling": 4.26942,
+     "is_gain_pct": -0.12,
+     "pinball_daily_diff_ci": {
+      "lo": -0.00273,
+      "hi": 0.00671,
+      "sd": 0.00241
+     },
+     "is_daily_diff_ci": {
+      "lo": -0.02731,
+      "hi": 0.06714,
+      "sd": 0.02414
+     },
+     "mde_is_pct": 1.54,
+     "coverage_by_decile": {
+      "0": 0.6577,
+      "1": 0.7946,
+      "2": 0.7677,
+      "3": 0.7643,
+      "4": 0.8255,
+      "5": 0.8249,
+      "6": 0.8316,
+      "7": 0.8316,
+      "8": 0.8013,
+      "9": 0.8926
+     },
+     "tau": 1.1255,
+     "flag_lift": 0.51,
+     "easy_day_is_gain_pct": -0.18,
+     "g4_loso_stable_folds": 3,
+     "mean_lgbm_rounds": 49.1,
+     "gates": {
+      "D1_pinball_ci_excludes_zero": false,
+      "D2_same_sign_both_leads": false,
+      "D3_is_gain_ge_2pct": false,
+      "D4_loso_stability_18_of_19": false,
+      "D5_easy_days_and_flag_lift": false
+     }
+    },
+    "chosen_model": "ridge",
+    "per_station_pinball_gain_pct": {
+     "POI0000LPBJ": -3.79,
+     "POI0000LPCS": -0.92,
+     "POI0000LPMR": 0.11,
+     "POI0000LPMT": 4.99,
+     "POI0000LPOV": -1.6,
+     "POM00008533": -1.98,
+     "POM00008535": -0.6,
+     "POM00008541": -2.43,
+     "POM00008546": 2.65,
+     "POM00008548": 2.23,
+     "POM00008551": 4.3,
+     "POM00008560": 0.5,
+     "POM00008568": 0.21,
+     "POM00008570": -0.48,
+     "POM00008571": 2.66,
+     "POMU0068545": 0.31,
+     "POMU0068554": -0.12,
+     "POMU0068566": 2.52,
+     "POMU0068575": -1.02
+    }
+   },
+   "lead2": {
+    "ridge": {
+     "n": 2954,
+     "days": 170,
+     "pinball": 0.26037,
+     "pinball_rolling": 0.26436,
+     "pinball_improvement_pct": 1.51,
+     "is": 4.60416,
+     "is_rolling": 4.64405,
+     "is_gain_pct": 0.86,
+     "pinball_daily_diff_ci": {
+      "lo": -0.00867,
+      "hi": 0.0034,
+      "sd": 0.00306
+     },
+     "is_daily_diff_ci": {
+      "lo": -0.08672,
+      "hi": 0.03396,
+      "sd": 0.03061
+     },
+     "mde_is_pct": 1.8,
+     "coverage_by_decile": {
+      "0": 0.5743,
+      "1": 0.7254,
+      "2": 0.8508,
+      "3": 0.8378,
+      "4": 0.8407,
+      "5": 0.8542,
+      "6": 0.8176,
+      "7": 0.8407,
+      "8": 0.8441,
+      "9": 0.7939
+     },
+     "tau": 1.0502,
+     "flag_lift": 1.022,
+     "easy_day_is_gain_pct": 0.39,
+     "g4_loso_stable_folds": 19,
+     "mean_lgbm_rounds": null,
+     "gates": {
+      "D1_pinball_ci_excludes_zero": false,
+      "D2_same_sign_both_leads": true,
+      "D3_is_gain_ge_2pct": false,
+      "D4_loso_stability_18_of_19": true,
+      "D5_easy_days_and_flag_lift": false
+     }
+    },
+    "lgbm": {
+     "n": 2954,
+     "days": 170,
+     "pinball": 0.2596,
+     "pinball_rolling": 0.26436,
+     "pinball_improvement_pct": 1.8,
+     "is": 4.59644,
+     "is_rolling": 4.64405,
+     "is_gain_pct": 1.03,
+     "pinball_daily_diff_ci": {
+      "lo": -0.01135,
+      "hi": 0.00353,
+      "sd": 0.0038
+     },
+     "is_daily_diff_ci": {
+      "lo": -0.11351,
+      "hi": 0.03527,
+      "sd": 0.03805
+     },
+     "mde_is_pct": 2.24,
+     "coverage_by_decile": {
+      "0": 0.7365,
+      "1": 0.7627,
+      "2": 0.7864,
+      "3": 0.8041,
+      "4": 0.7932,
+      "5": 0.8678,
+      "6": 0.8108,
+      "7": 0.7966,
+      "8": 0.8068,
+      "9": 0.8547
+     },
+     "tau": 1.1615,
+     "flag_lift": 0.712,
+     "easy_day_is_gain_pct": 0.06,
+     "g4_loso_stable_folds": 19,
+     "mean_lgbm_rounds": 64.3,
+     "gates": {
+      "D1_pinball_ci_excludes_zero": false,
+      "D2_same_sign_both_leads": false,
+      "D3_is_gain_ge_2pct": false,
+      "D4_loso_stability_18_of_19": true,
+      "D5_easy_days_and_flag_lift": false
+     }
+    },
+    "chosen_model": "ridge",
+    "per_station_pinball_gain_pct": {
+     "POI0000LPBJ": -2.84,
+     "POI0000LPCS": -3.56,
+     "POI0000LPMR": 4.44,
+     "POI0000LPMT": 5.68,
+     "POI0000LPOV": -0.92,
+     "POM00008533": 2.4,
+     "POM00008535": 1.48,
+     "POM00008541": 2.75,
+     "POM00008546": 4.8,
+     "POM00008548": 4.8,
+     "POM00008551": 6.83,
+     "POM00008560": -2.92,
+     "POM00008568": -0.9,
+     "POM00008570": -0.27,
+     "POM00008571": 1.93,
+     "POMU0068545": 4.19,
+     "POMU0068554": 1.09,
+     "POMU0068566": 2.26,
+     "POMU0068575": -3.85
+    }
+   },
+   "decision": {
+    "chosen_model": {
+     "lead1": "ridge",
+     "lead2": "ridge"
+    },
+    "passes_D1_D5_both_leads": false
+   }
+  },
+  "B1+B2+B3+B4": {
+   "lead1": {
+    "ridge": {
+     "n": 2973,
+     "days": 171,
+     "pinball": 0.23718,
+     "pinball_rolling": 0.24535,
+     "pinball_improvement_pct": 3.33,
+     "is": 4.18778,
+     "is_rolling": 4.26942,
+     "is_gain_pct": 1.91,
+     "pinball_daily_diff_ci": {
+      "lo": -0.01237,
+      "hi": -0.00382,
+      "sd": 0.00219
+     },
+     "is_daily_diff_ci": {
+      "lo": -0.12367,
+      "hi": -0.03819,
+      "sd": 0.02192
+     },
+     "mde_is_pct": 1.4,
+     "coverage_by_decile": {
+      "0": 0.7651,
+      "1": 0.835,
+      "2": 0.8384,
+      "3": 0.8182,
+      "4": 0.7919,
+      "5": 0.8013,
+      "6": 0.8182,
+      "7": 0.7609,
+      "8": 0.7576,
+      "9": 0.7651
+     },
+     "tau": 1.1088,
+     "flag_lift": 1.166,
+     "easy_day_is_gain_pct": 1.47,
+     "g4_loso_stable_folds": 19,
+     "mean_lgbm_rounds": null,
+     "gates": {
+      "D1_pinball_ci_excludes_zero": true,
+      "D2_same_sign_both_leads": true,
+      "D3_is_gain_ge_2pct": false,
+      "D4_loso_stability_18_of_19": true,
+      "D5_easy_days_and_flag_lift": false
+     }
+    },
+    "lgbm": {
+     "n": 2973,
+     "days": 171,
+     "pinball": 0.23088,
+     "pinball_rolling": 0.24535,
+     "pinball_improvement_pct": 5.9,
+     "is": 4.12477,
+     "is_rolling": 4.26942,
+     "is_gain_pct": 3.39,
+     "pinball_daily_diff_ci": {
+      "lo": -0.02542,
+      "hi": -0.00901,
+      "sd": 0.0042
+     },
+     "is_daily_diff_ci": {
+      "lo": -0.25417,
+      "hi": -0.0901,
+      "sd": 0.04199
+     },
+     "mde_is_pct": 2.67,
+     "coverage_by_decile": {
+      "0": 0.755,
+      "1": 0.8148,
+      "2": 0.798,
+      "3": 0.8215,
+      "4": 0.802,
+      "5": 0.7778,
+      "6": 0.7912,
+      "7": 0.8316,
+      "8": 0.7677,
+      "9": 0.7785
+     },
+     "tau": 1.1995,
+     "flag_lift": 1.087,
+     "easy_day_is_gain_pct": 3.21,
+     "g4_loso_stable_folds": 19,
+     "mean_lgbm_rounds": 104.0,
+     "gates": {
+      "D1_pinball_ci_excludes_zero": true,
+      "D2_same_sign_both_leads": true,
+      "D3_is_gain_ge_2pct": true,
+      "D4_loso_stability_18_of_19": true,
+      "D5_easy_days_and_flag_lift": false
+     }
+    },
+    "chosen_model": "lgbm",
+    "per_station_pinball_gain_pct": {
+     "POI0000LPBJ": 3.46,
+     "POI0000LPCS": 3.7,
+     "POI0000LPMR": 20.36,
+     "POI0000LPMT": 9.26,
+     "POI0000LPOV": 0.99,
+     "POM00008533": 10.33,
+     "POM00008535": 7.53,
+     "POM00008541": 6.79,
+     "POM00008546": 17.26,
+     "POM00008548": 3.94,
+     "POM00008551": 5.9,
+     "POM00008560": 5.34,
+     "POM00008568": 2.16,
+     "POM00008570": -1.55,
+     "POM00008571": 10.66,
+     "POMU0068545": 10.8,
+     "POMU0068554": -2.99,
+     "POMU0068566": 3.0,
+     "POMU0068575": -5.18
+    }
+   },
+   "lead2": {
+    "ridge": {
+     "n": 2954,
+     "days": 170,
+     "pinball": 0.25682,
+     "pinball_rolling": 0.26436,
+     "pinball_improvement_pct": 2.85,
+     "is": 4.56862,
+     "is_rolling": 4.64405,
+     "is_gain_pct": 1.62,
+     "pinball_daily_diff_ci": {
+      "lo": -0.0121,
+      "hi": -0.00224,
+      "sd": 0.00251
+     },
+     "is_daily_diff_ci": {
+      "lo": -0.12102,
+      "hi": -0.02238,
+      "sd": 0.02508
+     },
+     "mde_is_pct": 1.48,
+     "coverage_by_decile": {
+      "0": 0.7804,
+      "1": 0.8169,
+      "2": 0.8271,
+      "3": 0.8041,
+      "4": 0.7729,
+      "5": 0.7763,
+      "6": 0.7872,
+      "7": 0.7932,
+      "8": 0.7932,
+      "9": 0.8176
+     },
+     "tau": 1.0854,
+     "flag_lift": 0.888,
+     "easy_day_is_gain_pct": 1.53,
+     "g4_loso_stable_folds": 19,
+     "mean_lgbm_rounds": null,
+     "gates": {
+      "D1_pinball_ci_excludes_zero": true,
+      "D2_same_sign_both_leads": true,
+      "D3_is_gain_ge_2pct": false,
+      "D4_loso_stability_18_of_19": true,
+      "D5_easy_days_and_flag_lift": false
+     }
+    },
+    "lgbm": {
+     "n": 2954,
+     "days": 170,
+     "pinball": 0.2494,
+     "pinball_rolling": 0.26436,
+     "pinball_improvement_pct": 5.66,
+     "is": 4.49448,
+     "is_rolling": 4.64405,
+     "is_gain_pct": 3.22,
+     "pinball_daily_diff_ci": {
+      "lo": -0.02422,
+      "hi": -0.00592,
+      "sd": 0.00468
+     },
+     "is_daily_diff_ci": {
+      "lo": -0.24225,
+      "hi": -0.05923,
+      "sd": 0.04677
+     },
+     "mde_is_pct": 2.76,
+     "coverage_by_decile": {
+      "0": 0.7399,
+      "1": 0.7831,
+      "2": 0.7695,
+      "3": 0.7669,
+      "4": 0.8373,
+      "5": 0.8169,
+      "6": 0.8074,
+      "7": 0.7593,
+      "8": 0.7797,
+      "9": 0.8176
+     },
+     "tau": 1.1912,
+     "flag_lift": 0.846,
+     "easy_day_is_gain_pct": 2.5,
+     "g4_loso_stable_folds": 19,
+     "mean_lgbm_rounds": 124.7,
+     "gates": {
+      "D1_pinball_ci_excludes_zero": true,
+      "D2_same_sign_both_leads": true,
+      "D3_is_gain_ge_2pct": true,
+      "D4_loso_stability_18_of_19": true,
+      "D5_easy_days_and_flag_lift": false
+     }
+    },
+    "chosen_model": "lgbm",
+    "per_station_pinball_gain_pct": {
+     "POI0000LPBJ": 0.59,
+     "POI0000LPCS": -0.07,
+     "POI0000LPMR": 12.91,
+     "POI0000LPMT": 19.95,
+     "POI0000LPOV": -6.86,
+     "POM00008533": 5.73,
+     "POM00008535": 13.09,
+     "POM00008541": 9.99,
+     "POM00008546": 13.39,
+     "POM00008548": 10.15,
+     "POM00008551": 12.97,
+     "POM00008560": 0.78,
+     "POM00008568": 0.66,
+     "POM00008570": 3.53,
+     "POM00008571": 6.6,
+     "POMU0068545": 10.06,
+     "POMU0068554": -0.49,
+     "POMU0068566": 5.42,
+     "POMU0068575": -7.89
+    }
+   },
+   "decision": {
+    "chosen_model": {
+     "lead1": "lgbm",
+     "lead2": "lgbm"
+    },
+    "passes_D1_D5_both_leads": false
+   }
+  }
+ },
+ "power": {
+  "lead1": {
+   "mde_is_pct": 2.67,
+   "basis": "B1+B2+B3+B4 lgbm vs rolling-30d",
+   "sd_daily_is_diff": 0.04199
+  },
+  "lead2": {
+   "mde_is_pct": 2.76,
+   "basis": "B1+B2+B3+B4 lgbm vs rolling-30d",
+   "sd_daily_is_diff": 0.04677
+  }
+ },
+ "decision": {
+  "proceed_to_2d_A": false,
+  "passing_block_sets": [],
+  "recommended_block_set": null,
+  "note": "2d advances to a live window only if D1-D5 pass on 2d-dev LOSO for both leads; otherwise the null is written up and 2d stops (2c-A remains the shipped interval)."
+ }
+}
