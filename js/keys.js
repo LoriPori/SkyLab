@@ -28,7 +28,7 @@ function keyCard(k){
     catch(e){del.disabled=false;del.textContent=e.message;}
   });
   return el('article','ky-card',
-    el('header','',el('div','',el('h2','',k.name),el('code','','sky_••••'+k.hint)),del),
+    el('div','ky-head',el('div','',el('h2','',k.name),el('code','','sky_••••'+k.hint)),del),
     el('div','ky-stats',
       stat(T2('Today','Hoje'),usage.get(two[13])?.requests||0),
       stat(T2('30 days','30 dias'),month.reduce((s,d)=>s+d.requests,0)),
@@ -85,9 +85,12 @@ function sync(){
   if(!open){fresh='';page?.remove();page=null;return;}
   if(page)return;
   const back=btn('ky-back',T2('← Back','← Voltar'),()=>{history.pushState(null,'',location.pathname+location.search);sync();});
-  const docs=el('a','',T2('API documentation','Documentação da API'));docs.href='api.html';
-  page=el('div','',el('header','ky-hero',el('div','ky-wrap',back,el('h1','',T2('API keys','Chaves de API')),
-    el('p','',T2('Your keys to SkyLab’s forecasts and model data, and how much you use them.','As tuas chaves para as previsões e dados de modelos do SkyLab, e quanto as usas.')),docs)),el('div','ky-wrap ky-body'));
+  const docs=el('a','ky-docs',T2('API documentation','Documentação da API'));docs.href='api.html';
+  page=el('div','',el('div','ky-hero',el('div','ky-wrap',
+    el('div','ky-top',back,docs),
+    el('p','ky-eyebrow',T2('SkyLab API · keys & usage','API SkyLab · chaves e utilização')),
+    el('h1','',T2('API keys','Chaves de API')),
+    el('p','ky-lede',T2('Your keys to SkyLab’s forecasts and model data, and how much you use them.','As tuas chaves para as previsões e dados de modelos do SkyLab, e quanto as usas.')))),el('div','ky-wrap ky-body'));
   page.id='keysPage';page.setAttribute('role','dialog');page.setAttribute('aria-modal','true');
   document.body.append(page);back.focus({preventScroll:true});load();
 }
